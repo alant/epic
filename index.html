@@ -509,14 +509,17 @@ const MARK_PATHS = (() => {
     kirkwood: 'M4.6 18.3L9.6 5.2L12.3 12.2L14.7 6.8L19.4 18.3Z',
   };
 })();
+const badgeSvg = id => `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="var(--${id})"/><path d="${MARK_PATHS[id]}" fill="#fff"/></svg>`;
 function markHtml(id) {
-  if (RESORT_LOGOS[id]) return `<img class="mark" src="${RESORT_LOGOS[id]}" alt="" aria-hidden="true">`;
-  return `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="var(--${id})"/><path d="${MARK_PATHS[id]}" fill="#fff"/></svg>`;
+  return RESORT_LOGOS[id] ? `<img class="mark" src="${RESORT_LOGOS[id]}" data-mark="${id}" alt="" aria-hidden="true">` : badgeSvg(id);
 }
+// A logo file that fails to load (404, network) is swapped for the badge, here and in drawMark().
+document.addEventListener('error', e => { const img = e.target; if (img.matches?.('img.mark[data-mark]')) img.outerHTML = badgeSvg(img.dataset.mark); }, true);
 // The same mark on a canvas (share images): a logo file is drawn if it's loaded, else the badge.
 const logoImgs = {};
 function drawMark(ctx, id, x, y, size, color) {
-  if (RESORT_LOGOS[id] && logoImgs[id]?.complete) return ctx.drawImage(logoImgs[id], x, y, size, size);
+  // A logo that failed to load is also `complete`, but with no pixels; fall back to the badge then.
+  if (RESORT_LOGOS[id] && logoImgs[id]?.complete && logoImgs[id].naturalWidth) return ctx.drawImage(logoImgs[id], x, y, size, size);
   ctx.save(); ctx.translate(x, y); ctx.scale(size / 24, size / 24);
   ctx.fillStyle = color; ctx.beginPath(); ctx.arc(12, 12, 12, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.fill(new Path2D(MARK_PATHS[id]));
