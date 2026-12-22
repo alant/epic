@@ -80,7 +80,8 @@
   .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; }
   .top > div:first-child { flex: 1 1 280px; min-width: 0; }
   /* .top-prefixed so these win over the base .toggles/.mappick rules further down. */
-  @media (max-width: 600px) { .top .toggles { order: -1; flex: 1 1 100%; } .top .mappick select { max-width: 120px; } }
+  /* On phones the three short toggles share the first row and the 🧭 picker goes to the next one. */
+  @media (max-width: 600px) { .top .toggles { order: -1; flex: 1 1 100%; } .top .mappick { order: 1; } .top .lang button { padding: 3px 8px; } }
   h1 { font-size: 20px; margin: 0 0 2px; }
   h2 { font-size: 16px; margin: 0; }
   .sub { color: var(--muted); margin: 0 0 12px; }
@@ -331,6 +332,9 @@
     </div>
     <div class="toggles">
       <label class="mappick" title="Navigation app for the Navigate links"><span aria-hidden="true">🧭</span><select id="mapPick" aria-label="Navigation app"></select></label>
+      <div class="lang seg" id="unitPick" role="group" aria-label="Temperature unit">
+        <button type="button" data-unit="F">°F</button><button type="button" data-unit="C">°C</button>
+      </div>
       <div class="lang seg" id="theme" role="group" aria-label="Theme">
         <button type="button" data-theme-pick="auto" data-t>Auto</button><button type="button" data-theme-pick="light" title="Light" aria-label="Light">☀️</button><button type="button" data-theme-pick="dark" title="Dark" aria-label="Dark">🌙</button>
       </div>
@@ -558,7 +562,7 @@ const CHAIN_LABEL = ['R0', 'R1', 'R2', 'R3', 'Closed'];
 const CHAIN_TEXT = ['No chain controls', 'R1: chains or snow tires', 'R2: chains unless 4WD/AWD with snow tires', 'R3: chains on all vehicles', 'Road closed'];
 
 // ---------- prefs ----------
-const state = { day: null, route: 'northstar', theme: 'auto', lang: 'auto', pass: 'any', parkSort: 'near' };
+const state = { day: null, route: 'northstar', theme: 'auto', lang: 'auto', pass: 'any', parkSort: 'near', temp: undefined };
 try {
   const p = JSON.parse(localStorage.getItem(PREFS)) || {};
   if (['auto', 'light', 'dark'].includes(p.theme)) state.theme = p.theme;
@@ -567,6 +571,7 @@ try {
   if (typeof p.route === 'string') state.route = p.route;  // checked against routes.json once it loads
   if (p.parkSort === 'easy') state.parkSort = 'easy';
   if (['google', 'apple', 'waze'].includes(p.mapApp)) state.mapApp = p.mapApp;
+  if (p.temp === 'F' || p.temp === 'C') state.temp = p.temp;
 } catch {}
 // Shared links carry the view: ?day=YYYY-MM-DD&pass=…&route=…. The day is checked against the forecast later,
 // so an old link falls back to today; pass and route are validated here and against routes.json.
@@ -588,7 +593,7 @@ function writeUrl() {
 }
 const shareUrl = () => `https://epic.ahtang.com/${location.search}`;
 const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify({ theme: state.theme, route: state.route,
-  lang: state.lang === 'auto' ? undefined : state.lang, pass: state.pass, parkSort: state.parkSort, mapApp: state.mapApp })); } catch {} };
+  lang: state.lang === 'auto' ? undefined : state.lang, pass: state.pass, parkSort: state.parkSort, mapApp: state.mapApp, temp: state.temp })); } catch {} };
 
 // ---------- language ----------
 // Strings are keyed by their English text (like simapnea): t('Refresh') looks it up in i18n-zh.js and falls back
@@ -641,6 +646,13 @@ const dayLabel = key => wdFmt.format(noon(key));
 const dayName = key => key === dayKey(Date.now()) ? t('Today') : dayLabel(key);
 const isSaturday = key => noon(key).getUTCDay() === 6;
 const round = (v, d = 0) => v == null || isNaN(v) ? null : +v.toFixed(d);
+// Temperatures arrive in °F (Open-Meteo is asked for fahrenheit) and are converted only for display. The unit is
+// the saved pick, else °F for US English browsers (and plain "en") and °C for everyone else.
+const tempUnit = () => state.temp || (/^en(-US)?$/i.test(navigator.languages?.[0] || navigator.language || '') ? 'F' : 'C');
+const tnum = f => Math.round(tempUnit() === 'C' ? (f - 32) * 5 / 9 : f);
+const deg = f => f == null ? '–' : `${tnum(f)}°${tempUnit()}`;
+// A missing value shows as "–", never as 0°F / -18°C.
+const degPair = (a, b) => a == null || b == null ? `${deg(a)} / ${deg(b)}` : `${tnum(a)}° / ${tnum(b)}°${tempUnit()}`;
 const inch = v => v == null ? '–' : v < 0.05 ? '0' : v < 10 ? v.toFixed(1) : Math.round(v) + '';
 const DIRS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 const compass = d => d == null ? '' : t(DIRS[Math.round(d / 22.5) % 16]);
@@ -1109,7 +1121,7 @@ function renderCards() {
           <div class="v ${risk ? 'risk-' + risk : ''}">${s?.gust != null ? Math.round(s.gust) : '–'}<small> mph</small>${s?.gust != null && s.gust === calmest ? `<span class="best">${esc(t('calmest'))}</span>` : ''}</div>
           <div class="s">${risk ? `${t(RISK_TEXT[risk])} · ${esc(compass(s.gustDir))}` : ''}</div></div>
       </div>
-      <div class="row"><span class="lbl">${esc(t('Weather'))}</span><span>${icon} ${esc(words)}${s?.hi != null ? ` · ${esc(t('base high {h}°F, summit low {l}°F', { h: Math.round(s.hi), l: Math.round(s.summitLo) }))}` : ''}${s?.baseRain >= 0.05 ? ` · <b class="risk-mod">${esc(t('rain at base {n} in', { n: inch(s.baseRain) }))}</b>` : ''}</span></div>
+      <div class="row"><span class="lbl">${esc(t('Weather'))}</span><span>${icon} ${esc(words)}${s?.hi != null ? ` · ${esc(t('base high {h}, summit low {l}', { h: deg(s.hi), l: deg(s.summitLo) }))}` : ''}${s?.baseRain >= 0.05 ? ` · <b class="risk-mod">${esc(t('rain at base {n} in', { n: inch(s.baseRain) }))}</b>` : ''}</span></div>
       <div class="row"><span class="lbl">${esc(t('Measured'))}</span><span class="note" style="margin:0">${esc(t('SNOTEL {name} ({ft} ft, {mi} mi away)', { name: r.snotel.name, ft: r.snotel.ft.toLocaleString(), mi: r.snotel.mi }))}${w24 ? esc(t(', {n} in water 24h', { n: delta(round(w24.delta, 1)) })) : ''}${esc(t('. '))}${esc(t('Model at summit: {n} in last 24h.', { n: inch(m24) }))}</span></div>
       <div class="row"><span class="lbl">${esc(t('Roads now'))}${fn()}</span><span class="roads2">${routes.length ? routes.map(x => `<span class="rn">${esc(x.name)}${x.incidents?.length ? ` · <b class="risk-high">⚠ ${esc(t('CHP incidents near this route ({n})', { n: x.incidents.length }))}</b>` : ''}</span>
         <span class="dl">${dirHtml(x, 'up')}</span><span class="dl">${dirHtml(x, 'home')}</span>`).join('') : `<span class="note">${esc(t('Loading…'))}</span>`}</span></div>
@@ -1136,7 +1148,7 @@ function renderGrid() {
         <span class="sn ${d.snow >= 6 ? 'big' : ''}">${inch(d.snow)}″</span>
         ${s.gust != null ? `<span class="gu risk-${risk}">${Math.round(s.gust)} mph</span>` : ''}
         ${risk === 'high' ? `<span class="hold">💨 ${t('Wind holds <em>likely</em>')}</span>` : ''}
-        <span class="tp">${Math.round(d.hi)}° / ${Math.round(d.lo)}°</span>
+        <span class="tp">${degPair(d.hi, d.lo)}</span>
         ${b && b.rain >= 0.05 ? `<span class="rn">${esc(t('rain {n}″', { n: inch(b.rain) }))}</span>` : ''}
         ${blocked.length ? `<span class="bo">⛔ ${esc(selPass() ? t('blackout') : t('{n} passes', { n: blocked.length }))}</span>` : ''}</td>`;
     }).join('') + '</tr>';
@@ -1187,7 +1199,7 @@ function renderCharts() {
       const cross = ch.querySelector('.cross'), tip = ch.querySelector('.tip');
       cross.setAttribute('x1', px * W); cross.setAttribute('x2', px * W); cross.setAttribute('visibility', 'visible');
       if (!h) { tip.style.display = 'none'; continue; }
-      tip.innerHTML = `${wdFmt.format(h.t)} ${timeFmt.format(h.t)} · ${esc(t('gust'))} <b>${Math.round(h.gust)}</b> mph ${esc(compass(h.dir))} · ${esc(t('snow'))} ${inch(h.snow)} in · ${Math.round(h.temp)}°F`;
+      tip.innerHTML = `${wdFmt.format(h.t)} ${timeFmt.format(h.t)} · ${esc(t('gust'))} <b>${Math.round(h.gust)}</b> mph ${esc(compass(h.dir))} · ${esc(t('snow'))} ${inch(h.snow)} in · ${deg(h.temp)}`;
       tip.style.display = 'block';
       const left = px * ch.clientWidth;
       tip.style.left = Math.min(Math.max(0, left - tip.offsetWidth / 2), ch.clientWidth - tip.offsetWidth) + 'px';
@@ -1286,6 +1298,10 @@ function parkingHtml(id) {
       <span class="note">${esc(t(l.access))}</span> · <a href="${navUrl(l.q)}" target="_blank" rel="noopener" title="${esc(mapAppName())}">${esc(t('Navigate'))} ↗</a></li>`).join('')}</ul></details>`;
 }
 $('cards').addEventListener('click', e => { const b = e.target.closest('[data-psort]'); if (b) { state.parkSort = b.dataset.psort; savePrefs(); renderCards(); } });
+// °F / °C, in the header with the other preferences.
+function renderUnitPick() { for (const b of document.querySelectorAll('[data-unit]')) b.setAttribute('aria-pressed', b.dataset.unit === tempUnit()); }
+$('unitPick').addEventListener('click', e => { const b = e.target.closest('[data-unit]'); if (b) { state.temp = b.dataset.unit; savePrefs(); renderUnitPick(); renderAll(); } });
+
 // The one navigation-app preference, in the header next to theme and language.
 const mapAppName = () => mapApp() === 'system' ? t("Phone's choice") : MAP_APPS[mapApp()];
 function renderMapPick() {
@@ -1332,7 +1348,7 @@ function driveHtml(r, dir = 'up', compact = false) {
 function passHtml(id) {
   const p = PASS_POINTS[id], w = passNow(id);
   if (!w) return '';
-  const bits = [`${wx(w.code, w.day)[0]} ${Math.round(w.temp)}°F`];
+  const bits = [`${wx(w.code, w.day)[0]} ${deg(w.temp)}`];
   if (w.snow6 >= 0.1) bits.push(`<b>${esc(t('{n} in snow next 6 h', { n: inch(w.snow6) }))}</b>`);
   else if (w.rain6 >= 0.05) bits.push(`<b class="risk-mod">${esc(t('rain next 6 h'))}</b>`);
   if (Math.round(w.gust6) >= GUST_WINDY) bits.push(`<span class="risk-${riskOf(w.gust6)}">${esc(t('gusts {g} mph', { g: Math.round(w.gust6) }))}</span>`);
@@ -1584,7 +1600,7 @@ async function buildImage(mode) {
       if (st?.gust != null) bits.push(`${t('Summit gust 9–4')} ${Math.round(st.gust)} mph`);
       text(bits.join(' · '), P + 20, 25, 500, '#14202b', W - 2 * P - 40);
       if (risk === 'high') text('💨 ' + t('Wind holds <em>likely</em> {day}', { day: dn }).replace(/<\/?em>/g, ''), P + 20, 25, 700, '#c62828');
-      if (st) text(`${wx(st.code)[0]} ${wx(st.code)[1]} · ${t('base high {h}°F, summit low {l}°F', { h: Math.round(st.hi), l: Math.round(st.summitLo) })}${st.baseRain >= 0.05 ? ' · ' + t('rain at base {n} in', { n: inch(st.baseRain) }) : ''}`, P + 20, 23, 400, '#5b6875', W - 2 * P - 40);
+      if (st) text(`${wx(st.code)[0]} ${wx(st.code)[1]} · ${t('base high {h}, summit low {l}', { h: deg(st.hi), l: deg(st.summitLo) })}${st.baseRain >= 0.05 ? ' · ' + t('rain at base {n} in', { n: inch(st.baseRain) }) : ''}`, P + 20, 23, 400, '#5b6875', W - 2 * P - 40);
       const blocked = blockedPasses(r.id, day);
       if (blocked.length) text('⛔ ' + (selPass() ? t('{pass} is not valid here {day}', { pass: t(selPass().name), day: dn }) : `${t('Blackout {day} for:', { day: dn })} ${blocked.map(p => t(p.name)).join(t(', '))}`), P + 20, 22, 600, '#c62828', W - 2 * P - 40);
       for (const x of data.routes.filter(x => x.resort === r.id)) {
@@ -1608,7 +1624,7 @@ async function buildImage(mode) {
     y += 10; text(t('{resort} via {route}', { resort: BY_ID[route.resort].name, route: route.name }), P, 30, 750);
     for (const id of ROUTE_PASSES[route.id] || []) {
       const w = passNow(id);
-      if (w) text(`${t('At {pass} ({ft} ft):', { pass: PASS_POINTS[id].name, ft: PASS_POINTS[id].ft.toLocaleString() })} ${Math.round(w.temp)}°F${w.snow6 >= 0.1 ? ' · ' + t('{n} in snow next 6 h', { n: inch(w.snow6) }) : ''}${Math.round(w.gust6) >= GUST_WINDY ? ' · ' + t('gusts {g} mph', { g: Math.round(w.gust6) }) : ''}`, P, 23);
+      if (w) text(`${t('At {pass} ({ft} ft):', { pass: PASS_POINTS[id].name, ft: PASS_POINTS[id].ft.toLocaleString() })} ${deg(w.temp)}${w.snow6 >= 0.1 ? ' · ' + t('{n} in snow next 6 h', { n: inch(w.snow6) }) : ''}${Math.round(w.gust6) >= GUST_WINDY ? ' · ' + t('gusts {g} mph', { g: Math.round(w.gust6) }) : ''}`, P, 23);
     }
     const runLine = (x, home) => `${t(CHAIN_LABEL[x.s])} ${x.from === x.to ? x.from.name : home ? `${x.to.name} → ${x.from.name}` : `${x.from.name} → ${x.to.name}`}`;
     // Caltrans may still be loading (or have failed) when someone shares; the route then has no controls yet.
@@ -1689,7 +1705,7 @@ async function buildBrief() {
     ctx.textAlign = 'right';
     put(`${wx(st?.code)[0]} ${wx(st?.code)[1]}`, right, y + 52, 30, 500, '#5b6875');
     if (st?.hi != null) {
-      put(`${Math.round(st.hi)}° / ${Math.round(st.summitLo)}°F`, right, y + 124, 40, 700, '#14202b');
+      put(degPair(st.hi, st.summitLo), right, y + 124, 40, 700, '#14202b');
       put(t('base high / summit low'), right, y + 156, 22, 400, '#5b6875');
     }
     ctx.textAlign = 'left';
@@ -1711,7 +1727,7 @@ async function buildBrief() {
     for (const al of alerts.slice(0, 1)) warn.push('⚠ ' + t(al.event));
     // The line under the numbers: warnings when there are any, otherwise the route and its pass weather.
     const rt0 = data.routes.filter(x2 => x2.resort === r.id)[0], pw0 = rt0 && passNow((ROUTE_PASSES[rt0.id] || [])[0]);
-    const routeInfo = rt0 ? [rt0.name, pw0 ? `${PASS_POINTS[ROUTE_PASSES[rt0.id][0]].name} ${Math.round(pw0.temp)}°F${pw0.snow6 >= 0.1 ? ' ❄ ' + inch(pw0.snow6) + ' in' : ''}` : ''].filter(Boolean).join(' · ') : '';
+    const routeInfo = rt0 ? [rt0.name, pw0 ? `${PASS_POINTS[ROUTE_PASSES[rt0.id][0]].name} ${deg(pw0.temp)}${pw0.snow6 >= 0.1 ? ' ❄ ' + inch(pw0.snow6) + ' in' : ''}` : ''].filter(Boolean).join(' · ') : '';
     if (warn.length) put(warn.join('   '), x0, y + 212, 26, 700, '#c62828', W - 2 * P - 60);
     else if (routeInfo) put(routeInfo, x0, y + 212, 25, 500, '#5b6875', W - 2 * P - 60);
     // Roads: first route, both directions, drive time, incidents, and the pass weather.
@@ -1873,6 +1889,7 @@ document.addEventListener('visibilitychange', tick);
 $('refresh').addEventListener('click', () => { refreshRoads(); refreshWeather(); });
 
 for (const b of document.querySelectorAll('[data-theme-pick]')) b.setAttribute('aria-pressed', b.dataset.themePick === state.theme);
+renderUnitPick();
 applyStatic();
 renderPassSelect();
 renderMapPick();
