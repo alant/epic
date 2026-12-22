@@ -289,4 +289,5 @@ window.ZH = {
   "Navigation app for the Navigate links": "“导航”链接使用的地图应用",
   "Navigation app": "导航应用",
   "Auto: {app} on this device": "自动：本设备使用 {app}",
+  "as of {time}": "截至 {time}",
 };

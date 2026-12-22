@@ -19,8 +19,9 @@ const ORIGINS = [/^https:\/\/epic\.ahtang\.com$/, /^http:\/\/localhost(:\d+)?$/,
 const UA = 'epic.ahtang.com (+https://epic.ahtang.com; conditions page)';
 // Bump SHAPE when an answer's JSON shape changes, so the Refresher drops stored answers from the old code at once.
 const SHAPE = 3;
-// How long an answer counts as fresh: the full TTL when it's complete, 60 s when it failed or came back partial.
-const ttlOf = (kind, status, body) => status === 200 && !body?.errors?.length ? TTL[kind] : 60;
+// How long an answer counts as fresh: the full TTL for any 200, even a partial one (retrying every minute because one
+// TomTom leg keeps failing would multiply TomTom calls ~10x and use up the daily quota), 60 s for a full failure.
+const ttlOf = (kind, status) => status === 200 ? TTL[kind] : 60;
 const TTL = { road: 300, drive: 600 };  // seconds; drive: 8 TomTom calls per refresh, ~1,150 a day (free tier 2,500)
 
 // ---------- CHP incidents ----------
@@ -119,7 +120,7 @@ async function drive(env) {
     const fail = msg => { routes[id][dir] = { error: `TomTom: ${msg}` }; errors.push(`${id} ${dir}: TomTom ${msg}`); console.error(`TomTom ${id} ${dir}: ${msg}`); };
     try {
       const res = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${path}/json?traffic=true&computeTravelTimeFor=all&routeType=fastest&key=${env.TOMTOM_KEY}`,
-        { signal: AbortSignal.timeout(15000) });
+        { signal: AbortSignal.timeout(5000) });  // 8 legs in a row: at most 40 s, under the page's 45 s timeout
       if (!res.ok) return fail(`HTTP ${res.status}`);
       const s = (await res.json()).routes?.[0]?.summary;
       if (!s) return fail('returned no route');
@@ -163,7 +164,7 @@ export default {
     const hit = await cache.match(key);
     if (hit) { const r = new Response(hit.body, hit); for (const [k, v] of Object.entries(cors(req))) r.headers.set(k, v); r.headers.set('x-cache', 'hit'); return r; }
     const send = (status, body, ageS, how) => {
-      const maxAge = Math.max(5, ttlOf(kind, status, body) - ageS);
+      const maxAge = Math.max(5, ttlOf(kind, status) - ageS);
       const res = new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${maxAge}` } });
       ctx.waitUntil(cache.put(key, res.clone()));
       const out = new Response(res.body, res);
@@ -198,6 +199,31 @@ async function produce(kind, env) {
   return { status, body, at: body.fetched, shape: SHAPE };
 }
 
+// A drive leg that failed this time keeps its previous time if that's under 30 minutes old, marked with when it was
+// measured (`asOf`), so a TomTom hiccup shows a slightly older time rather than none. The error stays listed.
+function keepGoodLegs(v, prev) {
+  if (v.status !== 200 || !prev?.body?.routes) return v;
+  for (const [id, legs] of Object.entries(v.body.routes)) for (const dir of ['up', 'home']) {
+    const old = prev.body.routes[id]?.[dir], asOf = old?.asOf ?? prev.at;
+    if (legs[dir]?.error && old?.minutes != null && Date.now() - asOf < 30 * 60e3) legs[dir] = { ...old, asOf };
+  }
+  return v;
+}
+
+// Same for /v1/road: if CHP or the Caltrans text failed this time, keep the previous copy while it's under 30 minutes
+// old (`chpAsOf` / `highwaysAsOfMs` say when it was fetched). The failure stays in `errors`.
+function keepGoodRoad(v, prev) {
+  const p = prev?.body, b = v.body;
+  if (!p || !b) return v;
+  const fresh = at => Date.now() - at < 30 * 60e3;
+  if (b.chp == null && p.chp != null && fresh(p.chpAsOf ?? prev.at)) { b.chp = p.chp; b.chpAsOf = p.chpAsOf ?? prev.at; }
+  if (b.highways == null && p.highways != null && fresh(p.highwaysAsOfMs ?? prev.at)) {
+    b.highways = p.highways; b.highwaysAsOf = p.highwaysAsOf; b.highwaysAsOfMs = p.highwaysAsOfMs ?? prev.at;
+  }
+  if (b.chp != null || b.highways != null) v.status = 200;
+  return v;
+}
+
 // A single, global Durable Object (named "global"): all data centers ask it when their own cache misses. It keeps
 // the last answer per endpoint (in memory and in its storage, so a restart doesn't refetch) and runs at most one
 // upstream refresh per endpoint at a time; callers that arrive during a refresh wait for that same promise. So
@@ -210,8 +236,8 @@ export class Refresher extends DurableObject {
   }
   async answer(kind) {
     const cur = this.mem[kind] ?? (this.mem[kind] = await this.ctx.storage.get(kind));
-    if (cur?.shape === SHAPE && Date.now() - cur.at < ttlOf(kind, cur.status, cur.body) * 1000) return { ...cur, fresh: false };
-    this.inflight[kind] ??= produce(kind, this.env).then(async v => {
+    if (cur?.shape === SHAPE && Date.now() - cur.at < ttlOf(kind, cur.status) * 1000) return { ...cur, fresh: false };
+    this.inflight[kind] ??= produce(kind, this.env).then(v => kind === 'drive' ? keepGoodLegs(v, cur) : keepGoodRoad(v, cur)).then(async v => {
       this.mem[kind] = v;
       await this.ctx.storage.put(kind, v);
       return v;
