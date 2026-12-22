@@ -56,7 +56,8 @@
   :root {
     --bg: #f5f7fa; --panel: #ffffff; --ink: #14202b; --muted: #5b6875; --line: #dde2e7; --accent: #00589c;
     --soft: #eef2f6; --night: rgba(20, 32, 43, .06);
-    --northstar: #9d2b55; --heavenly: #2563eb; --kirkwood: #009e8a;  /* see RESORT_LOGOS */
+    --northstar: #bd7f32; --heavenly: #ea2d2e; --kirkwood: #231f20;  /* the resorts' own favicon colors; see RESORT_LOGOS */
+    --northstar-bg: #fff; --northstar-ink: #bd7f32;  /* Northstar's badge: gold star on white */
     --snowbar: #9aaabb;  /* snowfall bars: neutral, so they don't read as a resort's color */
     --c0: #3d8b5a; --c1: #c99400; --c2: #e06c00; --c3: #d32f2f; --c4: #6b21a8; --cnone: #9aa5b1;
     --good: #1e7d46; --warn: #b26a00; --bad: #c62828; --badbg: #fdecec; --warnbg: #fff4e0;
@@ -65,12 +66,12 @@
   /* Dark follows the system unless the Theme control picked Light or Dark (data-theme on <html>). */
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) { --bg: #0f151b; --panel: #18212a; --ink: #e6edf3; --muted: #9aa7b3; --line: #2a3642; --accent: #6cb6ff;
-      --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #b5426e; --heavenly: #5b8ff9; --kirkwood: #12a690; --snowbar: #5d6d7e;
+      --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #bd7f32; --heavenly: #ea2d2e; --kirkwood: #e9e6e3; --kirkwood-ink: #231f20; --snowbar: #5d6d7e;
       --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c4: #c084fc; --cnone: #64717e;
       --good: #5fd08f; --warn: #f2b33d; --bad: #ff6b6b; --badbg: #3a1d20; --warnbg: #3a2c12; color-scheme: dark; }
   }
   :root[data-theme="dark"] { --bg: #0f151b; --panel: #18212a; --ink: #e6edf3; --muted: #9aa7b3; --line: #2a3642; --accent: #6cb6ff;
-    --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #b5426e; --heavenly: #5b8ff9; --kirkwood: #12a690; --snowbar: #5d6d7e;
+    --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #bd7f32; --heavenly: #ea2d2e; --kirkwood: #e9e6e3; --kirkwood-ink: #231f20; --snowbar: #5d6d7e;
     --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c4: #c084fc; --cnone: #64717e;
     --good: #5fd08f; --warn: #f2b33d; --bad: #ff6b6b; --badbg: #3a1d20; --warnbg: #3a2c12; color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -81,8 +82,16 @@
   .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; }
   .top > div:first-child { flex: 1 1 280px; min-width: 0; }
   /* .top-prefixed so these win over the base .toggles/.mappick rules further down. */
-  /* On phones the three short toggles share the first row and the 🧭 picker goes to the next one. */
-  @media (max-width: 600px) { .top .toggles { order: -1; flex: 1 1 100%; } .top .mappick { order: 1; } .top .lang button { padding: 3px 8px; } }
+  /* On phones all four toggles stay in one top-right row above the heading: theme Auto shrinks to its monitor icon,
+     and the 🧭 picker gives up width first (its select truncates) rather than wrapping. */
+  @media (max-width: 600px) {
+    .top .toggles { order: -1; flex: 1 1 100%; flex-wrap: nowrap; gap: 6px; }
+    .top .mappick { flex: 0 1 auto; min-width: 0; }
+    .top .mappick select { min-width: 0; width: 100%; max-width: 26vw; field-sizing: content; }
+    .top .lang button { padding: 3px 7px; }
+    .top .theme-auto span { display: none; }
+  }
+  @media (max-width: 359px) { .top .toggles { gap: 4px; } .top .mappick select { max-width: 17vw; } .top .lang button { padding: 3px 5px; } }
   h1 { font-size: 20px; margin: 0 0 2px; }
   h2 { font-size: 16px; margin: 0; }
   .sub { color: var(--muted); margin: 0 0 12px; }
@@ -117,6 +126,8 @@
   .lang { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
   .lang button { border: 0; border-radius: 0; padding: 3px 9px; font-size: 13px; background: var(--panel); color: var(--muted); }
   .lang button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .theme-auto { display: inline-flex; align-items: center; gap: 4px; }
+  .theme-auto svg { width: 14px; height: 14px; flex: none; }
   .toggles { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; align-items: flex-start; }
   .mappick { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 6px; padding-left: 6px; background: var(--panel); }
   .mappick select { border: 0; font-size: 13px; padding: 3px 4px; background: transparent; max-width: 150px; }
@@ -141,9 +152,6 @@
   .card { padding: 12px 14px; border-top: 4px solid var(--rc); display: flex; flex-direction: column; gap: 10px; }
   .card h3 { margin: 0; font-size: 18px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
   .card h3 small { font-size: 12px; font-weight: 400; color: var(--muted); }
-  .card h3 .xlink { margin-left: auto; font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap;
-    border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; }
-  .card h3 .xlink:hover { background: var(--soft); }
   .flag { border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600; }
   .flag.bad { background: var(--badbg); color: var(--bad); border: 1px solid var(--bad); }
   .flag.warn { background: var(--warnbg); color: var(--warn); border: 1px solid var(--warn); }
@@ -165,7 +173,8 @@
   .badge { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; }
   .s0 { background: var(--c0); } .s1 { background: var(--c1); color: #1b1b1b; } .s2 { background: var(--c2); } .s3 { background: var(--c3); } .s4 { background: var(--c4); } .sx { background: var(--cnone); }
   .risk-low { color: var(--good); } .risk-mod { color: var(--warn); } .risk-high { color: var(--bad); }
-  .links { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 13px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .xlink { white-space: nowrap; }
   .nws { font-size: 12px; color: var(--muted); }
   .nws b { color: var(--ink); font-weight: 600; }
 
@@ -191,14 +200,18 @@
   img.mark { object-fit: contain; }
 
   /* Hourly charts */
-  .charts { padding: 8px 10px; }
-  .chart { position: relative; margin-bottom: 6px; }
-  .chart .t { font-size: 12px; font-weight: 600; display: flex; gap: 10px; align-items: baseline; }
+  /* Drawn at a fixed scale (6 px an hour) like the 10-day table: left-aligned with the legend on wide screens,
+     scrolled sideways on narrow ones, never stretched. */
+  .charts { padding: 8px 10px; overflow-x: auto; }
+  .chart { position: relative; margin: 0 0 6px; }
+  .chart .t { font-size: 12px; font-weight: 600; display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline;
+    position: sticky; left: 0; width: fit-content; max-width: calc(100vw - 52px); }
   .chart .t span { font-weight: 400; color: var(--muted); }
-  .chart > svg { display: block; width: 100%; height: 96px; overflow: visible; }  /* not the title's .mark */
+  .chart > svg { display: block; overflow: visible; }  /* not the title's .mark */
   .chart .tip { position: absolute; top: 18px; pointer-events: none; display: none; z-index: 2; background: var(--panel); border: 1px solid var(--line);
     border-radius: 6px; padding: 4px 8px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.15); font-variant-numeric: tabular-nums; }
   .axis { font-size: 10px; fill: var(--muted); }
+  .chart .past { opacity: .4; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); padding: 0 10px 8px; }
   .legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
   .legend i.bar { height: 9px; border: 0; background: var(--snowbar); }
@@ -236,6 +249,7 @@
   .month .g span { padding: 2px 0; border-radius: 3px; }
   .month .g .h { color: var(--muted); font-weight: 600; }
   .month .g .x { background: var(--bad); color: #fff; font-weight: 600; }
+  .month .g .past { opacity: .3; }
   .month .g .p { background: var(--warnbg); color: var(--warn); font-weight: 600; box-shadow: inset 0 0 0 1px var(--warn); }
   .month .g .today { outline: 2px solid var(--accent); outline-offset: -1px; }
   .month .g .fc { cursor: pointer; text-decoration: underline dotted; }
@@ -268,10 +282,12 @@
   .parking ul { margin: 4px 0 0; padding-left: 18px; }
   .parking li { margin: 3px 0; }
   .parking .ok { color: var(--good); }
-  #notes { margin-top: 28px; }
-  #notes ol { margin: 4px 0 0; padding-left: 18px; font-size: 12px; color: var(--muted); }
+  #notes { margin-bottom: 8px; }
+  #notes > p { margin: 0; font-size: 12px; color: var(--muted); }
+  #notes > p > sup { font-weight: 700; margin-right: 3px; }
+  #notes ul { margin: 2px 0 0; padding-left: 30px; }  /* indented under the note's text, so it reads as part of it */
   #notes li { margin: 2px 0; }
-  #notes:target, #notes li:target { background: var(--soft); border-radius: 6px; }
+  #notes:target, #notes p:target { background: var(--soft); border-radius: 6px; }
   .route li { margin: 2px 0; }
   .cms { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; background: #111; color: #ffb000; padding: 1px 5px; border-radius: 3px; }
   details > summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 6px; }
@@ -297,7 +313,7 @@
   .pin { background: var(--panel); color: var(--ink); border: 2px solid var(--pc, #333); border-radius: 50%; width: 22px !important; height: 22px !important;
     margin: -11px 0 0 -11px !important; display: flex; align-items: center; justify-content: center; font: 700 10px/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
   .pin.hl { background: var(--accent); color: #fff; transform: scale(1.25); z-index: 1000 !important; }
-  .resortpin { background: var(--rc); color: #fff; border-radius: 6px; padding: 2px 6px; font: 700 11px/1.3 system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.4);
+  .resortpin { background: var(--rb); color: var(--rci); border: 1px solid var(--rc); border-radius: 6px; padding: 2px 6px; font: 700 11px/1.3 system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.4);
     width: auto !important; height: auto !important; transform: translate(-50%, -50%); display: inline-block; }
   .leaflet-container { background: var(--soft); font: inherit; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); } }
@@ -320,9 +336,8 @@
     text-decoration: none; color: var(--ink); transition: background .15s, border-color .15s; }
   .feed:hover { background: var(--soft); }
   .feed b { font-size: 14px; }
-  .feed .h { font-size: 12px; color: var(--accent); }
+  .feed .xlink { font-size: 13px; color: var(--accent); text-decoration: underline; }
   .feed .d { font-size: 12px; color: var(--muted); }
-  .feed .go { font-size: 12px; color: var(--accent); font-weight: 600; margin-top: 4px; }
   footer { padding-top: 12px; padding-bottom: 32px; margin-top: 28px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); }
   footer p { margin: 4px 0; }
 </style>
@@ -340,7 +355,7 @@
         <button type="button" data-unit="F">°F</button><button type="button" data-unit="C">°C</button>
       </div>
       <div class="lang seg" id="theme" role="group" aria-label="Theme">
-        <button type="button" data-theme-pick="auto" data-t>Auto</button><button type="button" data-theme-pick="light" title="Light" aria-label="Light">☀️</button><button type="button" data-theme-pick="dark" title="Dark" aria-label="Dark">🌙</button>
+        <button type="button" data-theme-pick="auto" class="theme-auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span data-t>Auto</span></button><button type="button" data-theme-pick="light" title="Light" aria-label="Light">☀️</button><button type="button" data-theme-pick="dark" title="Dark" aria-label="Dark">🌙</button>
       </div>
       <div class="lang" id="langPick" role="group" aria-label="Language">
         <button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="zh" lang="zh-CN">中文</button>
@@ -391,10 +406,10 @@
   </section>
 
   <section id="hourly">
-    <div class="sh"><h2 data-t>Hourly snow and summit wind</h2><p class="note" data-t>Next 5 days. Gusts of 45 mph or more often put lifts on wind hold.</p></div>
+    <div class="sh"><h2 data-t>Hourly snow and summit wind</h2><p class="note" data-t>Past 2 days (faded, model estimate) and the next 5. Gusts of 45 mph or more often put lifts on wind hold.</p></div>
     <div class="panel">
       <div class="charts" id="charts"></div>
-      <div class="legend"><span><i class="bar"></i><span data-t>Snowfall (in/hr)</span></span><span><i style="border-color:var(--ink)"></i><span data-t>Summit gust (mph)</span></span><span><i class="dash" style="border-color:var(--bad)"></i>45 mph</span><span data-t>Shaded: night</span></div>
+      <div class="legend"><span><i class="bar"></i><span data-t>Snowfall (in/hr)</span></span><span><i style="border-color:var(--ink)"></i><span data-t>Summit gust (mph)</span></span><span><i class="dash" style="border-color:var(--bad)"></i>45 mph</span><span data-t>Shaded: night</span><span><i style="border-color:var(--accent)"></i><span data-t>Now</span></span></div>
     </div>
   </section>
 
@@ -451,10 +466,10 @@
 </div>
 
 <footer>
-  <section id="notes" aria-labelledby="notesTitle">
-    <h2 id="notesTitle" style="font-size:13px" data-t>Notes</h2>
-    <ol><li id="note1"><span data-t>Going up and coming home cover the mountain part of the drive from the Bay Area, where chain controls happen; going up is toward the resort and coming home is the same road back. Drive times are live traffic from TomTom (refreshed every 10 minutes); chain controls are from Caltrans, and each station's level is drawn until the next station, so stretches are approximate. Measured between:</span>
-      <ul id="noteRoutes"></ul></li></ol>
+  <section id="notes">
+    <p id="note1"><sup aria-hidden="true">†</sup><span data-t>Going up and coming home cover the mountain part of the drive from the Bay Area, where chain controls happen; going up is toward the resort and coming home is the same road back. Drive times are live traffic from TomTom (refreshed every 10 minutes); chain controls are from Caltrans, and each station's level is drawn until the next station, so stretches are approximate. Measured between:</span>
+</p>
+    <ul id="noteRoutes"></ul>
   </section>
   <p data-t>Weather forecast: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with summit and base elevations downscaled from the model. Forecast text and alerts: <a href="https://www.weather.gov/rev/" target="_blank" rel="noopener">National Weather Service</a> (in English).</p>
   <p data-t>Measured snow depth: <a href="https://www.nrcs.usda.gov/resources/data-and-reports/snow-and-climate-monitoring" target="_blank" rel="noopener">USDA NRCS SNOTEL</a> (provisional data). Chain controls, message signs, lane closures and cameras: <a href="https://cwwp2.dot.ca.gov/" target="_blank" rel="noopener">Caltrans</a>. Map and route shapes: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (routes via OSRM).</p>
@@ -492,9 +507,11 @@ const BY_ID = Object.fromEntries(RESORTS.map(r => [r.id, r]));
 // Resort marks beside resort names in headings (cards, grid rows, charts, route tabs and card, pass table, share
 // images; not in body text), so the three are easy to tell apart on a busy page. They're our own badges: each
 // resort's color on a circle with a white symbol taken from its real logo (Northstar's six-bar star, Heavenly's
-// slanted H, Kirkwood's twin peaks). The brand colors themselves didn't work here (Northstar burgundy and Heavenly
-// red are too close and clash with the red warnings; Kirkwood black vanishes in dark mode), so the colors are a
-// set validated for color-blind separation and contrast in both themes.
+// slanted H, Kirkwood's twin peaks). The colors are each resort's own, from its favicon (Dec 2026), so people see
+// the colors they already know: Northstar a gold star on white (with a gold ring so it shows on white panels),
+// Heavenly a white H on red, Kirkwood white peaks on black. Kirkwood's black would vanish in dark mode, so there it
+// flips to black peaks on a light circle. --{id} is the resort's color (card edges, chart lines); --{id}-bg and
+// --{id}-ink, where set, override the badge's circle and symbol.
 // To use official logo files instead, set e.g. RESORT_LOGOS.heavenly = 'logos/heavenly.svg' (square, works on
 // light and dark); every place that shows a mark picks it up, including the share images.
 const RESORT_LOGOS = {};
@@ -509,7 +526,9 @@ const MARK_PATHS = (() => {
     kirkwood: 'M4.6 18.3L9.6 5.2L12.3 12.2L14.7 6.8L19.4 18.3Z',
   };
 })();
-const badgeSvg = id => `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="var(--${id})"/><path d="${MARK_PATHS[id]}" fill="#fff"/></svg>`;
+const badgeSvg = id => `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="var(--${id}-bg, var(--${id}))" stroke="var(--${id})"/><path d="${MARK_PATHS[id]}" fill="var(--${id}-ink, #fff)"/></svg>`;
+// The badge on a canvas (share images, always light): [circle, symbol].
+const MARK_HEX = { northstar: ['#fff', '#bd7f32'], heavenly: ['#ea2d2e', '#fff'], kirkwood: ['#231f20', '#fff'] };
 function markHtml(id) {
   return RESORT_LOGOS[id] ? `<img class="mark" src="${RESORT_LOGOS[id]}" data-mark="${id}" alt="" aria-hidden="true">` : badgeSvg(id);
 }
@@ -517,12 +536,13 @@ function markHtml(id) {
 document.addEventListener('error', e => { const img = e.target; if (img.matches?.('img.mark[data-mark]')) img.outerHTML = badgeSvg(img.dataset.mark); }, true);
 // The same mark on a canvas (share images): a logo file is drawn if it's loaded, else the badge.
 const logoImgs = {};
-function drawMark(ctx, id, x, y, size, color) {
+function drawMark(ctx, id, x, y, size) {
   // A logo that failed to load is also `complete`, but with no pixels; fall back to the badge then.
   if (RESORT_LOGOS[id] && logoImgs[id]?.complete && logoImgs[id].naturalWidth) return ctx.drawImage(logoImgs[id], x, y, size, size);
   ctx.save(); ctx.translate(x, y); ctx.scale(size / 24, size / 24);
-  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(12, 12, 12, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.fill(new Path2D(MARK_PATHS[id]));
+  const [bg, ink] = MARK_HEX[id];
+  ctx.fillStyle = bg; ctx.strokeStyle = RESORT_HEX[id]; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(12, 12, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = ink; ctx.fill(new Path2D(MARK_PATHS[id]));
   ctx.restore();
 }
 for (const [id, src] of Object.entries(RESORT_LOGOS)) { logoImgs[id] = new Image(); logoImgs[id].src = src; }
@@ -655,7 +675,7 @@ function applyStatic() {
   document.documentElement.lang = lang() === 'zh' ? 'zh-CN' : 'en';
   document.title = t('Epic Tahoe Conditions');
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang());
-  for (const b of document.querySelectorAll('[data-theme-pick="light"], [data-theme-pick="dark"]')) { const l = b.dataset.themePick === 'light' ? t('Light') : t('Dark'); b.title = l; b.setAttribute('aria-label', l); }
+  for (const b of document.querySelectorAll('[data-theme-pick]')) { const l = { auto: t('Auto'), light: t('Light'), dark: t('Dark') }[b.dataset.themePick]; b.title = l; b.setAttribute('aria-label', l); }
 }
 document.getElementById('langPick').addEventListener('click', e => {
   const b = e.target.closest('button[data-lang]');
@@ -1023,6 +1043,10 @@ function matchIncidents() {
 const chpType = s => s.replace(/^\d+[A-Z]?-/, '').replace(/Trfc/g, 'Traffic').replace(/-1141 Enrt/, ' (ambulance on the way)').replace(/-/g, ' – ');
 const ago = tm => { const m = Math.round((Date.now() - tm) / 60000); return m < 60 ? t('{n} min ago', { n: Math.max(m, 0) }) : m < 48 * 60 ? t('{n} h ago', { n: Math.round(m / 60) }) : t('{n} days ago', { n: Math.round(m / 1440) }); };
 const fmtMin = m => m >= 60 ? t('{h} h {m} min', { h: Math.floor(m / 60), m: m % 60 }) : t('{m} min', { m });
+// Minutes slower than usual for a drive leg, shown Google Maps style ("+12 min traffic") only from 5 minutes up,
+// the same point where the time turns amber; near-usual or faster times show nothing extra.
+const slowBy = d => d.typical ? d.minutes - d.typical : d.delay || 0;
+const delayText = d => slowBy(d) >= 5 ? t('+{t} traffic', { t: fmtMin(slowBy(d)) }) : '';
 // Weather at a pass: now, and the next 6 hours.
 function passNow(id) {
   const w = data.passWx[id];
@@ -1146,8 +1170,7 @@ function renderCards() {
     const [icon, words] = wx(s?.code);
     const delta = v => v == null ? '–' : (v > 0 ? '+' : '') + v;
     return `<article class="panel card" style="--rc:var(--${r.id})">
-      <h3>${markHtml(r.id)}${esc(r.name)} <small>${esc(t('summit {s} ft · base {b} ft', { s: r.summit.ft.toLocaleString(), b: r.base.ft.toLocaleString() }))}</small>
-        <a class="xlink" href="https://x.com/${r.x}" target="_blank" rel="noopener" title="${esc(t('Snow report, lifts, wind holds'))}"><span aria-label="X">𝕏</span> @${esc(r.x)} ↗</a></h3>
+      <h3>${markHtml(r.id)}${esc(r.name)} <small>${esc(t('summit {s} ft · base {b} ft', { s: r.summit.ft.toLocaleString(), b: r.base.ft.toLocaleString() }))}</small></h3>
       ${state.day ? passFlag(r, state.day) : ''}
       ${risk === 'high' ? `<div class="flag bad">💨 ${t('Wind holds <em>likely</em> {day}', { day: esc(dn) })}<small>${esc(t('Summit gusts to {g} mph from the {d} between 9am and 4pm. Upper lifts often stop above 45 mph.', { g: Math.round(s.gust), d: compass(s.gustDir) }))}</small></div>` : ''}
       <div class="stats">
@@ -1163,12 +1186,13 @@ function renderCards() {
       </div>
       <div class="row"><span class="lbl">${esc(t('Weather'))}</span><span>${icon} ${esc(words)}${s?.hi != null ? ` · ${esc(t('base high {h}, summit low {l}', { h: deg(s.hi), l: deg(s.summitLo) }))}` : ''}${s?.baseRain >= 0.05 ? ` · <b class="risk-mod">${esc(t('rain at base {n} in', { n: inch(s.baseRain) }))}</b>` : ''}</span></div>
       <div class="row"><span class="lbl">${esc(t('Measured'))}</span><span class="note" style="margin:0">${esc(t('SNOTEL {name} ({ft} ft, {mi} mi away)', { name: r.snotel.name, ft: r.snotel.ft.toLocaleString(), mi: r.snotel.mi }))}${w24 ? esc(t(', {n} in water 24h', { n: delta(round(w24.delta, 1)) })) : ''}${esc(t('. '))}${esc(t('Model at summit: {n} in last 24h.', { n: inch(m24) }))}</span></div>
-      <div class="row"><span class="lbl">${esc(t('Roads now'))}${fn()}</span><span class="roads2">${routes.length ? routes.map(x => `<span class="rn">${esc(x.name)}${x.incidents?.length ? ` · <b class="risk-high">⚠ ${esc(t('CHP incidents near this route ({n})', { n: x.incidents.length }))}</b>` : ''}</span>
+      <div class="row"><span class="lbl">${esc(t('Roads now'))}</span><span class="roads2">${routes.length ? routes.map(x => `<span class="rn">${esc(x.name)}${x.incidents?.length ? ` · <b class="risk-high">⚠ ${esc(t('CHP incidents near this route ({n})', { n: x.incidents.length }))}</b>` : ''}</span>
         <span class="dl">${dirHtml(x, 'up')}</span><span class="dl">${dirHtml(x, 'home')}</span>`).join('') : `<span class="note">${esc(t('Loading…'))}</span>`}</span></div>
       ${parkingHtml(r.id)}
       ${alerts.length ? `<div class="row"><span class="lbl">NWS</span><span class="chips">${alerts.map(a => `<a class="chip alert" href="https://forecast.weather.gov/MapClick.php?lat=${r.summit.lat}&lon=${r.summit.lon}" target="_blank" rel="noopener" title="${esc(a.headline)}">⚠ ${esc(t(a.event))}</a>`).join('')}</span></div>` : ''}
       ${periods.length ? `<div class="nws" lang="en">${periods.map(p => `<b>${esc(p.name)}:</b> ${esc(p.detailedForecast)}`).join('<br>')}</div>` : ''}
-      <div class="links">${Object.entries(r.links).map(([k, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t(k))}</a>`).join('')}</div>
+      <div class="links">${Object.entries(r.links).map(([k, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t(k))}</a>`).join('')}
+        <a class="xlink" href="https://x.com/${r.x}" target="_blank" rel="noopener" title="${esc(t('Snow report, lifts, wind holds'))}"><span aria-label="X">𝕏</span> @${esc(r.x)}</a></div>
     </article>`;
   }).join('');
 }
@@ -1199,10 +1223,12 @@ $('grid').addEventListener('click', e => { const c = e.target.closest('[data-day
 
 // ---------- rendering: hourly charts ----------
 function renderCharts() {
-  const now = Date.now();
-  const start = new Date(dayKey(now) + 'T00:00:00-08:00').getTime();  // PST midnight is close enough for a 5-day view
-  const end = start + 5 * 864e5;
-  const W = 1000, H = 96, top = 6, bottom = 16;
+  // The past 2 days (Open-Meteo's past_days, a model estimate) come before the next 5; past hours are faded,
+  // like past days in the blackout calendar, with a line at the current hour.
+  const now = Date.now(), PAST = 2, DAYS = PAST + 5;
+  const today0 = new Date(dayKey(now) + 'T00:00:00-08:00').getTime();  // PST midnight is close enough for a week view
+  const start = today0 - PAST * 864e5, end = today0 + 5 * 864e5, nh = DAYS * 24;
+  const W = nh * 6, H = 96, top = 6, bottom = 16;
   const all = RESORTS.flatMap(r => hoursOf(data.wx[r.id].summit).filter(h => h.t >= start && h.t < end));
   const gMax = Math.max(60, ...all.map(h => h.gust));
   const sMax = Math.max(1, ...all.map(h => h.snow));
@@ -1210,30 +1236,41 @@ function renderCharts() {
   const yG = g => top + (1 - g / gMax) * (H - top - bottom);
   const yS = s => (s / sMax) * (H - top - bottom);
   const selA = state.day ? new Date(state.day + 'T00:00:00-08:00').getTime() : 0;
-  $('charts').innerHTML = RESORTS.map(r => {
+  const box = $('charts'), keep = box.dataset.drawn ? box.scrollLeft : null;
+  box.innerHTML = RESORTS.map(r => {
     const hs = hoursOf(data.wx[r.id].summit).filter(h => h.t >= start && h.t < end);
-    const night = hs.filter(h => !h.day).map(h => `<rect x="${x(h.t).toFixed(1)}" y="${top}" width="${(W / 120 + .5).toFixed(1)}" height="${H - top - bottom}" fill="var(--night)"/>`).join('');
-    const bars = hs.filter(h => h.snow > 0).map(h => `<rect x="${x(h.t).toFixed(1)}" y="${(H - bottom - yS(h.snow)).toFixed(1)}" width="${(W / 120 - .6).toFixed(1)}" height="${yS(h.snow).toFixed(1)}" fill="var(--snowbar)"/>`).join('');
-    const line = hs.map((h, i) => `${i ? 'L' : 'M'}${x(h.t).toFixed(1)},${yG(h.gust).toFixed(1)}`).join('');
-    const days = [0, 1, 2, 3, 4].map(i => { const tm = start + i * 864e5; const k = dayKey(tm + 12 * 3.6e6);
-      return `<line x1="${x(tm)}" x2="${x(tm)}" y1="${top}" y2="${H - bottom}" stroke="var(--line)"/><text class="axis" x="${x(tm) + 4}" y="${H - 3}">${esc(dayName(k))} ${mdFmt.format(tm + 12 * 3.6e6)}</text>`; }).join('');
+    const night = hs.filter(h => !h.day).map(h => `<rect x="${x(h.t).toFixed(1)}" y="${top}" width="${(W / nh + .5).toFixed(1)}" height="${H - top - bottom}" fill="var(--night)"/>`).join('');
+    const bars = hs.filter(h => h.snow > 0).map(h => `<rect x="${x(h.t).toFixed(1)}" y="${(H - bottom - yS(h.snow)).toFixed(1)}" width="${(W / nh - .6).toFixed(1)}" height="${yS(h.snow).toFixed(1)}" fill="var(--snowbar)"${h.t < now ? ' class="past"' : ''}/>`).join('');
+    // The gust line in two parts that share the current hour, so the past part can be faded.
+    const nowH = Math.floor(now / 3.6e6) * 3.6e6;
+    const path = list => list.map((h, i) => `${i ? 'L' : 'M'}${x(h.t).toFixed(1)},${yG(h.gust).toFixed(1)}`).join('');
+    const past = hs.filter(h => h.t <= nowH), next = hs.filter(h => h.t >= nowH);
+    const days = Array.from({ length: DAYS }, (_, i) => { const tm = start + i * 864e5; const k = dayKey(tm + 12 * 3.6e6);
+      return `<line x1="${x(tm)}" x2="${x(tm)}" y1="${top}" y2="${H - bottom}" stroke="var(--line)"/><text class="axis${tm + 864e5 <= today0 + 1 ? ' past' : ''}" x="${x(tm) + 4}" y="${H - 3}">${esc(dayName(k))} ${mdFmt.format(tm + 12 * 3.6e6)}</text>`; }).join('');
     const sel = selA >= start && selA < end ? `<rect x="${x(selA + 9 * 3.6e6)}" y="${top}" width="${x(selA + 16 * 3.6e6) - x(selA + 9 * 3.6e6)}" height="${H - top - bottom}" fill="none" stroke="var(--accent)" stroke-dasharray="3 3"/>` : '';
-    const tot = hs.reduce((s, h) => s + h.snow, 0);
-    return `<div class="chart" data-id="${r.id}"><div class="t">${markHtml(r.id)}${esc(r.name)} <span>${esc(t('{n} in over 5 days · max gust {g} mph', { n: inch(tot), g: Math.round(Math.max(...hs.map(h => h.gust))) }))}</span></div>
-      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${night}${days}${bars}
+    const sum = list => list.reduce((s, h) => s + h.snow, 0);
+    const fut = hs.filter(h => h.t >= now);
+    return `<div class="chart" data-id="${r.id}" style="width:${W}px"><div class="t">${markHtml(r.id)}${esc(r.name)} <span>${esc(t('{p} in since {day} · {n} in forecast · max gust {g} mph', { p: inch(sum(hs.filter(h => h.t < now))), day: dayLabel(dayKey(start + 12 * 3.6e6)), n: inch(sum(fut)), g: fut.length ? Math.round(Math.max(...fut.map(h => h.gust))) : '–' }))}</span></div>
+      <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${night}${days}${bars}
         <line x1="0" x2="${W}" y1="${yG(GUST_HOLD)}" y2="${yG(GUST_HOLD)}" stroke="var(--bad)" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>
-        <path d="${line}" fill="none" stroke="var(--${r.id})" stroke-width="2" vector-effect="non-scaling-stroke"/>${sel}
+        <path class="past" d="${path(past)}" fill="none" stroke="var(--${r.id})" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        <path d="${path(next)}" fill="none" stroke="var(--${r.id})" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        <line x1="${x(now).toFixed(1)}" x2="${x(now).toFixed(1)}" y1="${top}" y2="${H - bottom}" stroke="var(--accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${sel}
         <line class="cross" x1="0" x2="0" y1="${top}" y2="${H - bottom}" stroke="var(--muted)" vector-effect="non-scaling-stroke" visibility="hidden"/>
         <text class="axis" x="${W - 2}" y="${yG(GUST_HOLD) - 3}" text-anchor="end">45</text></svg>
       <div class="tip"></div></div>`;
   }).join('');
+  // When it scrolls, start with the current hour near the left edge (the forecast matters most), then keep the
+  // viewer's position across refreshes.
+  box.scrollLeft = keep ?? Math.max(0, x(now) - 40);
+  box.dataset.drawn = 1;
   // Shared crosshair: hovering any chart shows that hour in all three.
   const charts = [...$('charts').querySelectorAll('.chart')];
   const move = e => {
     const svg = e.currentTarget.querySelector(':scope > svg'), box = svg.getBoundingClientRect();
     const px = ((e.touches?.[0] || e).clientX - box.left) / box.width;
     if (px < 0 || px > 1) return;
-    const tm = start + Math.floor(px * 120) * 3.6e6;
+    const tm = start + Math.floor(px * nh) * 3.6e6;
     for (const ch of charts) {
       const h = hoursOf(data.wx[ch.dataset.id].summit).find(h => h.t === tm);
       const cross = ch.querySelector('.cross'), tip = ch.querySelector('.tip');
@@ -1260,17 +1297,19 @@ function renderPasses() {
   $('ptab').innerHTML = `<thead><tr><th>${esc(t('Pass'))}</th>${RESORTS.map(r => `<th>${markHtml(r.id)}${esc(r.name)}</th>`).join('')}</tr></thead><tbody>` +
     PASSES.map(p => `<tr data-pass="${p.id}" class="${sel?.id === p.id ? 'sel' : ''}"><td><b>${esc(t(p.name))}</b></td>${RESORTS.map(r => `<td>${cell(p, r)}</td>`).join('')}</tr>`).join('') + '</tbody>';
   // Month calendars: red = not valid at any of the three, amber = not valid at some (Saturdays).
+  // Only today onward: the page is for planning trips, so past months are left out and past days are faded.
   const today = dayKey(Date.now()), fc = new Set(availableDays());
   const passes = sel ? [sel] : PASSES;
   const wk = lang() === 'zh' ? ['日', '一', '二', '三', '四', '五', '六'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-  $('months').innerHTML = SEASON.map(ym => {
+  const months = SEASON.filter(ym => ym >= today.slice(0, 7));
+  $('months').innerHTML = !months.length ? `<p class="note">${esc(t('The 2026–27 blackout season is over.'))}</p>` : months.map(ym => {
     const [y, m] = ym.split('-').map(Number);
     const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
     let cells = wk.map(w => `<span class="h">${w}</span>`).join('') + '<span></span>'.repeat(first);
     for (let d = 1; d <= n; d++) {
       const key = `${ym}-${String(d).padStart(2, '0')}`;
       const hit = RESORTS.filter(r => passes.some(p => restriction(p, r.id, key)));
-      const cls = [hit.length === RESORTS.length ? 'x' : hit.length ? 'p' : '', key === today ? 'today' : '', fc.has(key) ? 'fc' : '', key === state.day ? 'chosen' : ''].join(' ');
+      const cls = [hit.length === RESORTS.length ? 'x' : hit.length ? 'p' : '', key < today ? 'past' : '', key === today ? 'today' : '', fc.has(key) ? 'fc' : '', key === state.day ? 'chosen' : ''].join(' ');
       // Tooltip: each pass that's blocked, with the resorts when it's only some of them.
       const lines = passes.map(p => [p, RESORTS.filter(r => restriction(p, r.id, key))]).filter(([, rs]) => rs.length)
         .map(([p, rs]) => t(p.name) + (rs.length < RESORTS.length ? ` (${rs.map(r => r.name).join(', ')})` : ''));
@@ -1366,8 +1405,8 @@ function runsOf(cps) {
   }
   return runs.filter(x => x.s > 0);
 }
-// Footnote ¹ (links to Notes at the bottom): where the "going up" and "coming home" numbers start and end.
-const fn = () => `<sup><a class="fn" href="#notes" title="${esc(t('Where these are measured from and to'))}">1</a></sup>`;
+// Footnote † after each drive time (links to the notes at the bottom): where the "going up" and "coming home" numbers start and end.
+const fn = () => `<sup><a class="fn" href="#notes" title="${esc(t('Where these are measured from and to'))}">†</a></sup>`;
 const drv = (id, dir) => data.drive?.[id]?.[dir];
 // One direction of one route: chain-control level and live drive time.
 function dirHtml(r, dir) {
@@ -1378,11 +1417,10 @@ function driveHtml(r, dir = 'up', compact = false) {
   const d = drv(r.id, dir);
   if (d?.error) return ` <span class="drive note" title="${esc(d.error)}">🚗 ${esc(t('drive time unavailable'))}</span>`;
   if (!d || d.minutes == null) return '';
-  const slow = d.typical ? d.minutes - d.typical : d.delay;
-  const extra = d.typical ? t('usually {t}', { t: fmtMin(d.typical) }) : d.delay ? t('+{m} min traffic', { m: d.delay }) : '';
+  const slow = slowBy(d), extra = delayText(d);
   const old = d.asOf ? t('as of {time}', { time: timeFmt.format(d.asOf) }) : '';  // an older time kept after a TomTom failure
   const meta = [extra, old].filter(Boolean).join(' · ');
-  return ` <span class="drive ${slow >= 15 ? 'risk-high' : slow >= 5 ? 'risk-mod' : ''}" title="${esc(t('Live traffic (TomTom); see note 1'))}">🚗 ${esc(fmtMin(d.minutes))}${
+  return ` <span class="drive ${slow >= 15 ? 'risk-high' : slow >= 5 ? 'risk-mod' : ''}" title="${esc(t('Live traffic (TomTom)') + (d.typical ? ' · ' + t('usually {t}', { t: fmtMin(d.typical) }) : ''))}">🚗 ${esc(fmtMin(d.minutes))}${fn()}${
     meta ? ` <small>${compact ? `(${esc(meta)})` : esc(meta)}</small>` : ''}</span>`;
 }
 function passHtml(id) {
@@ -1419,9 +1457,9 @@ function renderRoads() {
       <div class="note" style="display:flex;justify-content:space-between;margin:0"><span>${esc(r.from)}</span><span>${esc(res.name)}</span></div>
       <div class="rbody"><div><ul>
         ${(ROUTE_PASSES[r.id] || []).map(passHtml).join('')}
-        <li class="dirhead">${esc(t('Going up'))} ${r.worst >= 0 ? badge(r.worst) : ''}${fn()}${driveHtml(r, 'up')}</li>
+        <li class="dirhead">${esc(t('Going up'))} ${r.worst >= 0 ? badge(r.worst) : ''}${driveHtml(r, 'up')}</li>
         ${up.length ? up.map(x => runHtml(x, false)).join('') : `<li>${esc(r.controls.length ? t('No chain controls right now.') : t('No chain-control stations reported on this route.'))}</li>`}
-        <li class="dirhead">${esc(t('Coming home'))} ${r.worstHome >= 0 ? badge(r.worstHome) : ''}${fn()}${driveHtml(r, 'home')}</li>
+        <li class="dirhead">${esc(t('Coming home'))} ${r.worstHome >= 0 ? badge(r.worstHome) : ''}${driveHtml(r, 'home')}</li>
         ${home.length ? home.map(x => runHtml(x, true)).join('') : `<li>${esc(t('No chain controls right now.'))}</li>`}
       </ul></div><div>
       ${inc.length ? `<details open><summary class="risk-high">⚠ ${esc(t('CHP incidents near this route ({n})', { n: inc.length }))}</summary><ul>${inc.slice(0, 6).map(i => `<li><b>${esc(chpType(i.x.type))}</b> · ${esc(i.x.location)}${i.x.desc ? ` / ${esc(i.x.desc)}` : ''} (${esc(t('mi {n}', { n: mi(i.p.along) }))}) · ${esc(ago(i.x.t))}${
@@ -1453,7 +1491,7 @@ function initMap() {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
   routeLayer = L.layerGroup().addTo(map);
   camLayer = L.layerGroup().addTo(map);
-  for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="resortpin" style="--rc:var(--${r.id})">${esc(r.name)}</span>` }), keyboard: false }).addTo(map);
+  for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="resortpin" style="--rc:var(--${r.id});--rb:var(--${r.id}-bg, var(--${r.id}));--rci:var(--${r.id}-ink, #fff)">${esc(r.name)}</span>` }), keyboard: false }).addTo(map);
   map.fitBounds(L.latLngBounds(selRoute().line), { padding: [20, 20] });
   map.on('click', () => map.scrollWheelZoom.enable());
 }
@@ -1567,7 +1605,7 @@ document.addEventListener('keydown', e => {
 // Showing posts would need the paid X API behind a small backend (see AGENTS.md).
 function feedHtml(x, title, desc, color) {
   return `<a class="panel feed" style="--rc:${color}" href="https://x.com/${x}" target="_blank" rel="noopener">
-    <b>${esc(title)}</b><span class="h">@${esc(x)}</span>${desc ? `<span class="d">${esc(desc)}</span>` : ''}<span class="go">${esc(t('Open on X'))} →</span></a>`;
+    <b>${esc(title)}</b><span class="xlink"><span aria-label="X">𝕏</span> @${esc(x)}</span>${desc ? `<span class="d">${esc(desc)}</span>` : ''}</a>`;
 }
 let feedsRoute;
 function renderFeeds() {
@@ -1604,7 +1642,7 @@ function toast(msg) {
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 4000);
 }
-const CHAIN_HEX = ['#3d8b5a', '#c99400', '#e06c00', '#d32f2f', '#6b21a8'], RESORT_HEX = { northstar: '#9d2b55', heavenly: '#2563eb', kirkwood: '#009e8a' };
+const CHAIN_HEX = ['#3d8b5a', '#c99400', '#e06c00', '#d32f2f', '#6b21a8'], RESORT_HEX = { northstar: '#bd7f32', heavenly: '#ea2d2e', kirkwood: '#231f20' };
 async function buildImage(mode) {
   if (mode === 'brief') return buildBrief();
   if (!window.qrcode) await loadScript(QR_SRC, QR_SRI);
@@ -1633,7 +1671,7 @@ async function buildImage(mode) {
     for (const r of RESORTS) {
       const st = dayStats(r.id, day), c24 = snowChange(data.snotel[r.id]?.SNWD, 24), risk = riskOf(st?.gust);
       const top = y + 8;
-      y += 14; if (real) drawMark(ctx, r.id, P + 20, y + 8, 34, RESORT_HEX[r.id]);
+      y += 14; if (real) drawMark(ctx, r.id, P + 20, y + 8, 34);
       const ny = y; text(r.name, P + 64, 34, 750, RESORT_HEX[r.id]); y = Math.max(y, ny);
       const bits = [];
       if (st) bits.push(`${t('Fresh snow {day}', { day: dn })} ${inch(st.overnight + st.during)} in`);
@@ -1652,8 +1690,8 @@ async function buildImage(mode) {
           if (real) { ctx.font = font(500, 22); ctx.fillStyle = '#14202b'; ctx.fillText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home')), xx, y); }
           ctx.font = font(500, 22); xx += ctx.measureText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home'))).width + 10;
           if (lvl >= 0) xx += pill(t(CHAIN_LABEL[lvl]), xx, y, CHAIN_HEX[lvl]) + 10;
-          if (real && d?.minutes) { ctx.font = font(600, 22); ctx.fillStyle = d.typical && d.minutes - d.typical >= 15 ? '#c62828' : '#14202b';
-            ctx.fillText(`🚗 ${fmtMin(d.minutes)}${d.typical ? ' (' + t('usually {t}', { t: fmtMin(d.typical) }) + ')' : ''}`, xx, y); }
+          if (real && d?.minutes) { ctx.font = font(600, 22); ctx.fillStyle = slowBy(d) >= 15 ? '#c62828' : '#14202b';
+            ctx.fillText(`🚗 ${fmtMin(d.minutes)}${delayText(d) ? ' (' + delayText(d) + ')' : ''}`, xx, y); }
         }
         y += 8;
       }
@@ -1662,7 +1700,7 @@ async function buildImage(mode) {
       y += 12;
     }
     // Selected route: passes, chain stretches both ways, the latest incidents.
-    y += 10; if (real) drawMark(ctx, route.resort, P, y + 10, 30, RESORT_HEX[route.resort]);
+    y += 10; if (real) drawMark(ctx, route.resort, P, y + 10, 30);
     text(t('{resort} via {route}', { resort: BY_ID[route.resort].name, route: route.name }), P + 40, 30, 750);
     for (const id of ROUTE_PASSES[route.id] || []) {
       const w = passNow(id);
@@ -1742,7 +1780,7 @@ async function buildBrief() {
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(P, y, W - 2 * P, rowH - 14, 14); ctx.fill();
     ctx.fillStyle = RESORT_HEX[r.id]; ctx.fillRect(P, y, 10, rowH - 14);
     const x0 = P + 32, right = W - P - 28;
-    drawMark(ctx, r.id, x0, y + 18, 44, RESORT_HEX[r.id]);
+    drawMark(ctx, r.id, x0, y + 18, 44);
     put(r.name, x0 + 56, y + 54, 44, 800, RESORT_HEX[r.id]);
     // Weather, top right.
     ctx.textAlign = 'right';
