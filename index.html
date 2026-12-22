@@ -1,0 +1,1750 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Google tag (served through container GTM-TCQX4987) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TCQX4987"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<!-- Sentry error monitoring (hao-iv/epic). The DSN is public: it can only send events. -->
+<script src="https://browser.sentry-cdn.com/11.25.0/bundle.min.js"
+  integrity="sha384-tN4EKqD/4hG+DvCoU5G6+6Xxf6BXgqAD1XkPrJdTbj/6MhJPvYODU7aXOd8m0Qaq" crossorigin="anonymous"></script>
+<script>
+  // Crawlers and headless browsers often abort third-party requests, so their failures aren't outages.
+  // "Nexus 5X Build/MMB29P" is the device string of Google's smartphone crawler, which doesn't always say "Googlebot".
+  const BOT = navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|headless|Google-|Nexus 5X Build\/MMB29P/i.test(navigator.userAgent);
+  window.Sentry && Sentry.init({
+    dsn: 'https://1821623d465adcec1f4bc1fb47798632@o4512544618708992.ingest.us.sentry.io/4512641540882432',
+    environment: /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'development' : 'production',
+    beforeSend: event => BOT ? null : event,
+  });
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Epic Tahoe Conditions</title>
+<meta name="description" content="For Bay Area skiers driving to the Epic resorts at Tahoe: pick between Northstar, Heavenly and Kirkwood with snow, summit wind, weather, pass blackout dates, chain controls, drive times and Caltrans cameras along I-80, US-50 and SR-88 on one page.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#00589c">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://epic.ahtang.com/">
+<meta property="og:title" content="Epic Tahoe Conditions">
+<meta property="og:description" content="For Bay Area skiers driving up to Northstar, Heavenly or Kirkwood: snow, summit wind, pass blackouts, chain controls and road cams in one place.">
+<meta property="og:image" content="https://epic.ahtang.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
+  integrity="sha512-Zcn6bjR/8RZbLEpLIeOwNtzREBAJnUKESxces60Mpoj+2okopSAcSUIUOseddDm0cxnGQzxIR7vJgsLZbdLE3w==" crossorigin="anonymous">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
+  integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin="anonymous"></script>
+<script src="i18n-zh.js"></script>
+<script>
+  // Apply a saved Light/Dark theme and the language before first paint, so the page doesn't flash.
+  try {
+    const p = JSON.parse(localStorage.getItem('epic.prefs')) || {};
+    if (p.theme === 'light' || p.theme === 'dark') document.documentElement.dataset.theme = p.theme;
+    const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
+    const zh = p.lang === 'zh' || (p.lang !== 'en' && langs[0]?.toLowerCase().startsWith('zh'));
+    document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  } catch {}
+</script>
+<style>
+  :root {
+    --bg: #f5f7fa; --panel: #ffffff; --ink: #14202b; --muted: #5b6875; --line: #dde2e7; --accent: #00589c;
+    --soft: #eef2f6; --night: rgba(20, 32, 43, .06);
+    --northstar: #2563eb; --heavenly: #c2410c; --kirkwood: #0f8a5f;
+    --c0: #3d8b5a; --c1: #c99400; --c2: #e06c00; --c3: #d32f2f; --c4: #6b21a8; --cnone: #9aa5b1;
+    --good: #1e7d46; --warn: #b26a00; --bad: #c62828; --badbg: #fdecec; --warnbg: #fff4e0;
+    color-scheme: light;
+  }
+  /* Dark follows the system unless the Theme control picked Light or Dark (data-theme on <html>). */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #0f151b; --panel: #18212a; --ink: #e6edf3; --muted: #9aa7b3; --line: #2a3642; --accent: #6cb6ff;
+      --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #6ea0ff; --heavenly: #ff8a4c; --kirkwood: #3fcf94;
+      --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c4: #c084fc; --cnone: #64717e;
+      --good: #5fd08f; --warn: #f2b33d; --bad: #ff6b6b; --badbg: #3a1d20; --warnbg: #3a2c12; color-scheme: dark; }
+  }
+  :root[data-theme="dark"] { --bg: #0f151b; --panel: #18212a; --ink: #e6edf3; --muted: #9aa7b3; --line: #2a3642; --accent: #6cb6ff;
+    --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #6ea0ff; --heavenly: #ff8a4c; --kirkwood: #3fcf94;
+    --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c4: #c084fc; --cnone: #64717e;
+    --good: #5fd08f; --warn: #f2b33d; --bad: #ff6b6b; --badbg: #3a1d20; --warnbg: #3a2c12; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  a { color: var(--accent); }
+  header, main, footer { max-width: 1400px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+  header { padding-top: 16px; }
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; }
+  .top > div:first-child { flex: 1 1 280px; min-width: 0; }
+  @media (max-width: 600px) { .toggles { order: -1; margin-left: auto; } }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  h2 { font-size: 16px; margin: 0; }
+  .sub { color: var(--muted); margin: 0 0 12px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: end; justify-content: space-between; }
+  .bar > .pick { min-width: 0; max-width: 100%; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: end; }
+  .controls label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 2px; }
+  select, button { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .6; cursor: progress; }
+  .sharewrap { position: relative; }
+  .sharemenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 1500; width: min(320px, calc(100vw - 32px)); padding: 6px;
+    display: flex; flex-direction: column; gap: 2px; box-shadow: 0 8px 28px rgba(0,0,0,.18); }
+  .sharemenu[hidden] { display: none; }
+  @media (max-width: 600px) { .sharemenu { position: fixed; left: 12px; right: 12px; top: auto; bottom: 12px; width: auto; padding: 8px; } .sharemenu button { padding: 12px; } }
+  .sharemenu button { border: 0; text-align: left; display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border-radius: 6px; }
+  .sharemenu button:hover, .sharemenu button:focus-visible { background: var(--soft); }
+  .sharemenu small { color: var(--muted); font-size: 12px; }
+  .sharedlg { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); padding: 14px; width: min(560px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .sharedlg::backdrop { background: rgba(0,0,0,.55); }
+  .sharedlg[open] { display: flex; flex-direction: column; gap: 10px; }
+  .sd-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sd-x { border: 0; background: none; font-size: 18px; color: var(--muted); }
+  .sd-img { overflow: auto; min-height: 0; flex: 1 1 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); max-height: 62dvh; }
+  .sd-img img { display: block; width: 100%; height: auto; }
+  .sd-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sd-btns button { flex: 1 1 auto; padding: 8px 12px; }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px;
+    border-radius: 8px; font-size: 13px; z-index: 3000; box-shadow: 0 4px 16px rgba(0,0,0,.25); max-width: calc(100vw - 32px); }
+  .lang { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .lang button { border: 0; border-radius: 0; padding: 3px 9px; font-size: 13px; background: var(--panel); color: var(--muted); }
+  .lang button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .toggles { display: flex; gap: 8px; flex: none; align-items: flex-start; }
+  .status { color: var(--muted); font-size: 12px; }
+  section { margin-top: 22px; }
+  .sh { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding-bottom: 4px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+  .sh .note { margin: 0; }
+  .note { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Ski-day picker */
+  .days { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .days button { display: flex; flex-direction: column; align-items: center; min-width: 58px; padding: 4px 6px; line-height: 1.2; }
+  .days button small { color: var(--muted); font-size: 11px; }
+  .days button .bo { color: var(--bad); font-size: 10px; font-weight: 600; white-space: nowrap; }
+  .days button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+  /* Resort cards */
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+  @media (max-width: 960px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+  .card { padding: 12px 14px; border-top: 4px solid var(--rc); display: flex; flex-direction: column; gap: 10px; }
+  .card h3 { margin: 0; font-size: 18px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .card h3 small { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .card h3 .xlink { margin-left: auto; font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap;
+    border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; }
+  .card h3 .xlink:hover { background: var(--soft); }
+  .flag { border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600; }
+  .flag.bad { background: var(--badbg); color: var(--bad); border: 1px solid var(--bad); }
+  .flag.warn { background: var(--warnbg); color: var(--warn); border: 1px solid var(--warn); }
+  .flag small { display: block; font-weight: 400; color: var(--ink); }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stat { background: var(--soft); border-radius: 6px; padding: 6px 8px; min-width: 0; }
+  .stat .k { font-size: 11px; color: var(--muted); }
+  .stat .v { font-size: 20px; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .stat .v small { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .stat .s { font-size: 11px; color: var(--muted); }
+  .best { display: inline-block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--good); margin-left: 4px; }
+  .row { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+  .row .lbl { color: var(--muted); min-width: 52px; font-size: 12px; padding-top: 1px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); white-space: nowrap; max-width: 100%; }
+  .row .chips { min-width: 0; }
+  .row .chip { white-space: normal; flex-wrap: wrap; border-radius: 10px; }
+  .chip.alert { border-color: var(--bad); color: var(--bad); }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; }
+  .s0 { background: var(--c0); } .s1 { background: var(--c1); color: #1b1b1b; } .s2 { background: var(--c2); } .s3 { background: var(--c3); } .s4 { background: var(--c4); } .sx { background: var(--cnone); }
+  .risk-low { color: var(--good); } .risk-mod { color: var(--warn); } .risk-high { color: var(--bad); }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .nws { font-size: 12px; color: var(--muted); }
+  .nws b { color: var(--ink); font-weight: 600; }
+
+  /* 10-day grid */
+  .scroll { overflow-x: auto; }
+  table.grid { border-collapse: collapse; width: 100%; min-width: 760px; font-variant-numeric: tabular-nums; }
+  .grid th, .grid td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: center; font-size: 12px; }
+  .grid th { font-weight: 600; color: var(--muted); cursor: pointer; }
+  .grid td { cursor: pointer; }
+  .grid th.sel, .grid td.sel { background: var(--soft); }
+  .grid td.blk { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--badbg) 6px 12px); }
+  .grid th:first-child, .grid td:first-child { text-align: left; position: sticky; left: 0; background: var(--panel); white-space: nowrap; padding-left: 10px; cursor: default; }
+  .grid td .ic { font-size: 18px; line-height: 1; }
+  .grid td .sn { font-weight: 700; font-size: 14px; }
+  .grid td .sn.big { color: var(--accent); }
+  .grid td .gu { display: block; }
+  .grid td .hold { display: block; font-weight: 600; color: var(--bad); font-size: 11px; line-height: 1.25; }
+  em { font-style: italic; font-weight: 700; text-decoration: underline dotted; text-underline-offset: 2px; }
+  .grid td .tp { color: var(--muted); display: block; }
+  .grid td .rn { color: var(--warn); display: block; }
+  .grid td .bo { display: block; color: var(--bad); font-weight: 600; font-size: 11px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--rc); margin-right: 6px; }
+
+  /* Hourly charts */
+  .charts { padding: 8px 10px; }
+  .chart { position: relative; margin-bottom: 6px; }
+  .chart .t { font-size: 12px; font-weight: 600; display: flex; gap: 10px; align-items: baseline; }
+  .chart .t span { font-weight: 400; color: var(--muted); }
+  .chart svg { display: block; width: 100%; height: 96px; overflow: visible; }
+  .chart .tip { position: absolute; top: 18px; pointer-events: none; display: none; z-index: 2; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 6px; padding: 4px 8px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.15); font-variant-numeric: tabular-nums; }
+  .axis { font-size: 10px; fill: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); padding: 0 10px 8px; }
+  .legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
+  .legend i.bar { height: 9px; border: 0; background: var(--accent); opacity: .55; }
+  .legend i.dash { border-top-style: dashed; }
+
+  /* Pass blackouts: a folded panel under the header; opening it animates where the browser supports it. */
+  :root { interpolate-size: allow-keywords; }
+  .acc { margin-top: 12px; overflow: hidden; }
+  .acc summary { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px; cursor: pointer; user-select: none; }
+  .acc summary::-webkit-details-marker { display: none; }
+  .acc summary:hover { background: var(--soft); }
+  .acc .acc-t { font-size: 14px; }
+  .acc .acc-s { font-size: 13px; color: var(--muted); flex: 1 1 260px; }
+  .acc .acc-s b { color: var(--bad); font-weight: 600; }
+  .acc .acc-s .ok { color: var(--good); font-weight: 600; }
+  .acc .chev { font-size: 18px; line-height: 1; color: var(--muted); transition: transform .25s ease; }
+  .acc[open] .chev { transform: rotate(180deg); }
+  .acc::details-content { block-size: 0; transition: block-size .3s ease, content-visibility .3s allow-discrete; overflow: hidden; }
+  .acc[open]::details-content { block-size: auto; }
+  .acc-body { padding: 4px 12px 12px; border-top: 1px solid var(--line); }
+  .passes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; align-items: start; }
+  @media (max-width: 960px) { .passes { grid-template-columns: minmax(0, 1fr); } }
+  table.ptab { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .ptab th, .ptab td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .ptab th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .ptab tbody tr { cursor: pointer; }
+  .ptab tbody tr.sel { background: var(--soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .ptab .ok { color: var(--good); } .ptab .no { color: var(--bad); }
+  .months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 10px 0; }
+  @media (max-width: 600px) { .months { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .month h4 { margin: 0 0 4px; font-size: 12px; }
+  .month .g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; font-size: 11px; text-align: center; font-variant-numeric: tabular-nums; }
+  .month .g span { padding: 2px 0; border-radius: 3px; }
+  .month .g .h { color: var(--muted); font-weight: 600; }
+  .month .g .x { background: var(--bad); color: #fff; font-weight: 600; }
+  .month .g .p { background: var(--warnbg); color: var(--warn); font-weight: 600; box-shadow: inset 0 0 0 1px var(--warn); }
+  .month .g .today { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .month .g .fc { cursor: pointer; text-decoration: underline dotted; }
+  .month .g .chosen { outline: 2px solid var(--ink); outline-offset: -1px; }
+  .pkeys { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); padding: 0 0 6px; }
+  .pkeys i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+
+  /* Roads */
+  .routes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .route .rbody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; margin-bottom: 6px; }
+  @media (max-width: 800px) { .route .rbody { grid-template-columns: minmax(0, 1fr); } }
+  .route { padding: 10px 12px; border-left: 4px solid var(--rc); }
+  .route h3 { margin: 0 0 6px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .route h3 small { font-weight: 400; color: var(--muted); }
+  .strip { position: relative; height: 34px; margin: 6px 0 2px; }
+  .strip svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .route ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+  .route li.dirhead { list-style: none; margin: 6px 0 0 -18px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .route h3 .drive { margin-left: auto; font-size: 13px; white-space: nowrap; }
+  .route h3 .drive small { font-weight: 400; color: var(--muted); }
+  .route li { margin: 2px 0; }
+  .cms { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; background: #111; color: #ffb000; padding: 1px 5px; border-radius: 3px; }
+  details > summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .keys { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+
+  /* Map and cameras */
+  .mapwrap { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; }
+  @media (max-width: 960px) { .mapwrap { grid-template-columns: minmax(0, 1fr); } }
+  #map { height: 520px; border-radius: 8px; border: 1px solid var(--line); z-index: 0; }
+  @media (max-width: 600px) { #map { height: 360px; } }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .tabs button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .cams { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); grid-auto-rows: max-content; gap: 8px; max-height: 520px; overflow-y: auto; align-content: start; }
+  @media (max-width: 960px) { .cams { max-height: none; } }
+  .cam { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; cursor: zoom-in; }
+  .cam.hl { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .cam .im { position: relative; aspect-ratio: 32 / 26; background: var(--soft); }
+  .cam img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cam .n { position: absolute; top: 4px; left: 4px; background: rgba(0,0,0,.7); color: #fff; font-size: 11px; font-weight: 700; padding: 0 5px; border-radius: 3px; }
+  .cam figcaption { font-size: 11px; padding: 3px 6px; display: flex; justify-content: space-between; gap: 4px; align-items: center; }
+  .cam figcaption b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cam figcaption .badge { font-size: 10px; padding: 0 4px; }
+  .pin { background: var(--panel); color: var(--ink); border: 2px solid var(--pc, #333); border-radius: 50%; width: 22px !important; height: 22px !important;
+    margin: -11px 0 0 -11px !important; display: flex; align-items: center; justify-content: center; font: 700 10px/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+  .pin.hl { background: var(--accent); color: #fff; transform: scale(1.25); z-index: 1000 !important; }
+  .resortpin { background: var(--rc); color: #fff; border-radius: 6px; padding: 2px 6px; font: 700 11px/1.3 system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.4);
+    width: auto !important; height: auto !important; transform: translate(-50%, -50%); display: inline-block; }
+  .leaflet-container { background: var(--soft); font: inherit; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); } }
+  :root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); }
+
+  /* Lightbox */
+  .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 2000; flex-direction: column; gap: 8px; }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: min(96vw, 900px); max-height: 74vh; width: auto; height: auto; display: block; border-radius: 4px; background: #222; }
+  .lightbox .cap { color: #fff; font-weight: 600; text-align: center; }
+  .lightbox .cap small { display: block; font-weight: 400; color: #ccc; }
+  .lightbox .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .lightbox button { font: inherit; background: #fff2; color: #fff; border: 1px solid #fff5; border-radius: 6px; padding: 4px 12px; cursor: pointer; }
+
+  /* X */
+  .grp { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+  .social { display: grid; }
+  .social { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+  .feed { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-left: 4px solid var(--rc, var(--accent));
+    text-decoration: none; color: var(--ink); transition: background .15s, border-color .15s; }
+  .feed:hover { background: var(--soft); }
+  .feed b { font-size: 14px; }
+  .feed .h { font-size: 12px; color: var(--accent); }
+  .feed .d { font-size: 12px; color: var(--muted); }
+  .feed .go { font-size: 12px; color: var(--accent); font-weight: 600; margin-top: 4px; }
+  footer { padding-top: 12px; padding-bottom: 32px; margin-top: 28px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); }
+  footer p { margin: 4px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <h1 data-t>Epic Tahoe Conditions</h1>
+      <p class="sub" data-t>For Bay Area skiers driving up to Northstar, Heavenly or Kirkwood: snow, summit wind, pass blackouts, chain controls and road cams in one place.</p>
+    </div>
+    <div class="toggles">
+      <div class="lang seg" id="theme" role="group" aria-label="Theme">
+        <button type="button" data-theme-pick="auto" data-t>Auto</button><button type="button" data-theme-pick="light" title="Light" aria-label="Light">☀️</button><button type="button" data-theme-pick="dark" title="Dark" aria-label="Dark">🌙</button>
+      </div>
+      <div class="lang" id="langPick" role="group" aria-label="Language">
+        <button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="zh" lang="zh-CN">中文</button>
+      </div>
+    </div>
+  </div>
+  <div class="bar">
+    <div class="pick">
+      <div class="note" style="margin:0 0 4px" data-t>Ski day</div>
+      <div class="days" id="days" role="group" aria-label="Ski day"></div>
+    </div>
+    <div class="controls">
+      <label><span data-t>Your pass</span>
+        <select id="pass"></select>
+      </label>
+      <span class="status" id="updated"></span>
+      <button id="refresh" type="button" data-t>Refresh</button>
+      <span class="sharewrap">
+        <button id="share" type="button" class="primary" aria-haspopup="menu" aria-expanded="false" data-t>Share this view</button>
+        <span class="sharemenu panel" id="shareMenu" role="menu" hidden>
+          <button type="button" role="menuitem" data-mode="link"><b data-t>🔗 Link only</b><small data-t>Send the link to this same view</small></button>
+          <button type="button" role="menuitem" data-mode="brief"><b data-t>📱 Brief image</b><small data-t>One phone screen: the day at a glance</small></button>
+          <button type="button" role="menuitem" data-mode="full"><b data-t>🗺️ Extended image</b><small data-t>Adds the picked route: chain controls both ways, pass weather, CHP incidents and camera shots</small></button>
+        </span>
+      </span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <details class="panel acc" id="passacc">
+    <summary><span class="acc-t">🎟️ <b data-t>Pass blackout dates 2026–27</b></span><span class="acc-s" id="passSummary"></span><span class="chev" aria-hidden="true">⌄</span></summary>
+    <div class="acc-body">
+      <p class="note" style="margin:0 0 8px" data-t>Pick your pass to see the days it isn't valid. Click a pass to switch.</p>
+      <div class="passes">
+        <div class="scroll"><table class="ptab" id="ptab"></table></div>
+        <div>
+          <div class="months" id="months"></div>
+          <div class="pkeys" id="pkeys"></div>
+        </div>
+      </div>
+      <p class="note"><span data-t>Source:</span> <a href="https://www.epicpass.com/info/peak-restricted-dates.aspx" target="_blank" rel="noopener">epicpass.com</a>. <span data-t>Check your pass details before you go.</span></p>
+    </div>
+  </details>
+  <div class="cards" id="cards"></div>
+
+  <section id="forecast">
+    <div class="sh"><h2 data-t>Next 10 days</h2><p class="note" data-t>Each summit: snowfall, strongest gust during lift hours (9–4), high/low. Rain = rain at the base. Click a day to pick it.</p></div>
+    <div class="panel scroll"><table class="grid" id="grid"></table></div>
+  </section>
+
+  <section id="hourly">
+    <div class="sh"><h2 data-t>Hourly snow and summit wind</h2><p class="note" data-t>Next 5 days. Gusts of 45 mph or more often put lifts on wind hold.</p></div>
+    <div class="panel">
+      <div class="charts" id="charts"></div>
+      <div class="legend"><span><i class="bar"></i><span data-t>Snowfall (in/hr)</span></span><span><i style="border-color:var(--ink)"></i><span data-t>Summit gust (mph)</span></span><span><i class="dash" style="border-color:var(--bad)"></i>45 mph</span><span data-t>Shaded: night</span></div>
+    </div>
+  </section>
+
+  <section id="roads">
+    <div class="sh"><h2 data-t>Roads and chain controls</h2><p class="note" id="roadsNote"></p></div>
+    <p class="note" style="margin:0 0 6px" data-t>Each route is the mountain part of the drive up from the Bay Area, from where the chain-control country starts. Pick one: it sets this section, the road cameras and the road accounts on X below.</p>
+    <div class="tabs" id="tabs" role="group" aria-label="Route"></div>
+    <div class="keys">
+      <span><span class="badge s0">R0</span> <span data-t>no controls</span></span>
+      <span><span class="badge s1">R1</span> <span data-t>chains or snow tires</span></span>
+      <span><span class="badge s2">R2</span> <span data-t>chains, except 4WD/AWD with snow tires</span></span>
+      <span><span class="badge s3">R3</span> <span data-t>chains on all vehicles</span></span>
+      <span><span class="badge s4" data-t>Closed</span></span>
+    </div>
+    <div class="routes" id="routes"></div>
+  </section>
+
+  <section id="camsec">
+    <div class="sh"><h2 data-t>Road cameras</h2><p class="note" data-t>Caltrans cameras along the route picked above, in driving order. Click one for a bigger view and the last 3 hours.</p></div>
+    <div class="mapwrap">
+      <div id="map" role="region" aria-label="Map of routes and cameras"></div>
+      <div class="cams" id="cams"></div>
+    </div>
+  </section>
+
+  <section id="social">
+    <div class="sh"><h2 data-t>Road and weather updates on X</h2><p class="note" data-t>Closures and storms from Caltrans, CHP and the Weather Service, for the route picked above. Each resort's own X account is linked at the top of its card.</p></div>
+    <p class="grp" id="feedsRoadsFor"></p>
+    <div class="social roads" id="feedsRoads"></div>
+  </section>
+</main>
+
+<dialog class="sharedlg" id="shareDlg" aria-labelledby="shareDlgTitle">
+  <div class="sd-head"><b id="shareDlgTitle"></b><button type="button" class="sd-x" id="sdClose" aria-label="Close">✕</button></div>
+  <div class="sd-img"><img id="sdImg" alt=""></div>
+  <div class="sd-btns">
+    <button type="button" id="sdShare" class="primary" data-t>Share…</button>
+    <button type="button" id="sdDownload" data-t>Download image</button>
+    <button type="button" id="sdCopyImg" data-t>Copy image</button>
+    <button type="button" id="sdCopyLink" data-t>Copy link</button>
+  </div>
+  <p class="note" style="margin:8px 0 0" data-t>Images can't hold a clickable link, so the QR code in the image opens this same view. Send the link too if you like.</p>
+</dialog>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Camera">
+  <div class="cap" id="lbCap"></div>
+  <img id="lbImg" alt="">
+  <div class="btns">
+    <button type="button" id="lbPrev" data-t>← Previous cam</button>
+    <button type="button" id="lbPlay"></button>
+    <button type="button" id="lbNext" data-t>Next cam →</button>
+    <button type="button" id="lbClose" data-t>Close</button>
+  </div>
+</div>
+
+<footer>
+  <p data-t>Weather forecast: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with summit and base elevations downscaled from the model. Forecast text and alerts: <a href="https://www.weather.gov/rev/" target="_blank" rel="noopener">National Weather Service</a> (in English).</p>
+  <p data-t>Measured snow depth: <a href="https://www.nrcs.usda.gov/resources/data-and-reports/snow-and-climate-monitoring" target="_blank" rel="noopener">USDA NRCS SNOTEL</a> (provisional data). Chain controls, message signs, lane closures and cameras: <a href="https://cwwp2.dot.ca.gov/" target="_blank" rel="noopener">Caltrans</a>. Map and route shapes: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (routes via OSRM).</p>
+  <p data-t>Unofficial page, not affiliated with Vail Resorts, Epic Pass, Caltrans or OpenSnow. Always check <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">QuickMap</a> and the resort before you drive.</p>
+</footer>
+
+<script>
+'use strict';
+const TZ = 'America/Los_Angeles';
+const PREFS = 'epic.prefs';
+const GUST_HOLD = 45, GUST_WINDY = 30;  // mph at the summit, compared after rounding to what's shown
+
+const RESORTS = [
+  { id: 'northstar', name: 'Northstar', base: { lat: 39.2747, lon: -120.1206, ft: 6330 }, summit: { lat: 39.2635, lon: -120.1330, ft: 8610 },
+    nws: 'REV/32,96', snotel: { id: '834:CA:SNTL', name: 'Truckee #2', ft: 6500, mi: 4 }, x: 'Northstar_CA',
+    links: { 'Snow report': 'https://www.northstarcalifornia.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx',
+      'Lifts & terrain': 'https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx',
+      'Resort cams': 'https://www.northstarcalifornia.com/the-mountain/mountain-conditions/mountain-cams.aspx',
+      'OpenSnow': 'https://opensnow.com/location/northstar/snow-summary' } },
+  { id: 'heavenly', name: 'Heavenly', base: { lat: 38.9353, lon: -119.9400, ft: 6565 }, summit: { lat: 38.9170, lon: -119.9020, ft: 10067 },
+    nws: 'REV/37,80', snotel: { id: '518:CA:SNTL', name: 'Heavenly Valley', ft: 8540, mi: 1 }, x: 'skiheavenly',
+    links: { 'Snow report': 'https://www.skiheavenly.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx',
+      'Lifts & terrain': 'https://www.skiheavenly.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx',
+      'Resort cams': 'https://www.skiheavenly.com/the-mountain/mountain-conditions/mountain-cams.aspx',
+      'OpenSnow': 'https://opensnow.com/location/heavenly/snow-summary' } },
+  { id: 'kirkwood', name: 'Kirkwood', base: { lat: 38.6847, lon: -120.0667, ft: 7800 }, summit: { lat: 38.6667, lon: -120.0800, ft: 9876 },
+    nws: 'STO/91,63', snotel: { id: '1067:CA:SNTL', name: 'Carson Pass', ft: 8360, mi: 4 }, x: 'KirkwoodMtn',
+    links: { 'Snow report': 'https://www.kirkwood.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx',
+      'Lifts & terrain': 'https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx',
+      'Resort cams': 'https://www.kirkwood.com/the-mountain/mountain-conditions/mountain-cams.aspx',
+      'OpenSnow': 'https://opensnow.com/location/kirkwood/snow-summary' } },
+];
+const BY_ID = Object.fromEntries(RESORTS.map(r => [r.id, r]));
+const HIGHWAY_LINKS = { 'I-80': 80, 'US-50': 50, 'SR-88': 88, 'SR-89': 89, 'SR-267': 267 };
+
+// Road and weather agencies on X whose posts matter for the drive (handles checked Dec 2026).
+// `routes` lists the routes (routes.json ids) each account covers; the page shows the ones for the selected route.
+// Caltrans District 3 runs I-80, US-50, SR-89 and SR-267; District 10 runs SR-88 west of Kirkwood; CHP Truckee
+// patrols I-80 over Donner and SR-267. NWS Sacramento covers the west slope every drive climbs, NWS Reno the
+// Tahoe side (Northstar, Heavenly, Luther Pass).
+const AGENCIES = [
+  { x: 'CaltransDist3', name: 'Caltrans District 3', desc: 'I-80, US-50, SR-89, SR-267 and SR-28 around Tahoe', routes: ['northstar', 'heavenly', 'kirkwood-east'] },
+  { x: 'CaltransDist10', name: 'Caltrans District 10', desc: 'SR-88 over Carson Pass to Kirkwood', routes: ['kirkwood'] },
+  { x: 'CHP_Truckee', name: 'CHP Truckee', desc: 'I-80 over Donner Summit, SR-89 and SR-267', routes: ['northstar'] },
+  { x: 'NWSReno', name: 'NWS Reno', desc: 'Tahoe forecasts and winter storm warnings', routes: ['northstar', 'heavenly', 'kirkwood-east'] },
+  { x: 'NWSSacramento', name: 'NWS Sacramento', desc: 'West slope of the Sierra, including Kirkwood', routes: ['northstar', 'heavenly', 'kirkwood', 'kirkwood-east'] },
+];
+
+// Epic 2026–27 restricted dates (epicpass.com/info/peak-restricted-dates.aspx, checked Dec 2026).
+const HOLIDAYS = ['2026-11-27', '2026-11-28', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31',
+  '2027-01-16', '2027-02-13', '2027-02-14'];
+const PASSES = [
+  { id: 'epic', name: 'Epic Pass', holidays: false, saturdays: [] },
+  { id: 'military', name: 'Epic Military Pass', holidays: false, saturdays: [] },
+  { id: 'local', name: 'Epic Local Pass', holidays: true, saturdays: [] },
+  { id: 'tahoe-local', name: 'Tahoe Local Pass', holidays: true, saturdays: [] },
+  { id: 'tahoe-value', name: 'Tahoe Value Pass', holidays: true, saturdays: ['northstar', 'kirkwood'] },
+  { id: 'day', name: 'Epic Day Pass', holidays: true, saturdays: [] },
+];
+// The epic-api Worker (worker/): CHP incidents, Caltrans highway text and live drive times.
+const API = 'https://epic-api.ahtang.com';
+// The high point(s) each route crosses; their forecast stands in for road conditions there (Caltrans' road
+// weather stations stopped updating in May 2026).
+const PASS_POINTS = {
+  donner: { name: 'Donner Summit', lat: 39.3400, lon: -120.3410, ft: 7230 },
+  echo: { name: 'Echo Summit', lat: 38.8125, lon: -120.0338, ft: 7380 },
+  spur: { name: 'Carson Spur', lat: 38.6905, lon: -120.1090, ft: 8000 },
+  luther: { name: 'Luther Pass', lat: 38.7879, lon: -119.9397, ft: 7740 },
+  carson: { name: 'Carson Pass', lat: 38.6946, lon: -119.9890, ft: 8574 },
+};
+const ROUTE_PASSES = { northstar: ['donner'], heavenly: ['echo'], kirkwood: ['spur'], 'kirkwood-east': ['luther', 'carson'] };
+const SEASON = ['2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04'];
+
+// Caltrans chain-control levels. Truck-only and screening entries (MAX, MIN, TS, TTA) are left out.
+const CHAIN = { 'R-0': 0, 'R-1': 1, 'R-2': 2, 'R-3': 3, 'ROAD CLOSED': 4 };
+const CHAIN_LABEL = ['R0', 'R1', 'R2', 'R3', 'Closed'];
+const CHAIN_TEXT = ['No chain controls', 'R1: chains or snow tires', 'R2: chains unless 4WD/AWD with snow tires', 'R3: chains on all vehicles', 'Road closed'];
+
+// ---------- prefs ----------
+const state = { day: null, route: 'northstar', theme: 'auto', lang: 'auto', pass: 'any' };
+try {
+  const p = JSON.parse(localStorage.getItem(PREFS)) || {};
+  if (['auto', 'light', 'dark'].includes(p.theme)) state.theme = p.theme;
+  if (['en', 'zh'].includes(p.lang)) state.lang = p.lang;
+  if (p.pass === 'any' || PASSES.some(x => x.id === p.pass)) state.pass = p.pass;
+  if (typeof p.route === 'string') state.route = p.route;  // checked against routes.json once it loads
+} catch {}
+// Shared links carry the view: ?day=YYYY-MM-DD&pass=…&route=…. The day is checked against the forecast later,
+// so an old link falls back to today; pass and route are validated here and against routes.json.
+const urlView = (() => {
+  const q = new URLSearchParams(location.search), v = {};
+  if (/^\d{4}-\d{2}-\d{2}$/.test(q.get('day') || '')) v.day = q.get('day');
+  if (q.get('pass') === 'any' || PASSES.some(x => x.id === q.get('pass'))) v.pass = q.get('pass');
+  if (/^[\w-]{1,30}$/.test(q.get('route') || '')) v.route = q.get('route');
+  return v;
+})();
+Object.assign(state, urlView);
+function writeUrl() {
+  const q = new URLSearchParams();
+  if (state.day) q.set('day', state.day);
+  if (state.pass !== 'any') q.set('pass', state.pass);
+  q.set('route', state.route);
+  const url = `${location.pathname}?${q}`;
+  if (url !== location.pathname + location.search) history.replaceState(null, '', url);
+}
+const shareUrl = () => `https://epic.ahtang.com/${location.search}`;
+const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify({ theme: state.theme, route: state.route,
+  lang: state.lang === 'auto' ? undefined : state.lang, pass: state.pass })); } catch {} };
+
+// ---------- language ----------
+// Strings are keyed by their English text (like simapnea): t('Refresh') looks it up in i18n-zh.js and falls back
+// to the English. {name} placeholders are filled from vars. 'auto' follows the browser's first language.
+const browserLang = () => { const l = navigator.languages?.length ? navigator.languages : [navigator.language]; return l[0]?.toLowerCase().startsWith('zh') ? 'zh' : 'en'; };
+const lang = () => state.lang === 'auto' ? browserLang() : state.lang;
+function t(text, vars) {
+  let s = lang() === 'zh' ? (window.ZH?.[text] ?? text) : text;
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
+  return s;
+}
+const locale = () => lang() === 'zh' ? 'zh-CN' : 'en-US';
+// Static text in the HTML is marked data-t; its English markup (whitespace collapsed) is the key.
+function applyStatic() {
+  for (const el of document.querySelectorAll('[data-t]')) {
+    if (el.dataset.en == null) el.dataset.en = el.innerHTML.trim().replace(/\s+/g, ' ');
+    el.innerHTML = t(el.dataset.en);
+  }
+  document.documentElement.lang = lang() === 'zh' ? 'zh-CN' : 'en';
+  document.title = t('Epic Tahoe Conditions');
+  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang());
+  for (const b of document.querySelectorAll('[data-theme-pick="light"], [data-theme-pick="dark"]')) { const l = b.dataset.themePick === 'light' ? t('Light') : t('Dark'); b.title = l; b.setAttribute('aria-label', l); }
+}
+document.getElementById('langPick').addEventListener('click', e => {
+  const b = e.target.closest('button[data-lang]');
+  if (!b) return;
+  // An explicit pick always sticks, even when it matches the browser (e.g. English on a Chinese-locale machine
+  // stays English if the locale changes later). Only a visitor who never picks follows the browser.
+  state.lang = b.dataset.lang;
+  savePrefs(); makeFormatters(); applyStatic(); renderPassSelect(); renderAll(); renderUpdated(); stopPlay();
+});
+
+// ---------- small helpers ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const fmt = opts => new Intl.DateTimeFormat(locale(), { timeZone: TZ, ...opts });
+const dayKeyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const hourFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' });
+const dayKey = tm => dayKeyFmt.format(tm);
+const hourOf = tm => +hourFmt.format(tm);
+let wdFmt, mdFmt, timeFmt, monFmt;
+function makeFormatters() {
+  wdFmt = fmt({ weekday: 'short' }); mdFmt = fmt({ month: 'numeric', day: 'numeric' });
+  timeFmt = fmt({ hour: 'numeric', minute: '2-digit' }); monFmt = fmt({ month: 'long', year: 'numeric' });
+}
+makeFormatters();
+const noon = key => new Date(key + 'T12:00:00-08:00');
+const dayLabel = key => wdFmt.format(noon(key));
+const dayName = key => key === dayKey(Date.now()) ? t('Today') : dayLabel(key);
+const isSaturday = key => noon(key).getUTCDay() === 6;
+const round = (v, d = 0) => v == null || isNaN(v) ? null : +v.toFixed(d);
+const inch = v => v == null ? '–' : v < 0.05 ? '0' : v < 10 ? v.toFixed(1) : Math.round(v) + '';
+const DIRS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+const compass = d => d == null ? '' : t(DIRS[Math.round(d / 22.5) % 16]);
+const riskOf = g => g == null ? null : Math.round(g) >= GUST_HOLD ? 'high' : Math.round(g) >= GUST_WINDY ? 'mod' : 'low';
+const RISK_TEXT = { high: 'Wind holds <em>likely</em>', mod: 'Breezy up top', low: 'Calm' };  // keys may hold markup
+
+// WMO weather codes → emoji + words.
+function wx(code, day = true) {
+  if (code == null) return ['', ''];
+  if (code === 0) return [day ? '☀️' : '🌙', t('Clear')];
+  if (code <= 2) return [day ? '🌤️' : '☁️', t('Partly cloudy')];
+  if (code === 3) return ['☁️', t('Overcast')];
+  if (code <= 48) return ['🌫️', t('Fog')];
+  if (code <= 57) return ['🌦️', t('Drizzle')];
+  if (code <= 67) return ['🌧️', t('Rain')];
+  if (code <= 77) return ['🌨️', t('Snow')];
+  if (code <= 82) return ['🌧️', t('Showers')];
+  if (code <= 86) return ['🌨️', t('Snow showers')];
+  return ['⛈️', t('Thunderstorm')];
+}
+
+// ---------- passes ----------
+// Why a pass isn't valid at a resort on a day ('holiday' or 'saturday'), or null.
+function restriction(pass, resortId, key) {
+  if (pass.holidays && HOLIDAYS.includes(key)) return 'holiday';
+  if (pass.saturdays.includes(resortId) && isSaturday(key)) return 'saturday';
+  return null;
+}
+const selPass = () => PASSES.find(p => p.id === state.pass) || null;
+// Passes not valid at this resort on this day: just the chosen pass, or every pass when none is chosen.
+const blockedPasses = (resortId, key) => (selPass() ? [selPass()] : PASSES).filter(p => restriction(p, resortId, key));
+function renderPassSelect() {
+  $('pass').innerHTML = `<option value="any">${esc(t('Show all passes'))}</option>` +
+    PASSES.map(p => `<option value="${p.id}">${esc(t(p.name))}</option>`).join('');
+  $('pass').value = state.pass;
+}
+$('pass').addEventListener('change', e => { state.pass = e.target.value; savePrefs(); renderAll(); });
+
+// ---------- Sentry reporting ----------
+// Report data-source problems to Sentry. Each kind of failure is sent at most once per page load and grouped
+// into one issue per source. Network failures (usually the visitor's connection or a blocker) are warnings;
+// HTTP errors and unusable bodies (the provider changed something) are errors.
+const reported = new Set();
+function report(kind, message, level = 'error', extra = {}) {
+  console.warn(`[${kind}] ${message}`);
+  if (!window.Sentry || BOT || reported.has(kind) || !navigator.onLine) return;
+  reported.add(kind);
+  Sentry.captureMessage(message, { level, fingerprint: ['data-source', kind], tags: { source: kind }, extra });
+}
+class SourceError extends Error { constructor(msg, level) { super(msg); this.level = level; } }
+
+async function fetchJson(url, kind, { retry = true, timeout = 45000 } = {}) {
+  let res;
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout(timeout) });  // NRCS sometimes hangs
+  } catch (err) {
+    if (retry) { await new Promise(r => setTimeout(r, 2000)); return fetchJson(url, kind, { retry: false, timeout }); }
+    throw new SourceError(`${kind}: network error (${err.message}) for ${url}`, 'warning');
+  }
+  if (!res.ok) {
+    // epic-api explains failures in its JSON body (e.g. which secret is missing); keep that in the message.
+    let detail = '';
+    try { const j = await res.json(); detail = j.error || (j.errors || []).join('; '); } catch {}
+    throw new SourceError(`${kind}: HTTP ${res.status} from ${url}${detail ? ` (${detail})` : ''}`, 'error');
+  }
+  try { return await res.json(); } catch { throw new SourceError(`${kind}: response is not JSON from ${url}`, 'error'); }
+}
+function fail(kind, err, el) {
+  report(kind, err.message, err.level || 'error');
+  if (el) el.innerHTML = `<p class="note">${esc(t("Couldn't load {what}:", { what: kind }))} ${esc(err.message)}</p>`;
+}
+
+// ---------- theme ----------
+function applyTheme() {
+  const root = document.documentElement;
+  if (state.theme === 'auto') delete root.dataset.theme; else root.dataset.theme = state.theme;
+  for (const b of document.querySelectorAll('[data-theme-pick]')) b.setAttribute('aria-pressed', b.dataset.themePick === state.theme);
+  renderAll();
+}
+$('theme').addEventListener('click', e => { const b = e.target.closest('[data-theme-pick]'); if (b) { state.theme = b.dataset.themePick; savePrefs(); applyTheme(); } });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (state.theme === 'auto') renderAll(); });
+const isDark = () => state.theme === 'dark' || (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+
+// ---------- data ----------
+// snotelState: 'loading' | 'ok' | 'error'. The NRCS API is slow (5–30 s), so the cards say so instead of "no reading".
+const data = { wx: null, passWx: {}, nws: {}, alerts: {}, snotel: {}, snotelState: 'loading', road: null, drive: null, routes: null, cc: null, cctv: null, cms: null, lcs: null };
+// Time of the last successful load of each group; `busy` keeps tick() from starting a second round while one runs.
+// A failed round leaves the time alone, so the next tick (every minute) retries and "Updated" never shows a failure as fresh.
+const loaded = { wx: 0, roads: 0 }, busy = { wx: false, roads: false };
+
+async function loadWeather() {
+  // One call for every point: summit then base for each resort (RESORTS order), then the mountain passes.
+  const passIds = Object.keys(PASS_POINTS);
+  const pts = [...RESORTS.flatMap(r => [r.summit, r.base]), ...passIds.map(id => PASS_POINTS[id])];
+  const q = new URLSearchParams({
+    latitude: pts.map(p => p.lat).join(','), longitude: pts.map(p => p.lon).join(','),
+    elevation: pts.map(p => Math.round(p.ft * 0.3048)).join(','),
+    hourly: 'temperature_2m,precipitation,snowfall,rain,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum,wind_gusts_10m_max,wind_direction_10m_dominant',
+    temperature_unit: 'fahrenheit', wind_speed_unit: 'mph', precipitation_unit: 'inch',
+    timezone: TZ, timeformat: 'unixtime', past_days: 3, forecast_days: 10,
+  });
+  const res = await fetchJson('https://api.open-meteo.com/v1/forecast?' + q, 'open-meteo');
+  if (!Array.isArray(res) || res.length !== pts.length || !res[0].hourly?.time?.length)
+    throw new SourceError(`open-meteo: unexpected response (${res?.reason || 'no hourly data'})`, 'error');
+  data.wx = {};
+  RESORTS.forEach((r, i) => { data.wx[r.id] = { summit: res[2 * i], base: res[2 * i + 1] }; });
+  passIds.forEach((id, i) => { data.passWx[id] = res[2 * RESORTS.length + i]; });
+  statsCache.clear();
+}
+
+async function loadNws() {
+  await Promise.all(RESORTS.map(async r => {
+    try {
+      const f = await fetchJson(`https://api.weather.gov/gridpoints/${r.nws}/forecast`, 'nws-forecast');
+      data.nws[r.id] = f.properties?.periods || [];
+    } catch (err) { report('nws-forecast', err.message, 'warning'); }  // NWS has frequent brief 500s
+    try {
+      const a = await fetchJson(`https://api.weather.gov/alerts/active?point=${r.summit.lat},${r.summit.lon}`, 'nws-alerts');
+      data.alerts[r.id] = (a.features || []).map(f => f.properties);
+    } catch (err) { report('nws-alerts', err.message, 'warning'); }
+  }));
+}
+
+// SNOTEL dates are Pacific Standard Time all year.
+const pstDay = tm => new Intl.DateTimeFormat('en-CA', { timeZone: 'Etc/GMT+8', year: 'numeric', month: '2-digit', day: '2-digit' }).format(tm);
+async function loadSnotel() {
+  const q = new URLSearchParams({ stationTriplets: RESORTS.map(r => r.snotel.id).join(','), elements: 'SNWD,WTEQ', duration: 'HOURLY',
+    beginDate: pstDay(Date.now() - 4 * 864e5) + ' 00:00', endDate: pstDay(Date.now() + 864e5) + ' 00:00' });
+  const res = await fetchJson('https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?' + q, 'snotel');
+  if (!Array.isArray(res)) throw new SourceError('snotel: unexpected response', 'error');
+  for (const st of res) {
+    const r = RESORTS.find(r => r.snotel.id === st.stationTriplet);
+    if (!r) continue;
+    const series = {};
+    for (const el of st.data || []) series[el.stationElement.elementCode] =
+      (el.values || []).filter(v => v.value != null).map(v => ({ t: Date.parse(v.date.replace(' ', 'T') + ':00-08:00'), v: v.value }));
+    data.snotel[r.id] = series;
+  }
+}
+
+// Depth change over the last `hours`, using a 3-reading median so a single noisy sensor reading doesn't count.
+function snowChange(series, hours) {
+  if (!series?.length) return null;
+  const med = i => { const w = series.slice(Math.max(0, i - 1), i + 2).map(x => x.v).sort((a, b) => a - b); return w[Math.floor(w.length / 2)]; };
+  const last = series.length - 1, now = series[last].t;
+  let then = -1;
+  for (let i = last; i >= 0; i--) if (series[i].t <= now - hours * 3.6e6) { then = i; break; }
+  if (then < 0) return null;
+  return { delta: med(last) - med(then), now: med(last), at: now };
+}
+
+async function loadRoads() {
+  const files = [];
+  for (const kind of ['cc', 'cctv', 'cms', 'lcs']) for (const d of [3, 10])
+    files.push([kind, `https://cwwp2.dot.ca.gov/data/d${d}/${kind}/${kind}StatusD${String(d).padStart(2, '0')}.json`]);
+  const out = { cc: [], cctv: [], cms: [], lcs: [] };
+  const errors = [];
+  await Promise.all(files.map(async ([kind, url]) => {
+    try {
+      const j = await fetchJson(url, `caltrans-${kind}`);
+      if (!Array.isArray(j.data)) throw new SourceError(`caltrans-${kind}: no data array in ${url}`, 'error');
+      out[kind].push(...j.data.map(x => x[kind]));
+    } catch (err) { errors.push(err); report(`caltrans-${kind}`, err.message, err.level); }
+  }));
+  if (errors.length === files.length) throw errors[0];
+  Object.assign(data, out);
+  matchRoads();
+  matchIncidents();
+}
+
+// The Worker's answers. /v1/drive is 503 with an error naming the missing TOMTOM_KEY until that secret is set;
+// that's reported once (error level) and the drive times stay hidden.
+async function loadRoadApi() {
+  const j = await fetchJson(`${API}/v1/road`, 'epic-api-road');
+  for (const e of j.errors || []) report('epic-api-road', `epic-api /v1/road: ${e}`, 'warning');
+  data.road = j;
+  matchIncidents();
+}
+async function loadDrive() {
+  const j = await fetchJson(`${API}/v1/drive`, 'epic-api-drive');
+  data.drive = j.routes || {};
+  if (j.errors?.length) report('epic-api-drive', `epic-api /v1/drive: some routes failed: ${j.errors.join('; ')}`, 'warning');
+}
+
+// ---------- geometry: put points on routes ----------
+function prepRoute(r) {
+  const cum = [0];
+  for (let i = 1; i < r.line.length; i++) cum.push(cum[i - 1] + dist(r.line[i - 1], r.line[i]));
+  r.cum = cum; r.len = cum.at(-1);
+}
+function dist([a, b], [c, d]) {
+  const k = Math.cos(a * Math.PI / 180) * 111320;
+  return Math.hypot((d - b) * k, (c - a) * 110540);
+}
+// Nearest point on the route: distance off it (m) and distance along it from the start (m).
+function locate(r, lat, lon) {
+  const k = Math.cos(lat * Math.PI / 180) * 111320, m = 110540;
+  let best = { off: Infinity, along: 0 };
+  for (let i = 1; i < r.line.length; i++) {
+    const [ay, ax] = r.line[i - 1], [by, bx] = r.line[i];
+    const x1 = (ax - lon) * k, y1 = (ay - lat) * m, dx = (bx - ax) * k, dy = (by - ay) * m, l2 = dx * dx + dy * dy;
+    const f = l2 ? Math.max(0, Math.min(1, -(x1 * dx + y1 * dy) / l2)) : 0;
+    const off = Math.hypot(x1 + f * dx, y1 + f * dy);
+    if (off < best.off) best = { off, along: r.cum[i - 1] + f * (r.cum[i] - r.cum[i - 1]) };
+  }
+  return best;
+}
+// The part of the route line between two along-distances (m), for coloring.
+function slice(r, a, b) {
+  const pts = [];
+  const at = s => { const i = r.cum.findIndex(c => c >= s); if (i <= 0) return r.line[Math.max(i, 0)];
+    const f = (s - r.cum[i - 1]) / (r.cum[i] - r.cum[i - 1] || 1), p = r.line[i - 1], q = r.line[i]; return [p[0] + f * (q[0] - p[0]), p[1] + f * (q[1] - p[1])]; };
+  pts.push(at(a));
+  for (let i = 0; i < r.line.length; i++) if (r.cum[i] > a && r.cum[i] < b) pts.push(r.line[i]);
+  pts.push(at(b));
+  return pts;
+}
+const NEAR = 600;  // m: divided highways and interchange ramps sit a few hundred meters off the drawn line
+const onRoute = (r, loc) => r.highways.includes(loc.route);
+
+function matchRoads() {
+  for (const r of data.routes) {
+    // Chain controls: one entry per control point, with the worst level for each direction of travel. A
+    // station's direction (East, West, North, South) is compared with the route's bearing there: "up" is
+    // toward the resort, "home" is back toward the start.
+    const pts = new Map();
+    for (const c of data.cc) {
+      const l = c.location, s = CHAIN[c.statusData?.status];
+      if (s == null || c.inService !== 'true' || !onRoute(r, l)) continue;
+      const p = locate(r, +l.latitude, +l.longitude);
+      if (p.off > NEAR) continue;
+      const key = l.locationName.replace(/\s*\(.*?\)\s*/g, ' ').trim().toUpperCase() + '|' + Math.round(p.along / 400);
+      const pt = pts.get(key) || { name: l.locationName, along: p.along, up: null, home: null, since: null };
+      const way = wayOf(r, p.along, l.direction);
+      if (way !== 'home') pt.up = Math.max(pt.up ?? -1, s);
+      if (way !== 'up') pt.home = Math.max(pt.home ?? -1, s);
+      const ts = c.statusData?.statusTimestamp, since = ts && pacific(ts.statusDate, ts.statusTime);
+      if (s > 0 && since && (!pt.since || since < pt.since)) pt.since = since;
+      pts.set(key, pt);
+    }
+    const all = [...pts.values()].sort((a, b) => a.along - b.along);
+    r.controls = all.filter(c => c.up != null).map(c => ({ ...c, s: c.up }));
+    r.homeControls = all.filter(c => c.home != null).map(c => ({ ...c, s: c.home }));
+    // Segments: going up, each station's level holds until the next station; coming home, until the previous one.
+    r.segs = segments(r, r.controls, false);
+    r.homeSegs = segments(r, r.homeControls, true);
+    r.worst = r.controls.reduce((m, c) => Math.max(m, c.s), r.controls.length ? 0 : -1);
+    r.worstHome = r.homeControls.reduce((m, c) => Math.max(m, c.s), r.homeControls.length ? 0 : -1);
+    r.newest = data.cc.reduce((m, c) => Math.max(m, +(c.recordTimestamp?.recordEpoch || 0) * 1000), 0)
+      || data.cc.reduce((m, c) => Math.max(m, pacific(c.recordTimestamp?.recordDate, c.recordTimestamp?.recordTime) || 0), 0);
+
+    r.cams = data.cctv.filter(c => c.inService === 'true' && onRoute(r, c.location) && c.imageData?.static?.currentImageURL)
+      .map(c => ({ c, p: locate(r, +c.location.latitude, +c.location.longitude) }))
+      .filter(x => x.p.off < NEAR).sort((a, b) => a.p.along - b.p.along)
+      .map((x, i) => ({ ...x, n: i + 1, s: statusAt(r, x.p.along) }));
+
+    r.signs = data.cms.filter(c => /true/i.test(c.inService) && onRoute(r, c.location))
+      .map(c => ({ c, p: locate(r, +c.location.latitude, +c.location.longitude), text: cmsText(c) }))
+      .filter(x => x.p.off < NEAR && x.text).sort((a, b) => a.p.along - b.p.along);
+
+    const now = Date.now() / 1000;
+    r.closures = data.lcs.filter(c => {
+      const b = c.location?.begin, cl = c.closure;
+      if (!b || !cl || !r.highways.includes(b.beginRoute)) return false;
+      // Only what slows the drive itself: full closures, one-way control and traffic breaks on the highway,
+      // either in place now (10-97 without 10-98) or scheduled within 12 hours. Ramps and single lanes are left out.
+      if (!/^(Mainline|Conventional Hwy)$/.test(cl.facility) || !/full|one-way|alternating|traffic break/i.test(cl.typeOfClosure)) return false;
+      const active = cl.code1097?.isCode1097 === 'true' && cl.code1098?.isCode1098 !== 'true';
+      const start = +cl.closureTimestamp.closureStartEpoch, end = cl.closureTimestamp.isClosureEndIndefinite === 'true' ? Infinity : +cl.closureTimestamp.closureEndEpoch;
+      return active || (start < now + 12 * 3600 && end > now);
+    }).map(c => ({ c, p: locate(r, +c.location.begin.beginLatitude, +c.location.begin.beginLongitude) }))
+      .filter(x => x.p.off < NEAR).sort((a, b) => a.p.along - b.p.along);
+  }
+}
+function closureItem(x) {
+  const cl = x.c.closure, ts = cl.closureTimestamp, now = cl.code1097?.isCode1097 === 'true';
+  const when = now ? `<b>${esc(t('in place now'))}</b>` : `${wdFmt.format(+ts.closureStartEpoch * 1000)} ${timeFmt.format(+ts.closureStartEpoch * 1000)}–${timeFmt.format(+ts.closureEndEpoch * 1000)}`;
+  return `<li><b class="${/full/i.test(cl.typeOfClosure) ? 'risk-high' : 'risk-mod'}">${esc(t(cl.typeOfClosure))}</b> ${esc(t('near'))} ${esc(x.c.location.begin.beginLocationName)} (${esc(t('mi {n}', { n: mi(x.p.along) }))}, ${esc(t(x.c.location.travelFlowDirection))}): ${esc(cl.typeOfWork)} · ${when}</li>`;
+}
+function segments(r, cps, home) {
+  if (!cps.length) return [{ a: 0, b: r.len, s: null }];
+  const segs = [];
+  if (!home) {
+    if (cps[0].along > 0) segs.push({ a: 0, b: cps[0].along, s: null });
+    cps.forEach((c, i) => segs.push({ a: c.along, b: i + 1 < cps.length ? cps[i + 1].along : r.len, s: c.s }));
+  } else {
+    cps.forEach((c, i) => segs.push({ a: i ? cps[i - 1].along : 0, b: c.along, s: c.s }));
+    if (cps.at(-1).along < r.len) segs.push({ a: cps.at(-1).along, b: r.len, s: null });
+  }
+  return segs;
+}
+// Which way a Caltrans direction label points on this route at this spot: 'up' (toward the resort), 'home', or
+// null when there's no label.
+const COMPASS = { North: 0, East: 90, South: 180, West: 270 };
+function wayOf(r, along, dir) {
+  if (!(dir in COMPASS)) return null;
+  const a = slice(r, Math.max(0, along - 300), Math.min(r.len, along + 300));
+  const [p, q] = [a[0], a.at(-1)];
+  const bearing = (Math.atan2((q[1] - p[1]) * Math.cos(p[0] * Math.PI / 180), q[0] - p[0]) * 180 / Math.PI + 360) % 360;
+  const diff = Math.abs(((bearing - COMPASS[dir]) + 540) % 360 - 180);
+  return diff < 90 ? 'up' : 'home';
+}
+// Caltrans and CHP give Pacific local times without an offset; try PST, then PDT.
+function pacific(date, time) {
+  if (!date || !time) return null;
+  for (const off of ['-08:00', '-07:00']) {
+    const tm = Date.parse(`${date}T${time}${off}`);
+    if (!isNaN(tm) && hourOf(tm) === +time.slice(0, 2)) return tm;
+  }
+  return null;
+}
+// CHP incidents (from the Worker) near each route, newest first. CHP's coordinates are rough, so 1.5 km.
+function matchIncidents() {
+  if (!data.routes || !data.road?.chp) return;
+  for (const r of data.routes) {
+    // CHP writes the highway as "I80 W", "Sr88", "Hwy 50"…; incidents on side streets nearby are left out.
+    const hw = new RegExp(`\\b(I|US|SR|Hwy|Highway|Route)\\s*-?\\s*(${r.highways.map(h => h.replace(/\D/g, '')).join('|')})\\b`, 'i');
+    // CHP's own CHAINS and SNOFL (weather ops) entries repeat the Caltrans chain data and linger for hours.
+    r.incidents = data.road.chp.filter(x => x.lat && x.lon && !/^(CHAINS|SNOFL)\b/.test(x.type) && Date.now() - x.t < 6 * 3.6e6).map(x => ({ x, p: locate(r, x.lat, x.lon) }))
+      .filter(i => i.p.off < 300 || (i.p.off < 1500 && hw.test(`${i.x.location} ${i.x.desc}`))).sort((a, b) => b.x.t - a.x.t);
+  }
+}
+const chpType = s => s.replace(/^\d+[A-Z]?-/, '').replace(/Trfc/g, 'Traffic').replace(/-1141 Enrt/, ' (ambulance on the way)').replace(/-/g, ' – ');
+const ago = tm => { const m = Math.round((Date.now() - tm) / 60000); return m < 60 ? t('{n} min ago', { n: Math.max(m, 0) }) : m < 48 * 60 ? t('{n} h ago', { n: Math.round(m / 60) }) : t('{n} days ago', { n: Math.round(m / 1440) }); };
+const fmtMin = m => m >= 60 ? t('{h} h {m} min', { h: Math.floor(m / 60), m: m % 60 }) : t('{m} min', { m });
+// Weather at a pass: now, and the next 6 hours.
+function passNow(id) {
+  const w = data.passWx[id];
+  if (!w) return null;
+  const hs = hoursOf(w), now = Date.now(), i = hs.findIndex(h => h.t > now - 3.6e6);
+  if (i < 0) return null;
+  const next = hs.slice(i, i + 6);
+  return { temp: hs[i].temp, code: hs[i].code, day: hs[i].day, snow6: next.reduce((s, h) => s + h.snow, 0), rain6: next.reduce((s, h) => s + h.rain, 0),
+    gust6: Math.max(...next.map(h => h.gust)) };
+}
+function statusAt(r, along) {
+  const seg = r.segs.find(s => along >= s.a && along <= s.b);
+  return seg ? seg.s : null;
+}
+function cmsText(c) {
+  const m = c.message || {};
+  const lines = [m.phase1?.phase1Line1, m.phase1?.phase1Line2, m.phase1?.phase1Line3, m.phase2?.phase2Line1, m.phase2?.phase2Line2, m.phase2?.phase2Line3]
+    .map(s => (s || '').trim()).filter(s => s && !/^not reported$/i.test(s));
+  return lines.join(' / ');
+}
+const mi = m => Math.round(m / 1609.34);
+const badge = s => s == null ? `<span class="badge sx">${esc(t('no data'))}</span>` : `<span class="badge s${s}" title="${esc(t(CHAIN_TEXT[s]))}">${esc(t(CHAIN_LABEL[s]))}</span>`;
+
+// ---------- derived weather numbers ----------
+function hoursOf(series) {
+  if (series._hours) return series._hours;
+  const h = series.hourly;
+  return series._hours = h.time.map((tm, i) => ({ t: tm * 1000, temp: h.temperature_2m[i], snow: h.snowfall[i], rain: h.rain[i], precip: h.precipitation[i],
+    code: h.weather_code[i], wind: h.wind_speed_10m[i], gust: h.wind_gusts_10m[i], dir: h.wind_direction_10m[i], day: h.is_day[i] }));
+}
+function dailyOf(series) {
+  const d = series.daily;
+  return d.time.map((tm, i) => ({ key: dayKey(tm * 1000), code: d.weather_code[i], hi: d.temperature_2m_max[i], lo: d.temperature_2m_min[i],
+    snow: d.snowfall_sum[i], rain: d.rain_sum[i], gust: d.wind_gusts_10m_max[i], dir: d.wind_direction_10m_dominant[i] }));
+}
+// Numbers for one resort on one ski day. "Gust" is the strongest hourly summit gust from 9am to 4pm, the hours
+// lifts run, so a windy night doesn't count; the grid and the cards both use it.
+const statsCache = new Map();
+function dayStats(id, key) {
+  const w = data.wx?.[id];
+  if (!w) return null;
+  const ck = id + key;
+  if (statsCache.has(ck)) return statsCache.get(ck);
+  const sh = hoursOf(w.summit), bh = hoursOf(w.base);
+  const inDay = (h, from, to) => dayKey(h.t) === key && hourOf(h.t) >= from && hourOf(h.t) < to;
+  const lifts = sh.filter(h => inDay(h, 9, 16));
+  // Overnight snow: 4pm the day before to 9am, i.e. what's fresh at first chair.
+  const prevKey = dayKey(noon(key).getTime() - 864e5);
+  const overnight = sh.filter(h => (dayKey(h.t) === prevKey && hourOf(h.t) >= 16) || inDay(h, 0, 9)).reduce((s, h) => s + h.snow, 0);
+  const during = lifts.reduce((s, h) => s + h.snow, 0);
+  const baseDay = bh.filter(h => inDay(h, 9, 16));
+  const g = lifts.reduce((m, h) => h.gust > (m?.gust ?? -Infinity) ? h : m, null);
+  const out = {
+    overnight, during, gust: g?.gust ?? null, gustDir: g?.dir ?? null,
+    hi: baseDay.length ? Math.max(...baseDay.map(h => h.temp)) : null, summitLo: lifts.length ? Math.min(...lifts.map(h => h.temp)) : null,
+    baseRain: baseDay.reduce((s, h) => s + h.rain, 0),
+    daily: dailyOf(w.summit).find(d => d.key === key), baseDaily: dailyOf(w.base).find(d => d.key === key),
+  };
+  out.code = out.daily?.code;
+  statsCache.set(ck, out);
+  return out;
+}
+// Modeled snowfall in the hours before now at the summit.
+function modelPast(id, hours) {
+  const w = data.wx?.[id];
+  if (!w) return null;
+  const now = Date.now();
+  return hoursOf(w.summit).filter(h => h.t <= now && h.t > now - hours * 3.6e6).reduce((s, h) => s + h.snow, 0);
+}
+
+// ---------- rendering: day picker ----------
+function availableDays() {
+  const any = data.wx && Object.values(data.wx)[0];
+  if (!any) return [];
+  const today = dayKey(Date.now());
+  return dailyOf(any.summit).map(d => d.key).filter(k => k >= today);
+}
+// Short blackout label for a day: '' when every resort is fine for the chosen pass(es).
+function dayBlackout(key) {
+  const hit = RESORTS.filter(r => blockedPasses(r.id, key).length);
+  if (!hit.length) return '';
+  return hit.length === RESORTS.length ? t('blackout') : hit.map(r => r.name.slice(0, 2).toUpperCase()).join(' ');
+}
+function renderDays() {
+  const days = availableDays();
+  if (!days.length) { $('days').innerHTML = ''; return; }
+  if (!state.day || !days.includes(state.day)) state.day = hourOf(Date.now()) < 14 ? days[0] : days[1] || days[0];
+  $('days').innerHTML = days.map(k => {
+    const bo = dayBlackout(k);
+    return `<button type="button" data-day="${k}" aria-pressed="${k === state.day}">
+    <b>${esc(dayName(k))}</b><small>${mdFmt.format(noon(k))}</small>${bo ? `<span class="bo">⛔ ${esc(bo)}</span>` : ''}</button>`;
+  }).join('');
+}
+$('days').addEventListener('click', e => { const b = e.target.closest('button[data-day]'); if (b) { state.day = b.dataset.day; renderAll(); } });
+
+// ---------- rendering: resort cards ----------
+function passFlag(r, key) {
+  const blocked = blockedPasses(r.id, key);
+  if (!blocked.length) return '';
+  const why = p => t(restriction(p, r.id, key) === 'saturday' ? 'Saturday restriction' : 'holiday blackout');
+  if (selPass()) return `<div class="flag bad">⛔ ${esc(t('{pass} is not valid here {day}', { pass: t(selPass().name), day: dayName(key) }))}<small>${esc(why(selPass()))}</small></div>`;
+  return `<div class="flag warn">⛔ ${esc(t('Blackout {day} for:', { day: dayName(key) }))}<small>${blocked.map(p => `${esc(t(p.name))} (${esc(why(p))})`).join(t(', '))}</small></div>`;
+}
+function renderCards() {
+  const stats = Object.fromEntries(RESORTS.map(r => [r.id, state.day ? dayStats(r.id, state.day) : null]));
+  const fresh = RESORTS.map(r => stats[r.id] ? stats[r.id].overnight + stats[r.id].during : null).filter(v => v != null);
+  const mostSnow = Math.max(...fresh);
+  const calmest = Math.min(...RESORTS.map(r => stats[r.id]?.gust).filter(v => v != null));
+  const dn = state.day ? dayName(state.day) : '';
+  $('cards').innerHTML = RESORTS.map(r => {
+    const s = stats[r.id];
+    const sn = data.snotel[r.id];
+    const c24 = snowChange(sn?.SNWD, 24), c72 = snowChange(sn?.SNWD, 72), w24 = snowChange(sn?.WTEQ, 24);
+    const stale = c24 && Date.now() - c24.at > 6 * 3.6e6;
+    const m24 = modelPast(r.id, 24);
+    const fr = s ? s.overnight + s.during : null;
+    const risk = riskOf(s?.gust);
+    const routes = (data.routes || []).filter(x => x.resort === r.id);
+    const alerts = data.alerts[r.id] || [];
+    const periods = (data.nws[r.id] || []).filter(p => state.day && p.startTime.slice(0, 10) === state.day).slice(0, 2);
+    const [icon, words] = wx(s?.code);
+    const delta = v => v == null ? '–' : (v > 0 ? '+' : '') + v;
+    return `<article class="panel card" style="--rc:var(--${r.id})">
+      <h3>${esc(r.name)} <small>${esc(t('summit {s} ft · base {b} ft', { s: r.summit.ft.toLocaleString(), b: r.base.ft.toLocaleString() }))}</small>
+        <a class="xlink" href="https://x.com/${r.x}" target="_blank" rel="noopener" title="${esc(t('Snow report, lifts, wind holds'))}"><span aria-label="X">𝕏</span> @${esc(r.x)} ↗</a></h3>
+      ${state.day ? passFlag(r, state.day) : ''}
+      ${risk === 'high' ? `<div class="flag bad">💨 ${t('Wind holds <em>likely</em> {day}', { day: esc(dn) })}<small>${esc(t('Summit gusts to {g} mph from the {d} between 9am and 4pm. Upper lifts often stop above 45 mph.', { g: Math.round(s.gust), d: compass(s.gustDir) }))}</small></div>` : ''}
+      <div class="stats">
+        <div class="stat"><div class="k">${esc(t('Measured snow, 24h'))}</div>
+          <div class="v">${c24 ? delta(c24.delta) : '–'}<small> in</small></div>
+          <div class="s">${c72 ? esc(t('72h {d} in · depth {n} in', { d: delta(c72.delta), n: c72.now })) : esc(data.snotelState === 'loading' ? t('Loading…') : data.snotelState === 'error' ? t('SNOTEL not responding') : t('no reading'))}${stale ? ' · ' + esc(t('stale')) : ''}</div></div>
+        <div class="stat"><div class="k">${esc(t('Fresh snow {day}', { day: dn }))}</div>
+          <div class="v">${s ? inch(fr) : '–'}<small> in</small>${s && fr >= 0.5 && fr === mostSnow ? `<span class="best">${esc(t('most'))}</span>` : ''}</div>
+          <div class="s">${s ? esc(t('{a} overnight + {b} 9–4', { a: inch(s.overnight), b: inch(s.during) })) : ''}</div></div>
+        <div class="stat"><div class="k">${esc(t('Summit gust 9–4'))}</div>
+          <div class="v ${risk ? 'risk-' + risk : ''}">${s?.gust != null ? Math.round(s.gust) : '–'}<small> mph</small>${s?.gust != null && s.gust === calmest ? `<span class="best">${esc(t('calmest'))}</span>` : ''}</div>
+          <div class="s">${risk ? `${t(RISK_TEXT[risk])} · ${esc(compass(s.gustDir))}` : ''}</div></div>
+      </div>
+      <div class="row"><span class="lbl">${esc(t('Weather'))}</span><span>${icon} ${esc(words)}${s?.hi != null ? ` · ${esc(t('base high {h}°F, summit low {l}°F', { h: Math.round(s.hi), l: Math.round(s.summitLo) }))}` : ''}${s?.baseRain >= 0.05 ? ` · <b class="risk-mod">${esc(t('rain at base {n} in', { n: inch(s.baseRain) }))}</b>` : ''}</span></div>
+      <div class="row"><span class="lbl">${esc(t('Measured'))}</span><span class="note" style="margin:0">${esc(t('SNOTEL {name} ({ft} ft, {mi} mi away)', { name: r.snotel.name, ft: r.snotel.ft.toLocaleString(), mi: r.snotel.mi }))}${w24 ? esc(t(', {n} in water 24h', { n: delta(round(w24.delta, 1)) })) : ''}${esc(t('. '))}${esc(t('Model at summit: {n} in last 24h.', { n: inch(m24) }))}</span></div>
+      <div class="row"><span class="lbl">${esc(t('Roads now'))}</span><span class="chips">${routes.length ? routes.map(x => `<span class="chip" title="${esc(t('Chain controls going up / coming home'))}">${badge(x.worst >= 0 ? x.worst : null)}${x.worstHome >= 0 && x.worstHome !== x.worst ? ` ↩ ${badge(x.worstHome)}` : ''} ${esc(x.name)}${
+        data.drive?.[x.id]?.minutes ? ` · 🚗 ${esc(fmtMin(data.drive[x.id].minutes))}` : ''}${x.incidents?.length ? ` · <b class="risk-high">⚠ ${x.incidents.length}</b>` : ''}</span>`).join('') : `<span class="note">${esc(t('Loading…'))}</span>`}</span></div>
+      ${alerts.length ? `<div class="row"><span class="lbl">NWS</span><span class="chips">${alerts.map(a => `<a class="chip alert" href="https://forecast.weather.gov/MapClick.php?lat=${r.summit.lat}&lon=${r.summit.lon}" target="_blank" rel="noopener" title="${esc(a.headline)}">⚠ ${esc(t(a.event))}</a>`).join('')}</span></div>` : ''}
+      ${periods.length ? `<div class="nws" lang="en">${periods.map(p => `<b>${esc(p.name)}:</b> ${esc(p.detailedForecast)}`).join('<br>')}</div>` : ''}
+      <div class="links">${Object.entries(r.links).map(([k, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t(k))}</a>`).join('')}</div>
+    </article>`;
+  }).join('');
+}
+
+// ---------- rendering: 10-day grid ----------
+function renderGrid() {
+  const days = availableDays();
+  if (!days.length) return;
+  let html = `<thead><tr><th scope="col">${esc(t('Summit'))}</th>${days.map(k => `<th scope="col" data-day="${k}" class="${k === state.day ? 'sel' : ''}">${esc(dayName(k))}<br><span class="num">${mdFmt.format(noon(k))}</span></th>`).join('')}</tr></thead><tbody>`;
+  for (const r of RESORTS) {
+    html += `<tr style="--rc:var(--${r.id})"><td><span class="dot"></span><b>${esc(r.name)}</b></td>` + days.map(k => {
+      const s = dayStats(r.id, k), d = s?.daily, b = s?.baseDaily;
+      if (!d) return '<td></td>';
+      const risk = riskOf(s.gust);
+      const blocked = blockedPasses(r.id, k);
+      return `<td data-day="${k}" class="${k === state.day ? 'sel' : ''} ${blocked.length && selPass() ? 'blk' : ''}"${blocked.length ? ` title="${esc(t('Blackout for:') + ' ' + blocked.map(p => t(p.name)).join(t(', ')))}"` : ''}><span class="ic" title="${esc(wx(d.code)[1])}">${wx(d.code)[0]}</span><br>
+        <span class="sn ${d.snow >= 6 ? 'big' : ''}">${inch(d.snow)}″</span>
+        ${s.gust != null ? `<span class="gu risk-${risk}">${Math.round(s.gust)} mph</span>` : ''}
+        ${risk === 'high' ? `<span class="hold">💨 ${t('Wind holds <em>likely</em>')}</span>` : ''}
+        <span class="tp">${Math.round(d.hi)}° / ${Math.round(d.lo)}°</span>
+        ${b && b.rain >= 0.05 ? `<span class="rn">${esc(t('rain {n}″', { n: inch(b.rain) }))}</span>` : ''}
+        ${blocked.length ? `<span class="bo">⛔ ${esc(selPass() ? t('blackout') : t('{n} passes', { n: blocked.length }))}</span>` : ''}</td>`;
+    }).join('') + '</tr>';
+  }
+  $('grid').innerHTML = html + '</tbody>';
+}
+$('grid').addEventListener('click', e => { const c = e.target.closest('[data-day]'); if (c) { state.day = c.dataset.day; renderAll(); } });
+
+// ---------- rendering: hourly charts ----------
+function renderCharts() {
+  const now = Date.now();
+  const start = new Date(dayKey(now) + 'T00:00:00-08:00').getTime();  // PST midnight is close enough for a 5-day view
+  const end = start + 5 * 864e5;
+  const W = 1000, H = 96, top = 6, bottom = 16;
+  const all = RESORTS.flatMap(r => hoursOf(data.wx[r.id].summit).filter(h => h.t >= start && h.t < end));
+  const gMax = Math.max(60, ...all.map(h => h.gust));
+  const sMax = Math.max(1, ...all.map(h => h.snow));
+  const x = tm => (tm - start) / (end - start) * W;
+  const yG = g => top + (1 - g / gMax) * (H - top - bottom);
+  const yS = s => (s / sMax) * (H - top - bottom);
+  const selA = state.day ? new Date(state.day + 'T00:00:00-08:00').getTime() : 0;
+  $('charts').innerHTML = RESORTS.map(r => {
+    const hs = hoursOf(data.wx[r.id].summit).filter(h => h.t >= start && h.t < end);
+    const night = hs.filter(h => !h.day).map(h => `<rect x="${x(h.t).toFixed(1)}" y="${top}" width="${(W / 120 + .5).toFixed(1)}" height="${H - top - bottom}" fill="var(--night)"/>`).join('');
+    const bars = hs.filter(h => h.snow > 0).map(h => `<rect x="${x(h.t).toFixed(1)}" y="${(H - bottom - yS(h.snow)).toFixed(1)}" width="${(W / 120 - .6).toFixed(1)}" height="${yS(h.snow).toFixed(1)}" fill="var(--accent)" opacity=".55"/>`).join('');
+    const line = hs.map((h, i) => `${i ? 'L' : 'M'}${x(h.t).toFixed(1)},${yG(h.gust).toFixed(1)}`).join('');
+    const days = [0, 1, 2, 3, 4].map(i => { const tm = start + i * 864e5; const k = dayKey(tm + 12 * 3.6e6);
+      return `<line x1="${x(tm)}" x2="${x(tm)}" y1="${top}" y2="${H - bottom}" stroke="var(--line)"/><text class="axis" x="${x(tm) + 4}" y="${H - 3}">${esc(dayName(k))} ${mdFmt.format(tm + 12 * 3.6e6)}</text>`; }).join('');
+    const sel = selA >= start && selA < end ? `<rect x="${x(selA + 9 * 3.6e6)}" y="${top}" width="${x(selA + 16 * 3.6e6) - x(selA + 9 * 3.6e6)}" height="${H - top - bottom}" fill="none" stroke="var(--accent)" stroke-dasharray="3 3"/>` : '';
+    const tot = hs.reduce((s, h) => s + h.snow, 0);
+    return `<div class="chart" data-id="${r.id}"><div class="t" style="color:var(--${r.id})">${esc(r.name)} <span>${esc(t('{n} in over 5 days · max gust {g} mph', { n: inch(tot), g: Math.round(Math.max(...hs.map(h => h.gust))) }))}</span></div>
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${night}${days}${bars}
+        <line x1="0" x2="${W}" y1="${yG(GUST_HOLD)}" y2="${yG(GUST_HOLD)}" stroke="var(--bad)" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>
+        <path d="${line}" fill="none" stroke="var(--${r.id})" stroke-width="2" vector-effect="non-scaling-stroke"/>${sel}
+        <line class="cross" x1="0" x2="0" y1="${top}" y2="${H - bottom}" stroke="var(--muted)" vector-effect="non-scaling-stroke" visibility="hidden"/>
+        <text class="axis" x="${W - 2}" y="${yG(GUST_HOLD) - 3}" text-anchor="end">45</text></svg>
+      <div class="tip"></div></div>`;
+  }).join('');
+  // Shared crosshair: hovering any chart shows that hour in all three.
+  const charts = [...$('charts').querySelectorAll('.chart')];
+  const move = e => {
+    const svg = e.currentTarget.querySelector('svg'), box = svg.getBoundingClientRect();
+    const px = ((e.touches?.[0] || e).clientX - box.left) / box.width;
+    if (px < 0 || px > 1) return;
+    const tm = start + Math.floor(px * 120) * 3.6e6;
+    for (const ch of charts) {
+      const h = hoursOf(data.wx[ch.dataset.id].summit).find(h => h.t === tm);
+      const cross = ch.querySelector('.cross'), tip = ch.querySelector('.tip');
+      cross.setAttribute('x1', px * W); cross.setAttribute('x2', px * W); cross.setAttribute('visibility', 'visible');
+      if (!h) { tip.style.display = 'none'; continue; }
+      tip.innerHTML = `${wdFmt.format(h.t)} ${timeFmt.format(h.t)} · ${esc(t('gust'))} <b>${Math.round(h.gust)}</b> mph ${esc(compass(h.dir))} · ${esc(t('snow'))} ${inch(h.snow)} in · ${Math.round(h.temp)}°F`;
+      tip.style.display = 'block';
+      const left = px * ch.clientWidth;
+      tip.style.left = Math.min(Math.max(0, left - tip.offsetWidth / 2), ch.clientWidth - tip.offsetWidth) + 'px';
+    }
+  };
+  const leave = () => charts.forEach(ch => { ch.querySelector('.cross').setAttribute('visibility', 'hidden'); ch.querySelector('.tip').style.display = 'none'; });
+  for (const ch of charts) { ch.addEventListener('mousemove', move); ch.addEventListener('touchmove', move, { passive: true }); ch.addEventListener('mouseleave', leave); ch.addEventListener('touchend', leave); }
+}
+
+// ---------- rendering: pass blackouts ----------
+function renderPasses() {
+  const sel = selPass();
+  const cell = (p, r) => {
+    const sat = p.saturdays.includes(r.id);
+    if (!p.holidays && !sat) return `<span class="ok">✓ ${esc(t('No blackouts'))}</span>`;
+    return `<span class="no">${esc(t('Holiday blackouts'))}</span>${sat ? `<br><span class="no">${esc(t('+ every Saturday'))}</span>` : ''}`;
+  };
+  $('ptab').innerHTML = `<thead><tr><th>${esc(t('Pass'))}</th>${RESORTS.map(r => `<th>${esc(r.name)}</th>`).join('')}</tr></thead><tbody>` +
+    PASSES.map(p => `<tr data-pass="${p.id}" class="${sel?.id === p.id ? 'sel' : ''}"><td><b>${esc(t(p.name))}</b></td>${RESORTS.map(r => `<td>${cell(p, r)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  // Month calendars: red = not valid at any of the three, amber = not valid at some (Saturdays).
+  const today = dayKey(Date.now()), fc = new Set(availableDays());
+  const passes = sel ? [sel] : PASSES;
+  const wk = lang() === 'zh' ? ['日', '一', '二', '三', '四', '五', '六'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  $('months').innerHTML = SEASON.map(ym => {
+    const [y, m] = ym.split('-').map(Number);
+    const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    let cells = wk.map(w => `<span class="h">${w}</span>`).join('') + '<span></span>'.repeat(first);
+    for (let d = 1; d <= n; d++) {
+      const key = `${ym}-${String(d).padStart(2, '0')}`;
+      const hit = RESORTS.filter(r => passes.some(p => restriction(p, r.id, key)));
+      const cls = [hit.length === RESORTS.length ? 'x' : hit.length ? 'p' : '', key === today ? 'today' : '', fc.has(key) ? 'fc' : '', key === state.day ? 'chosen' : ''].join(' ');
+      // Tooltip: each pass that's blocked, with the resorts when it's only some of them.
+      const lines = passes.map(p => [p, RESORTS.filter(r => restriction(p, r.id, key))]).filter(([, rs]) => rs.length)
+        .map(([p, rs]) => t(p.name) + (rs.length < RESORTS.length ? ` (${rs.map(r => r.name).join(', ')})` : ''));
+      cells += `<span class="${cls}" data-day="${fc.has(key) ? key : ''}"${lines.length ? ` title="${esc(t('Blackout for:') + ' ' + lines.join(t(', ')))}"` : ''}>${d}</span>`;
+    }
+    return `<div class="month"><h4>${esc(monFmt.format(new Date(Date.UTC(y, m - 1, 15))))}</h4><div class="g">${cells}</div></div>`;
+  }).join('');
+  $('passSummary').innerHTML = passSummary();
+  const free = sel && !sel.holidays && !sel.saturdays.length;
+  $('pkeys').innerHTML = free ? `<span style="color:var(--good)">✓ ${esc(t('{pass} has no blackout dates at these resorts.', { pass: t(sel.name) }))}</span>`
+    : `<span><i style="background:var(--bad)"></i>${esc(sel ? t('Not valid at any of the three') : t('Holiday blackout: Epic Local, Tahoe Local, Tahoe Value and Epic Day passes'))}</span>` +
+      (passes.some(p => p.saturdays.length) ? `<span><i style="background:var(--warnbg);box-shadow:inset 0 0 0 1px var(--warn)"></i>${esc(t('Tahoe Value: not valid Saturdays at Northstar and Kirkwood'))}</span>` : '') +
+      `<span>${esc(t('Underlined days are in the forecast: click one to pick it.'))}</span>`;
+}
+// One line for the folded panel: the next day the chosen pass (or any pass) is blocked somewhere.
+function passSummary() {
+  const sel = selPass(), today = dayKey(Date.now());
+  if (sel && !sel.holidays && !sel.saturdays.length) return `<span class="ok">✓ ${esc(t('{pass}: no blackout dates', { pass: t(sel.name) }))}</span>`;
+  const passes = sel ? [sel] : PASSES;
+  for (let tm = noon(today).getTime(), i = 0; i < 200; i++, tm += 864e5) {
+    const key = dayKey(tm);
+    const hits = passes.map(p => [p, RESORTS.filter(r => restriction(p, r.id, key))]).filter(([, rs]) => rs.length);
+    if (!hits.length) continue;
+    const where = hits[0][1].length < RESORTS.length ? ` (${hits[0][1].map(r => r.name).join(', ')})` : '';
+    const who = sel ? t(sel.name) : hits.map(([p]) => t(p.name)).join(t(', '));
+    return esc(t('Next:')) + ` <b>${esc(dayName(key))} ${mdFmt.format(noon(key))}</b> · ${esc(who)}${esc(where)}`;
+  }
+  return '';
+}
+$('ptab').addEventListener('click', e => { const tr = e.target.closest('tr[data-pass]'); if (tr) { state.pass = state.pass === tr.dataset.pass ? 'any' : tr.dataset.pass; $('pass').value = state.pass; savePrefs(); renderAll(); } });
+$('months').addEventListener('click', e => { const c = e.target.closest('[data-day]'); if (c?.dataset.day) { state.day = c.dataset.day; renderAll(); $('cards').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+
+// ---------- rendering: roads ----------
+// Stretches of the same level, in driving order (up: from the start; home: from the resort back).
+function runsOf(cps) {
+  const runs = [];
+  for (const c of cps) {
+    const last = runs.at(-1);
+    if (last && last.s === c.s) { last.to = c; if (c.since && (!last.since || c.since < last.since)) last.since = c.since; }
+    else runs.push({ s: c.s, from: c, to: c, since: c.since });
+  }
+  return runs.filter(x => x.s > 0);
+}
+function driveHtml(r) {
+  const d = data.drive?.[r.id];
+  if (d?.error) return `<span class="drive note" title="${esc(d.error)}">🚗 ${esc(t('drive time unavailable'))}</span>`;
+  if (!d || d.minutes == null) return '';
+  const slow = d.typical ? d.minutes - d.typical : d.delay;
+  return `<span class="drive ${slow >= 15 ? 'risk-high' : slow >= 5 ? 'risk-mod' : ''}" title="${esc(t('Live traffic (TomTom) for the mountain part of the drive'))}">🚗 ${esc(fmtMin(d.minutes))}${
+    d.typical ? ` <small>${esc(t('usually {t}', { t: fmtMin(d.typical) }))}</small>` : d.delay ? ` <small>${esc(t('+{m} min traffic', { m: d.delay }))}</small>` : ''}</span>`;
+}
+function passHtml(id) {
+  const p = PASS_POINTS[id], w = passNow(id);
+  if (!w) return '';
+  const bits = [`${wx(w.code, w.day)[0]} ${Math.round(w.temp)}°F`];
+  if (w.snow6 >= 0.1) bits.push(`<b>${esc(t('{n} in snow next 6 h', { n: inch(w.snow6) }))}</b>`);
+  else if (w.rain6 >= 0.05) bits.push(`<b class="risk-mod">${esc(t('rain next 6 h'))}</b>`);
+  if (Math.round(w.gust6) >= GUST_WINDY) bits.push(`<span class="risk-${riskOf(w.gust6)}">${esc(t('gusts {g} mph', { g: Math.round(w.gust6) }))}</span>`);
+  if (w.temp <= 34 && w.temp >= 26 && (w.snow6 >= 0.1 || w.rain6 >= 0.05)) bits.push(`<b class="risk-high">${esc(t('icy'))}</b>`);
+  return `<li>${esc(t('At {pass} ({ft} ft):', { pass: p.name, ft: p.ft.toLocaleString() }))} ${bits.join(' · ')}</li>`;
+}
+function stripSvg(r, segs, controls) {
+  const W = 1000, x = m => m / r.len * W;
+  const rects = segs.map(s => `<rect x="${x(s.a).toFixed(1)}" y="8" width="${Math.max(1, x(s.b) - x(s.a)).toFixed(1)}" height="10" fill="${s.s == null ? 'var(--cnone)' : `var(--c${s.s})`}"/>`).join('');
+  const ticks = controls.map(c => `<line x1="${x(c.along)}" x2="${x(c.along)}" y1="5" y2="21" stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke"><title>${esc(c.name)} (${esc(t('mi {n}', { n: mi(c.along) }))}): ${esc(t(CHAIN_LABEL[c.s]))}</title></line>`).join('');
+  const cams = r.cams.map(c => `<circle cx="${x(c.p.along)}" cy="27" r="2.5" fill="var(--muted)"><title>${esc(t('Camera {n}', { n: c.n }))}: ${esc(c.c.location.locationName)}</title></circle>`).join('');
+  return `<svg viewBox="0 0 ${W} 32" preserveAspectRatio="none">${rects}${ticks}${cams}</svg>`;
+}
+function renderRoads() {
+  if (!data.routes) return;
+  if (!data.cc) { $('routes').innerHTML = `<p class="note">${esc(t('Loading Caltrans data…'))}</p>`; return; }
+  const at = c => `${esc(c.name)} (${esc(t('mi {n}', { n: mi(c.along) }))})`;
+  const runHtml = (x, home) => `<li>${badge(x.s)} ${x.from === x.to ? `${esc(t('at'))} ${at(x.from)}` : home ? `${at(x.to)} → ${at(x.from)}` : `${at(x.from)} → ${at(x.to)}`}${
+    x.since ? ` <span class="note">· ${esc(t('since {when}', { when: `${wdFmt.format(x.since)} ${timeFmt.format(x.since)}` }))}</span>` : ''}</li>`;
+  $('routes').innerHTML = [selRoute()].map(r => {
+    const res = BY_ID[r.resort];
+    const up = runsOf(r.controls), home = runsOf([...r.homeControls].reverse());
+    const hwText = r.highways.flatMap(h => (data.road?.highways?.[h] || []).flatMap(sec => sec.items.map(it => ({ h, it }))));
+    const inc = r.incidents || [];
+    return `<article class="panel route" style="--rc:var(--${r.resort})">
+      <h3>${badge(r.worst >= 0 ? r.worst : null)} ${esc(t('{resort} via {route}', { resort: res.name, route: r.name }))} <small>${esc(t('from {from}, {n} mi', { from: r.from, n: r.miles }))}</small> ${driveHtml(r)}</h3>
+      <div class="strip">${stripSvg(r, r.segs, r.controls)}</div>
+      <div class="note" style="display:flex;justify-content:space-between;margin:0"><span>${esc(r.from)}</span><span>${esc(res.name)}</span></div>
+      <div class="rbody"><div><ul>
+        ${(ROUTE_PASSES[r.id] || []).map(passHtml).join('')}
+        <li class="dirhead">${esc(t('Going up'))}</li>
+        ${up.length ? up.map(x => runHtml(x, false)).join('') : `<li>${esc(r.controls.length ? t('No chain controls right now.') : t('No chain-control stations reported on this route.'))}</li>`}
+        <li class="dirhead">${esc(t('Coming home'))} ${r.worstHome >= 0 ? badge(r.worstHome) : ''}</li>
+        ${home.length ? home.map(x => runHtml(x, true)).join('') : `<li>${esc(t('No chain controls right now.'))}</li>`}
+      </ul></div><div>
+      ${inc.length ? `<details open><summary class="risk-high">⚠ ${esc(t('CHP incidents near this route ({n})', { n: inc.length }))}</summary><ul>${inc.slice(0, 6).map(i => `<li><b>${esc(chpType(i.x.type))}</b> · ${esc(i.x.location)}${i.x.desc ? ` / ${esc(i.x.desc)}` : ''} (${esc(t('mi {n}', { n: mi(i.p.along) }))}) · ${esc(ago(i.x.t))}${
+        i.x.details?.length ? `<br><span class="note" lang="en">${i.x.details.slice(0, 3).map(d => esc(d.text)).join(' · ')}</span>` : ''}</li>`).join('')}</ul></details>` : ''}
+      ${r.closures.length ? `<details${r.closures.some(x => x.c.closure.code1097?.isCode1097 === 'true') ? ' open' : ''}><summary>${esc(t('Closures and traffic control ({n})', { n: r.closures.length }))}</summary><ul>${r.closures.map(closureItem).join('')}</ul></details>` : ''}
+      ${hwText.length ? `<details><summary>${esc(t('What Caltrans says ({n})', { n: hwText.length }))}</summary><ul lang="en">${hwText.map(x => `<li><b>${esc(x.h)}</b> ${esc(x.it.replace(/^\*\*/, ''))}</li>`).join('')}</ul>${data.road?.highwaysAsOf ? `<p class="note">${esc(t('As of {when}', { when: data.road.highwaysAsOf }))}</p>` : ''}</details>` : ''}
+      ${r.signs.length ? `<details><summary>${esc(t('Message signs on this route ({n})', { n: r.signs.length }))}</summary><ul>${r.signs.map(x => {
+        const ts = x.c.message?.messageTimestamp, when = ts && pacific(ts.messageDate, ts.messageTime);
+        return `<li><span class="note">${esc(t('mi {n}', { n: mi(x.p.along) }))} · ${esc(t(x.c.location.direction || ''))} · ${esc(x.c.location.locationName.replace(/^\d+\s*-\s*/, ''))}${when ? ` · ${esc(ago(when))}` : ''}</span><br><span class="cms">${esc(x.text)}</span></li>`; }).join('')}</ul></details>` : ''}
+      </div></div>
+      <div class="note">${esc(t('Caltrans highway conditions:'))} ${r.highways.filter(h => HIGHWAY_LINKS[h]).map(h => `<a href="https://roads.dot.ca.gov/?roadnumber=${HIGHWAY_LINKS[h]}" target="_blank" rel="noopener">${esc(h)}</a>`).join(' · ')} · <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">QuickMap</a> · <a href="${gmaps(r)}" target="_blank" rel="noopener">${esc(t('Directions'))}</a></div>
+    </article>`;
+  }).join('');
+}
+// Google Maps directions along the same roads (start, via points, resort), with live traffic in the app.
+function gmaps(r) {
+  const pts = [r.line[0], ...(r.id === 'kirkwood-east' ? [[38.7879, -119.9397]] : []), r.line.at(-1)].map(p => p.join(','));
+  return `https://www.google.com/maps/dir/?api=1&origin=${pts[0]}&destination=${pts.at(-1)}${pts.length > 2 ? `&waypoints=${pts.slice(1, -1).join('|')}` : ''}&travelmode=driving`;
+}
+
+// ---------- map and cameras ----------
+let map, routeLayer, camLayer, markers = new Map();
+function initMap() {
+  if (map || !window.L) return;
+  map = L.map('map', { scrollWheelZoom: false, zoomSnap: 0.5 });
+  // OpenStreetMap's standard tiles (CARTO's free basemaps stopped working without a key in Dec 2026).
+  // There's no dark style, so dark mode inverts them with a CSS filter on the tile pane.
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+  routeLayer = L.layerGroup().addTo(map);
+  camLayer = L.layerGroup().addTo(map);
+  for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="resortpin" style="--rc:var(--${r.id})">${esc(r.name)}</span>` }), keyboard: false }).addTo(map);
+  map.fitBounds(L.latLngBounds(selRoute().line), { padding: [20, 20] });
+  map.on('click', () => map.scrollWheelZoom.enable());
+}
+const selRoute = () => data.routes.find(r => r.id === state.route) || data.routes[0];
+function renderTabs() {
+  $('tabs').innerHTML = data.routes.map(r => `<button type="button" data-route="${r.id}" aria-pressed="${r.id === selRoute().id}">
+    ${badge(r.worst >= 0 ? r.worst : null)} ${esc(BY_ID[r.resort].name)} · ${esc(r.name)}${data.drive?.[r.id]?.minutes ? ` <span class="note">🚗 ${esc(fmtMin(data.drive[r.id].minutes))}</span>` : ''}${r.incidents?.length ? ` <b class="risk-high">⚠ ${r.incidents.length}</b>` : ''}</button>`).join('');
+}
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-route]');
+  if (!b) return;
+  state.route = b.dataset.route; savePrefs();
+  renderRoads();
+  renderCams(true);
+  renderFeeds();
+  writeUrl();
+});
+function renderCams(fit) {
+  if (!data.routes) return;
+  initMap();
+  renderTabs();
+  const sel = selRoute();
+  const mapKey = `${sel.id}|${loaded.roads}|${isDark()}|${lang()}`;
+  if (map && map._epicKey !== mapKey) {
+    map._epicKey = mapKey;
+    routeLayer.clearLayers();
+    for (const r of data.routes) {
+      const active = r.id === sel.id;
+      const segs = r.segs || [{ a: 0, b: r.len, s: null }];
+      for (const s of segs) {
+        const color = s.s == null ? css('--cnone') : css(`--c${s.s}`);
+        L.polyline(slice(r, s.a, s.b), { color, weight: active ? 6 : 3, opacity: active ? .95 : .45 }).addTo(routeLayer)
+          .bindTooltip(`${t('{resort} via {route}', { resort: BY_ID[r.resort].name, route: r.name })}: ${s.s == null ? t('no chain-control data') : t(CHAIN_TEXT[s.s])}`, { sticky: true });
+      }
+    }
+    camLayer.clearLayers(); markers.clear();
+    for (const cam of sel.cams || []) {
+      const m = L.marker([+cam.c.location.latitude, +cam.c.location.longitude], {
+        icon: L.divIcon({ className: 'pin', html: String(cam.n), iconSize: [22, 22] }), title: cam.c.location.locationName, riseOnHover: true,
+      }).addTo(camLayer);
+      m.on('click', () => { highlight(cam.n, true); });
+      markers.set(cam.n, m);
+    }
+  }
+  if (map && fit) map.fitBounds(L.latLngBounds(sel.line), { padding: [20, 20] });
+  // Rebuild the strip only when the route, language or the camera data changed, so images in flight aren't cancelled.
+  const key = `${sel.id}|${loaded.roads}|${!!data.cctv}|${lang()}`;
+  if ($('cams').dataset.key === key) return;
+  $('cams').dataset.key = key;
+  const bust = Math.floor(loaded.roads / 60000);
+  $('cams').innerHTML = (sel.cams || []).length ? sel.cams.map(cam => `<figure class="cam" data-n="${cam.n}">
+      <div class="im"><img loading="lazy" alt="${esc(cam.c.location.locationName)}" src="${esc(cam.c.imageData.static.currentImageURL)}?t=${bust}"><span class="n">${cam.n}</span></div>
+      <figcaption><b title="${esc(cam.c.location.locationName)}">${esc(camName(cam.c))}</b><span class="num">${esc(t('mi {n}', { n: mi(cam.p.along) }))} ${badge(cam.s)}</span></figcaption></figure>`).join('')
+    : `<p class="note">${esc(data.cctv ? t('No Caltrans cameras along this route. Check the resort cams instead.') : t('Loading cameras…'))}</p>`;
+}
+const camName = c => c.location.locationName.replace(/^Hwy\s*\d+\s*at\s*/i, '').replace(/^\d+\s*-\s*/, '').replace(/_/g, ' ');
+function highlight(n, scroll) {
+  $('cams').querySelectorAll('.cam.hl').forEach(e => e.classList.remove('hl'));
+  markers.forEach(m => m.getElement()?.classList.remove('hl'));
+  const card = $('cams').querySelector(`.cam[data-n="${n}"]`);
+  card?.classList.add('hl');
+  markers.get(n)?.getElement()?.classList.add('hl');
+  if (scroll && card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+$('cams').addEventListener('mouseover', e => { const c = e.target.closest('.cam'); if (c) highlight(+c.dataset.n, false); });
+$('cams').addEventListener('click', e => { const c = e.target.closest('.cam'); if (c) openLightbox(+c.dataset.n); });
+
+// Lightbox: bigger image, step through cams in driving order, replay the last 12 frames.
+const lb = { n: 0, timer: null };
+const lbCams = () => selRoute().cams || [];
+function openLightbox(n) {
+  const cam = lbCams().find(c => c.n === n);
+  if (!cam) return;
+  stopPlay();
+  lb.n = n;
+  const st = cam.c.imageData.static;
+  $('lbImg').src = st.currentImageURL + '?t=' + Date.now();
+  $('lbImg').alt = cam.c.location.locationName;
+  $('lbCap').innerHTML = `${cam.n}. ${esc(cam.c.location.locationName)} ${badge(cam.s)}<small>${esc(t('{route} {dir} · mile {n} from {from} · {ft} ft', { route: cam.c.location.route, dir: t(cam.c.location.direction || ''), n: mi(cam.p.along), from: selRoute().from, ft: Number(cam.c.location.elevation).toLocaleString() }))}</small>`;
+  $('lbPlay').hidden = !st.referenceImage1UpdateAgoURL;
+  $('lightbox').classList.add('open');
+  highlight(n, true);
+  if (map) map.panTo(markers.get(n)?.getLatLng() || map.getCenter());
+}
+function stopPlay() { clearInterval(lb.timer); lb.timer = null; $('lbPlay').textContent = '▶ ' + t('Last 3 hours'); }
+$('lbPlay').addEventListener('click', () => {
+  if (lb.timer) { stopPlay(); return; }
+  const st = lbCams().find(c => c.n === lb.n).c.imageData.static;
+  const frames = [];
+  for (let i = 12; i >= 1; i--) { const u = st[`referenceImage${i}Update${i === 1 ? '' : 's'}AgoURL`]; if (u) frames.push(u); }
+  frames.push(st.currentImageURL + '?t=' + Date.now());
+  frames.forEach(u => { new Image().src = u; });
+  let i = 0;
+  $('lbPlay').textContent = '■ ' + t('Stop');
+  lb.timer = setInterval(() => { $('lbImg').src = frames[i]; i++; if (i >= frames.length) stopPlay(); }, 600);
+});
+const step = d => { const cams = lbCams(), i = cams.findIndex(c => c.n === lb.n); if (cams.length) openLightbox(cams[(i + d + cams.length) % cams.length].n); };
+$('lbPrev').addEventListener('click', () => step(-1));
+$('lbNext').addEventListener('click', () => step(1));
+const closeLb = () => { stopPlay(); $('lightbox').classList.remove('open'); };
+$('lbClose').addEventListener('click', closeLb);
+$('lightbox').addEventListener('click', e => { if (e.target.id === 'lightbox') closeLb(); });
+document.addEventListener('keydown', e => {
+  if (!$('lightbox').classList.contains('open')) return;
+  if (e.key === 'Escape') closeLb(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1);
+});
+
+// ---------- X accounts ----------
+// Plain links: X's embedded timelines load from syndication.twitter.com, which answers 429 to signed-out
+// viewers and doesn't get the x.com sign-in cookie either, so they stay empty for most people (Dec 2026).
+// Showing posts would need the paid X API behind a small backend (see AGENTS.md).
+function feedHtml(x, title, desc, color) {
+  return `<a class="panel feed" style="--rc:${color}" href="https://x.com/${x}" target="_blank" rel="noopener">
+    <b>${esc(title)}</b><span class="h">@${esc(x)}</span>${desc ? `<span class="d">${esc(desc)}</span>` : ''}<span class="go">${esc(t('Open on X'))} →</span></a>`;
+}
+let feedsRoute;
+function renderFeeds() {
+  const route = data.routes ? selRoute() : null;
+  const agencies = route ? AGENCIES.filter(a => a.routes.includes(route.id)) : AGENCIES;
+  feedsRoute = route?.id;
+  $('feedsRoadsFor').textContent = route ? t('For {resort} via {route}:', { resort: BY_ID[route.resort].name, route: route.name }) : '';
+  $('feedsRoads').innerHTML = agencies.map(a => feedHtml(a.x, t(a.name), t(a.desc), 'var(--accent)')).join('');
+}
+
+// ---------- share image ----------
+// "Share this view" draws the chosen day's numbers, the selected route's roads and a few of its cameras into a PNG,
+// with a QR code and the link to the same view, so it still helps where there's no reception. On phones it goes
+// to the share sheet (the message text carries the clickable link); elsewhere it downloads and copies the link.
+const QR_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/2.0.4/qrcode.min.js';
+const QR_SRI = 'sha512-q0o0xtpcQrO+CQv4DfxkvcyizEAkgQl/qnVKRvFTUzDIPdcNYvlSDtU54+6VgAwVm61PGQkn4P+5rQFfyHbsmw==';
+function loadScript(src, integrity) {
+  return new Promise((ok, no) => {
+    const el = Object.assign(document.createElement('script'), { src, integrity, crossOrigin: 'anonymous', onload: ok, onerror: () => no(new Error(`couldn't load ${src}`)) });
+    document.head.appendChild(el);
+  });
+}
+function loadImage(src, ms = 8000) {
+  return new Promise(ok => {
+    const img = new Image(), timer = setTimeout(() => ok(null), ms);
+    img.crossOrigin = 'anonymous';
+    img.onload = () => { clearTimeout(timer); ok(img); };
+    img.onerror = () => { clearTimeout(timer); ok(null); };
+    img.src = src;
+  });
+}
+function toast(msg) {
+  const el = Object.assign(document.createElement('div'), { className: 'toast', textContent: msg, role: 'status' });
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+const CHAIN_HEX = ['#3d8b5a', '#c99400', '#e06c00', '#d32f2f', '#6b21a8'], RESORT_HEX = { northstar: '#2563eb', heavenly: '#c2410c', kirkwood: '#0f8a5f' };
+async function buildImage(mode) {
+  if (mode === 'brief') return buildBrief();
+  if (!window.qrcode) await loadScript(QR_SRC, QR_SRI);
+  const W = 1080, P = 40, font = (w, px) => `${w} ${px}px system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif`;
+  const route = selRoute(), day = state.day, dn = dayName(day);
+  const cams = [...(route.cams || [])].sort((a, b) => (+b.c.location.elevation || 0) - (+a.c.location.elevation || 0)).slice(0, 4).sort((a, b) => a.p.along - b.p.along);
+  const imgs = await Promise.all(cams.map(c => loadImage(c.c.imageData.static.currentImageURL + '?t=' + Date.now())));
+  // Two passes: measure the height with a scratch canvas, then draw.
+  const draw = (ctx, real) => {
+    let y = 0;
+    const text = (str, x, size, weight = 400, color = '#14202b', maxW = W - 2 * P) => {
+      ctx.font = font(weight, size); ctx.fillStyle = color;
+      const words = String(str).split(/(?<=\s)|(?=[　-鿿])/), lines = [];
+      let line = '';
+      for (const w of words) { if (ctx.measureText(line + w).width > maxW && line) { lines.push(line); line = w.trimStart(); } else line += w; }
+      lines.push(line);
+      for (const l of lines) { y += size * 1.35; if (real) ctx.fillText(l.trimEnd(), x, y); }
+    };
+    const pill = (label, x, yy, bg) => { ctx.font = font(700, 22); const w = ctx.measureText(label).width + 18;
+      if (real) { ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x, yy - 22, w, 30, 6); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(label, x + 9, yy); } return w; };
+    if (real) { ctx.fillStyle = '#f5f7fa'; ctx.fillRect(0, 0, W, ctx.canvas.height); ctx.fillStyle = '#00589c'; ctx.fillRect(0, 0, W, 150); }
+    y = 20; text(t('Epic Tahoe Conditions'), P, 44, 750, '#fff');
+    text(`${t('Ski day')}: ${dn} ${mdFmt.format(noon(day))}${selPass() ? ` · ${t(selPass().name)}` : ''}`, P, 28, 500, '#dbe9f6');
+    text(t('As of {when}', { when: `${wdFmt.format(Date.now())} ${timeFmt.format(Date.now())}` }), P, 22, 400, '#dbe9f6');
+    y = 160;
+    for (const r of RESORTS) {
+      const st = dayStats(r.id, day), c24 = snowChange(data.snotel[r.id]?.SNWD, 24), risk = riskOf(st?.gust);
+      const top = y + 8;
+      y += 14; text(r.name, P + 20, 34, 750, RESORT_HEX[r.id]);
+      const bits = [];
+      if (st) bits.push(`${t('Fresh snow {day}', { day: dn })} ${inch(st.overnight + st.during)} in`);
+      if (c24) bits.push(`${t('Measured snow, 24h')} ${c24.delta > 0 ? '+' : ''}${c24.delta} in`);
+      if (st?.gust != null) bits.push(`${t('Summit gust 9–4')} ${Math.round(st.gust)} mph`);
+      text(bits.join(' · '), P + 20, 25, 500, '#14202b', W - 2 * P - 40);
+      if (risk === 'high') text('💨 ' + t('Wind holds <em>likely</em> {day}', { day: dn }).replace(/<\/?em>/g, ''), P + 20, 25, 700, '#c62828');
+      if (st) text(`${wx(st.code)[0]} ${wx(st.code)[1]} · ${t('base high {h}°F, summit low {l}°F', { h: Math.round(st.hi), l: Math.round(st.summitLo) })}${st.baseRain >= 0.05 ? ' · ' + t('rain at base {n} in', { n: inch(st.baseRain) }) : ''}`, P + 20, 23, 400, '#5b6875', W - 2 * P - 40);
+      const blocked = blockedPasses(r.id, day);
+      if (blocked.length) text('⛔ ' + (selPass() ? t('{pass} is not valid here {day}', { pass: t(selPass().name), day: dn }) : `${t('Blackout {day} for:', { day: dn })} ${blocked.map(p => t(p.name)).join(t(', '))}`), P + 20, 22, 600, '#c62828', W - 2 * P - 40);
+      for (const x of data.routes.filter(x => x.resort === r.id)) {
+        y += 34; let xx = P + 20;
+        if (x.worst >= 0) xx += pill(t(CHAIN_LABEL[x.worst]), xx, y, CHAIN_HEX[x.worst]) + 8;
+        if (x.worstHome >= 0 && x.worstHome !== x.worst) { if (real) { ctx.font = font(500, 22); ctx.fillStyle = '#5b6875'; ctx.fillText('↩', xx, y); } xx += 28; xx += pill(t(CHAIN_LABEL[x.worstHome]), xx, y, CHAIN_HEX[x.worstHome]) + 8; }
+        const extra = [x.name, data.drive?.[x.id]?.minutes ? '🚗 ' + fmtMin(data.drive[x.id].minutes) : '', x.incidents?.length ? '⚠ ' + t('CHP incidents near this route ({n})', { n: x.incidents.length }) : ''].filter(Boolean).join(' · ');
+        if (real) { ctx.font = font(500, 22); ctx.fillStyle = '#14202b'; ctx.fillText(extra, xx, y); }
+      }
+      y += 22;
+      if (real) { ctx.strokeStyle = '#dde2e7'; ctx.lineWidth = 2; ctx.strokeRect(P, top, W - 2 * P, y - top); ctx.fillStyle = RESORT_HEX[r.id]; ctx.fillRect(P, top, 8, y - top); }
+      y += 12;
+    }
+    // Selected route: passes, chain stretches both ways, the latest incidents.
+    y += 10; text(t('{resort} via {route}', { resort: BY_ID[route.resort].name, route: route.name }), P, 30, 750);
+    for (const id of ROUTE_PASSES[route.id] || []) {
+      const w = passNow(id);
+      if (w) text(`${t('At {pass} ({ft} ft):', { pass: PASS_POINTS[id].name, ft: PASS_POINTS[id].ft.toLocaleString() })} ${Math.round(w.temp)}°F${w.snow6 >= 0.1 ? ' · ' + t('{n} in snow next 6 h', { n: inch(w.snow6) }) : ''}${Math.round(w.gust6) >= GUST_WINDY ? ' · ' + t('gusts {g} mph', { g: Math.round(w.gust6) }) : ''}`, P, 23);
+    }
+    const runLine = (x, home) => `${t(CHAIN_LABEL[x.s])} ${x.from === x.to ? x.from.name : home ? `${x.to.name} → ${x.from.name}` : `${x.from.name} → ${x.to.name}`}`;
+    // Caltrans may still be loading (or have failed) when someone shares; the route then has no controls yet.
+    const up = runsOf(route.controls || []), home = runsOf([...(route.homeControls || [])].reverse());
+    text(`${t('Going up')}: ${up.length ? up.map(x => runLine(x, false)).join('; ') : t('No chain controls right now.')}`, P, 23);
+    text(`${t('Coming home')}: ${home.length ? home.map(x => runLine(x, true)).join('; ') : t('No chain controls right now.')}`, P, 23);
+    for (const i of (route.incidents || []).slice(0, 3)) text(`⚠ ${chpType(i.x.type)} · ${i.x.location}${i.x.desc ? ' / ' + i.x.desc : ''} · ${ago(i.x.t)}`, P, 22, 500, '#c62828');
+    // Cameras, 2 by 2.
+    const shown = cams.map((c, i) => ({ c, img: imgs[i] })).filter(x => x.img);
+    if (shown.length) {
+      y += 16; text(t('Road cameras'), P, 26, 700);
+      const cw = (W - 2 * P - 16) / 2, ch = cw * 260 / 320;
+      shown.forEach((x, i) => {
+        const cx = P + (i % 2) * (cw + 16), cy = y + 10 + Math.floor(i / 2) * (ch + 46);
+        if (real) {
+          ctx.drawImage(x.img, cx, cy, cw, ch);
+          ctx.font = font(600, 21); ctx.fillStyle = '#14202b';
+          ctx.fillText(`${x.c.n}. ${camName(x.c.c)} · ${t('mi {n}', { n: mi(x.c.p.along) })}`, cx, cy + ch + 28);
+        }
+      });
+      y += 10 + Math.ceil(shown.length / 2) * (ch + 46);
+    }
+    // Footer: QR code and the link.
+    y += 20;
+    const qr = qrcode(0, 'M'); qr.addData(shareUrl()); qr.make();
+    const n = qr.getModuleCount(), size = 220, cell = size / n, qy = y;
+    if (real) {
+      ctx.fillStyle = '#fff'; ctx.fillRect(W - P - size - 16, qy - 8, size + 16, size + 16);
+      ctx.fillStyle = '#000';
+      for (let rr = 0; rr < n; rr++) for (let cc = 0; cc < n; cc++) if (qr.isDark(rr, cc)) ctx.fillRect(W - P - size - 8 + cc * cell, qy + rr * cell, Math.ceil(cell), Math.ceil(cell));
+    }
+    text(t('Scan for live conditions, cameras and this same view:'), P, 24, 600, '#14202b', W - 2 * P - size - 40);
+    text(shareUrl().replace(/^https:\/\//, ''), P, 22, 500, '#00589c', W - 2 * P - size - 40);
+    text(t('Snapshot from {when}. Check QuickMap and the resort before you drive.', { when: `${wdFmt.format(Date.now())} ${timeFmt.format(Date.now())}` }), P, 20, 400, '#5b6875', W - 2 * P - size - 40);
+    return Math.max(y, qy + size + 8) + P;
+  };
+  const scratch = document.createElement('canvas').getContext('2d');
+  const H = draw(scratch, false);
+  const canvas = Object.assign(document.createElement('canvas'), { width: W, height: Math.ceil(H) });
+  draw(canvas.getContext('2d'), true);
+  return new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error('canvas.toBlob failed')), 'image/png'));
+}
+function shareText() {
+  const dn = dayName(state.day);
+  return RESORTS.map(r => {
+    const st = dayStats(r.id, state.day), x = data.routes?.find(x => x.resort === r.id);
+    return `${r.name}: ${st ? `${inch(st.overnight + st.during)} in, ${Math.round(st.gust)} mph` : ''}${x && x.worst >= 0 ? `, ${t(CHAIN_LABEL[x.worst])}` : ''}`;
+  }).join(' · ') + ` (${dn})`;
+}
+// The brief image: one phone screen (1080×1350, 4:5) with big type, no cameras.
+async function buildBrief() {
+  if (!window.qrcode) await loadScript(QR_SRC, QR_SRI);
+  const W = 1080, H = 1350, P = 48, day = state.day, dn = dayName(day);
+  const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H }), ctx = canvas.getContext('2d');
+  const font = (w, px) => `${w} ${px}px system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif`;
+  const put = (str, x, y, px, w = 400, color = '#14202b', maxW) => { ctx.font = font(w, px); ctx.fillStyle = color;
+    let s = String(str); if (maxW) while (ctx.measureText(s).width > maxW && s.length > 4) s = s.slice(0, -2) + '…'; ctx.fillText(s, x, y); return ctx.measureText(s).width; };
+  const pill = (label, x, y, bg) => { ctx.font = font(700, 30); const w = ctx.measureText(label).width + 24;
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x, y - 32, w, 44, 8); ctx.fill(); ctx.fillStyle = bg === CHAIN_HEX[1] ? '#1b1b1b' : '#fff'; ctx.fillText(label, x + 12, y); return w; };
+  ctx.fillStyle = '#f5f7fa'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#00589c'; ctx.fillRect(0, 0, W, 176);
+  put(t('Epic Tahoe Conditions'), P, 72, 50, 750, '#fff');
+  put(`${dn} ${mdFmt.format(noon(day))}${selPass() ? ` · ${t(selPass().name)}` : ''}`, P, 122, 34, 600, '#dbe9f6');
+  put(t('As of {when}', { when: `${wdFmt.format(Date.now())} ${timeFmt.format(Date.now())}` }), P, 160, 24, 400, '#dbe9f6');
+  // Snow forecast for the ski day and the two after it, at the summit.
+  const next3 = id => { const k = dailyOf(data.wx[id].summit).map(d => d.key); const i = k.indexOf(day);
+    return i < 0 ? null : dailyOf(data.wx[id].summit).slice(i, i + 3).reduce((s2, d) => s2 + (d.snow || 0), 0); };
+  let y = 192;
+  const rowH = 288;
+  for (const r of RESORTS) {
+    const st = dayStats(r.id, day), risk = riskOf(st?.gust), blocked = blockedPasses(r.id, day);
+    const c24 = snowChange(data.snotel[r.id]?.SNWD, 24), alerts = data.alerts[r.id] || [], n3 = next3(r.id);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(P, y, W - 2 * P, rowH - 14, 14); ctx.fill();
+    ctx.fillStyle = RESORT_HEX[r.id]; ctx.fillRect(P, y, 10, rowH - 14);
+    const x0 = P + 32, right = W - P - 28;
+    put(r.name, x0, y + 54, 44, 800, RESORT_HEX[r.id]);
+    // Weather, top right.
+    ctx.textAlign = 'right';
+    put(`${wx(st?.code)[0]} ${wx(st?.code)[1]}`, right, y + 52, 30, 500, '#5b6875');
+    if (st?.hi != null) {
+      put(`${Math.round(st.hi)}° / ${Math.round(st.summitLo)}°F`, right, y + 124, 40, 700, '#14202b');
+      put(t('base high / summit low'), right, y + 156, 22, 400, '#5b6875');
+    }
+    ctx.textAlign = 'left';
+    // Big numbers: fresh snow and summit gust.
+    let x = x0;
+    x += put(st ? inch(st.overnight + st.during) : '–', x, y + 128, 64, 800) + 6; x += put(t('in snow'), x, y + 128, 28, 500, '#5b6875') + 36;
+    x += put(st?.gust != null ? String(Math.round(st.gust)) : '–', x, y + 128, 64, 800, risk === 'high' ? '#c62828' : risk === 'mod' ? '#b26a00' : '#1e7d46') + 6;
+    put(t('mph gusts'), x, y + 128, 28, 500, '#5b6875');
+    // Measured snow and the next 3 days.
+    const facts = [];
+    if (c24) facts.push(`${t('Measured snow, 24h')} ${c24.delta > 0 ? '+' : ''}${c24.delta} in · ${t('depth {n} in', { n: c24.now })}`);
+    if (n3 != null) facts.push(t('{n} in over 3 days', { n: inch(n3) }));
+    put(facts.join(' · '), x0, y + 172, 25, 500, '#14202b', W - 2 * P - 60);
+    // Warnings: wind holds, blackout, NWS alerts.
+    const warn = [];
+    if (risk === 'high') warn.push('💨 ' + t('Wind holds <em>likely</em>').replace(/<\/?em>/g, ''));
+    if (st?.baseRain >= 0.05) warn.push('🌧 ' + t('rain at base {n} in', { n: inch(st.baseRain) }));
+    if (blocked.length) warn.push('⛔ ' + (selPass() ? t('{pass} blackout', { pass: t(selPass().name) }) : t('Blackout: {n} passes', { n: blocked.length })));
+    for (const al of alerts.slice(0, 1)) warn.push('⚠ ' + t(al.event));
+    if (warn.length) put(warn.join('   '), x0, y + 212, 26, 700, '#c62828', W - 2 * P - 60);
+    // Roads: first route, both directions, drive time, incidents, and the pass weather.
+    const rt = data.routes.filter(x2 => x2.resort === r.id)[0];
+    if (rt) {
+      let rx = x0; const ry = y + 254;
+      if (day !== dayKey(Date.now())) rx += put(t('Roads now:'), rx, ry, 24, 600, '#5b6875') + 10;
+      if (rt.worst >= 0) rx += pill(t(CHAIN_LABEL[rt.worst]), rx, ry, CHAIN_HEX[rt.worst]) + 10;
+      if (rt.worstHome >= 0 && rt.worstHome !== rt.worst) { rx += put('↩', rx, ry, 30, 500, '#5b6875') + 8; rx += pill(t(CHAIN_LABEL[rt.worstHome]), rx, ry, CHAIN_HEX[rt.worstHome]) + 10; }
+      const d = data.drive?.[rt.id], pw = passNow((ROUTE_PASSES[rt.id] || [])[0]);
+      const bits = [rt.name, d?.minutes ? '🚗 ' + fmtMin(d.minutes) : '', rt.incidents?.length ? '⚠ ' + rt.incidents.length : '',
+        pw ? `${PASS_POINTS[ROUTE_PASSES[rt.id][0]].name} ${Math.round(pw.temp)}°F${pw.snow6 >= 0.1 ? ' ❄ ' + inch(pw.snow6) + ' in' : ''}` : ''].filter(Boolean);
+      put(bits.join(' · '), rx + 4, ry, 26, 500, '#14202b', W - P - rx - 24);
+    }
+    y += rowH;
+  }
+  // QR and link.
+  const qr = qrcode(0, 'M'); qr.addData(shareUrl()); qr.make();
+  const n = qr.getModuleCount(), size = 230, cell = size / n, qx = W - P - size, qy = H - P - size + 6;
+  ctx.fillStyle = '#fff'; ctx.fillRect(qx - 12, qy - 12, size + 24, size + 24); ctx.fillStyle = '#000';
+  for (let rr = 0; rr < n; rr++) for (let cc = 0; cc < n; cc++) if (qr.isDark(rr, cc)) ctx.fillRect(qx + cc * cell, qy + rr * cell, Math.ceil(cell), Math.ceil(cell));
+  put(t('Scan for live conditions'), P, qy + 52, 34, 700);
+  put(t('cameras, chain controls and this same view'), P, qy + 94, 26, 400, '#5b6875', qx - P - 30);
+  put(shareUrl().replace(/^https:\/\//, ''), P, qy + 146, 24, 500, '#00589c', qx - P - 30);
+  put(t('Snapshot: check QuickMap and the resort before you drive.'), P, qy + 190, 22, 400, '#5b6875', qx - P - 30);
+  return new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error('canvas.toBlob failed')), 'image/png'));
+}
+// Phones get the system share sheet first; on a computer the sheet is awkward (its Copy puts both the image and
+// the text on the clipboard), so links are copied and images open a preview with explicit actions.
+const touch = () => matchMedia('(pointer: coarse)').matches;
+async function copyLink(url) {
+  try { await navigator.clipboard.writeText(url); toast(t('Link copied.')); } catch { prompt(t('Copy this link:'), url); }
+}
+async function shareAs(mode) {
+  const url = shareUrl(), title = t('Epic Tahoe Conditions'), text = `${title}: ${shareText()}`;
+  if (mode === 'link') {
+    if (touch() && navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+    return copyLink(url);
+  }
+  if (!data.wx || !data.routes) { toast(t('Still loading, try again in a moment.')); return; }
+  $('share').disabled = true;
+  try {
+    const blob = await buildImage(mode);
+    openShareDialog(blob, new File([blob], `epic-tahoe-${state.day}-${mode}.png`, { type: 'image/png' }), mode, title, text, url);
+  } catch (err) {
+    if (window.Sentry && !BOT) Sentry.captureException(err, { tags: { feature: 'share-image' } });
+    toast(t("Couldn't make the image: {msg}", { msg: err.message }));
+  } finally { $('share').disabled = false; }
+}
+let sd = null;
+function openShareDialog(blob, file, mode, title, text, url) {
+  if (sd) URL.revokeObjectURL(sd.src);
+  sd = { blob, file, title, text, url, src: URL.createObjectURL(blob) };
+  $('sdImg').src = sd.src;
+  $('sdImg').alt = t(mode === 'brief' ? '📱 Brief image' : '🗺️ Extended image');
+  $('shareDlgTitle').textContent = t(mode === 'brief' ? '📱 Brief image' : '🗺️ Extended image');
+  // Share… only where the browser can share files; it leads on phones, and on a computer Download leads.
+  const canShare = !!navigator.canShare?.({ files: [file] });
+  $('sdShare').hidden = !canShare;
+  $('sdShare').classList.toggle('primary', touch());
+  $('sdDownload').classList.toggle('primary', !touch() || !canShare);
+  $('sdCopyImg').hidden = !(navigator.clipboard?.write && window.ClipboardItem);
+  $('sdShare').parentElement.prepend(touch() ? $('sdShare') : $('sdDownload'));
+  $('shareDlg').showModal();
+}
+$('sdClose').addEventListener('click', () => $('shareDlg').close());
+$('shareDlg').addEventListener('click', e => { if (e.target === $('shareDlg')) $('shareDlg').close(); });
+$('sdShare').addEventListener('click', async () => {
+  try { await navigator.share({ files: [sd.file], title: sd.title, text: `${sd.text}\n${sd.url}` }); $('shareDlg').close(); }
+  catch (err) { if (err.name !== 'AbortError') toast(t("Couldn't share: {msg}", { msg: err.message })); }
+});
+$('sdDownload').addEventListener('click', () => {
+  Object.assign(document.createElement('a'), { href: sd.src, download: sd.file.name }).click();
+  toast(t('Image saved.'));
+});
+$('sdCopyImg').addEventListener('click', async () => {
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': sd.blob })]); toast(t('Image copied.')); }
+  catch { toast(t("Couldn't copy the image here; use Download instead.")); }
+});
+$('sdCopyLink').addEventListener('click', () => copyLink(sd.url));
+
+const shareMenu = open => { $('shareMenu').hidden = !open; $('share').setAttribute('aria-expanded', open); if (open) $('shareMenu').querySelector('button').focus(); };
+$('share').addEventListener('click', e => { e.stopPropagation(); shareMenu($('shareMenu').hidden); });
+$('shareMenu').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) { shareMenu(false); shareAs(b.dataset.mode); } });
+document.addEventListener('click', e => { if (!e.target.closest('.sharewrap')) shareMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('shareMenu').hidden) { shareMenu(false); $('share').focus(); } });
+
+// ---------- orchestration ----------
+function renderAll() {
+  if (data.wx) { renderDays(); renderGrid(); renderCharts(); }
+  renderCards();
+  renderPasses();
+  renderRoads();
+  if (data.routes) renderCams(false);
+  renderFeeds();
+  writeUrl();
+  $('roadsNote').textContent = loaded.roads
+    ? t("Live from Caltrans, checked {time}. Chain-control stretches are approximate: each station's level is drawn until the next station.", { time: timeFmt.format(loaded.roads) })
+    : t('Live from Caltrans. Updates every 5 minutes.');
+}
+function renderUpdated() {
+  const parts = [];
+  if (loaded.wx) parts.push(t('forecast {time}', { time: timeFmt.format(loaded.wx) }));
+  if (loaded.roads) parts.push(t('roads {time}', { time: timeFmt.format(loaded.roads) }));
+  $('updated').textContent = parts.length ? t('Updated:') + ' ' + parts.join(t(', ')) : t('Loading…');
+}
+
+// Each source renders as soon as it arrives, so a slow one (SNOTEL) doesn't hold up the forecast.
+async function refreshWeather() {
+  if (busy.wx) return;
+  busy.wx = true;
+  const done = () => { renderAll(); renderUpdated(); };
+  let forecast = false;
+  try {
+    await Promise.all([
+      loadWeather().then(() => { forecast = true; loaded.wx = Date.now(); }, err => fail('open-meteo', err, $('charts'))).then(done),
+      loadNws().then(done),
+      loadSnotel().then(() => { data.snotelState = 'ok'; }, err => { if (data.snotelState !== 'ok') data.snotelState = 'error'; fail('snotel', err); }).then(done),
+    ]);
+  } finally { busy.wx = false; }
+  return forecast;
+}
+async function refreshRoads() {
+  if (busy.roads) return;
+  busy.roads = true;
+  try {
+    if (!data.routes) {
+      // A stalled request mustn't hold the busy flag, so this one gives up after 20 s (and the next tick retries).
+      const routes = await fetchJson('routes.json', 'routes', { timeout: 20000 }).catch(err => { fail('routes', err, $('routes')); return null; });
+      if (!Array.isArray(routes)) { if (routes) fail('routes', new SourceError('routes: routes.json is not a list', 'error'), $('routes')); return; }
+      data.routes = routes;
+      data.routes.forEach(prepRoute);
+      if (!data.routes.some(r => r.id === state.route)) state.route = data.routes[0].id;
+      renderCams(true);
+    }
+    const done = () => { renderAll(); renderUpdated(); };
+    await Promise.all([
+      loadRoads().then(() => { loaded.roads = Date.now(); }).then(done),
+      loadRoadApi().catch(err => fail('epic-api-road', err)).then(done),
+      loadDrive().catch(err => fail('epic-api-drive', err)).then(done),
+    ]);
+  } catch (err) { fail('caltrans', err, $('routes')); }
+  finally { busy.roads = false; }
+  renderAll(); renderUpdated();
+}
+
+const ROADS_EVERY = 5 * 60e3, WX_EVERY = 30 * 60e3;
+function tick() {
+  if (document.hidden) return;
+  if (Date.now() - loaded.roads > ROADS_EVERY) refreshRoads();
+  if (Date.now() - loaded.wx > WX_EVERY) refreshWeather();
+}
+setInterval(tick, 60e3);
+document.addEventListener('visibilitychange', tick);
+$('refresh').addEventListener('click', () => { refreshRoads(); refreshWeather(); });
+
+for (const b of document.querySelectorAll('[data-theme-pick]')) b.setAttribute('aria-pressed', b.dataset.themePick === state.theme);
+applyStatic();
+renderPassSelect();
+stopPlay();
+renderAll();
+renderUpdated();
+refreshRoads();
+refreshWeather();
+</script>
+</body>
+</html>

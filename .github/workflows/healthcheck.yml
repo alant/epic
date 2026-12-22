@@ -1,0 +1,22 @@
+name: Health check
+
+on:
+  schedule:
+    - cron: '23 */3 * * *'  # keep in sync with SCHEDULE in healthcheck.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: node healthcheck.mjs
+        env:
+          SENTRY_CHECKIN: '1'
