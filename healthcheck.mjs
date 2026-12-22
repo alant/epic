@@ -1,0 +1,94 @@
+// Scheduled health check (run by .github/workflows/healthcheck.yml).
+// Checks that the live site is up and that every data source the page depends on (Open-Meteo, NWS, SNOTEL,
+// Caltrans CWWP2, the epic-api Worker) still answers the way the page expects, then reports the result to a Sentry cron monitor.
+// Sentry alerts when a check fails, and also when check-ins stop arriving
+// (e.g. GitHub disabled the scheduled workflow).
+//
+// Usage: node healthcheck.mjs [site-url]
+
+const SITE = process.argv[2] || 'https://epic.ahtang.com/';
+// Public DSN parts of the hao-iv/epic Sentry project (same DSN the page uses).
+const CRONS = 'https://o4512544618708992.ingest.us.sentry.io/api/4512641540882432/cron/epic-healthcheck/1821623d465adcec1f4bc1fb47798632/';
+const SCHEDULE = '23 */3 * * *';  // keep in sync with the workflow's cron
+const UA = { 'user-agent': 'epic.ahtang.com healthcheck (github.com/alant/epic)' };
+
+async function get(url, what, timeout = 30000) {
+  const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(timeout) }).catch(err => {
+    // Node's bare "fetch failed" hides the real cause (DNS, TLS, timeout).
+    throw new Error(`${what}: ${err.cause?.message || err.message} for ${url}`);
+  });
+  if (!r.ok) throw new Error(`${what}: HTTP ${r.status} from ${url}`);
+  return r;
+}
+const json = async (url, what, timeout) => (await get(url, what, timeout)).json();
+
+async function checks() {
+  const html = await (await get(SITE, 'site')).text();
+  if (!html.includes('Epic Tahoe Conditions')) throw new Error(`site: ${SITE} doesn't look like the Epic Tahoe page`);
+  const routes = await json(new URL('routes.json', SITE), 'routes.json');
+  if (!routes.length || !routes.every(r => r.line?.length > 10)) throw new Error('routes.json: empty or broken');
+
+  // Same parameters as the page (two points instead of six).
+  const wx = await json('https://api.open-meteo.com/v1/forecast?latitude=39.2635,39.2747&longitude=-120.133,-120.1206&elevation=2624,1929' +
+    '&hourly=temperature_2m,precipitation,snowfall,rain,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum,wind_gusts_10m_max,wind_direction_10m_dominant' +
+    '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America/Los_Angeles&timeformat=unixtime&past_days=3&forecast_days=10', 'open-meteo');
+  if (!Array.isArray(wx) || !wx[0].hourly?.wind_gusts_10m?.length) throw new Error('open-meteo: no hourly data');
+
+  const fc = await json('https://api.weather.gov/gridpoints/REV/32,96/forecast', 'nws forecast');
+  if (!fc.properties?.periods?.length) throw new Error('nws forecast: no periods');
+  await json('https://api.weather.gov/alerts/active?point=39.2635,-120.133', 'nws alerts');
+
+  const day = t => new Date(t - 8 * 3.6e6).toISOString().slice(0, 10);  // SNOTEL uses PST
+  const sn = await json('https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=834:CA:SNTL,518:CA:SNTL,1067:CA:SNTL' +
+    `&elements=SNWD,WTEQ&duration=HOURLY&beginDate=${day(Date.now() - 2 * 864e5)}%2000:00&endDate=${day(Date.now() + 864e5)}%2000:00`, 'snotel',
+    90000);  // NRCS is slow (5–30 s, sometimes more); the page waits 45 s and the check is lenient
+  const withData = sn.filter(s => s.data?.some(e => e.values?.some(v => v.value != null)));
+  if (withData.length < 2) throw new Error(`snotel: only ${withData.length} of 3 stations have recent data`);
+
+  let cams = 0;
+  for (const kind of ['cc', 'cctv', 'cms', 'lcs']) for (const d of ['3', '10']) {
+    const url = `https://cwwp2.dot.ca.gov/data/d${d}/${kind}/${kind}StatusD${d.padStart(2, '0')}.json`;
+    const j = await json(url, `caltrans ${kind} d${d}`);
+    if (!Array.isArray(j.data) || !j.data.length || !j.data[0][kind]) throw new Error(`caltrans ${kind} d${d}: unexpected shape`);
+    if (kind === 'cctv') cams += j.data.filter(x => x.cctv.location.route === 'I-80' && x.cctv.inService === 'true').length;
+  }
+  if (cams < 10) throw new Error(`caltrans cctv: only ${cams} I-80 cameras in service`);
+  // The epic-api Worker (worker/): CHP incidents and Caltrans highway text. /v1/drive is skipped: it's 503 by design
+  // until the TOMTOM_KEY secret is set, and TomTom's free quota is better spent on visitors.
+  const road = await json('https://epic-api.ahtang.com/v1/road', 'epic-api /v1/road');
+  if (!Array.isArray(road.chp) || !road.highways?.['I-80']) throw new Error(`epic-api /v1/road: missing data (${(road.errors || []).join('; ') || 'no chp or highways'})`);
+  const img = await get('https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy80atdonnersummit/hwy80atdonnersummit.jpg', 'camera image');
+  if (!(img.headers.get('content-type') || '').startsWith('image/')) throw new Error('camera image: not an image');
+  return `ok, ${routes.length} routes, ${cams} I-80 cameras, ${road.chp.length} CHP incidents`;
+}
+
+async function checkIn(status) {
+  if (process.env.SENTRY_CHECKIN !== '1') return;
+  await fetch(CRONS, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      status,
+      monitor_config: {
+        schedule: { type: 'crontab', value: SCHEDULE },
+        timezone: 'UTC',
+        // GitHub runs scheduled workflows late, and now and then skips one, so a single late, skipped
+        // or failed run (or a brief NWS/Caltrans blip) shouldn't alert. 4 in a row (~12h) is a real outage.
+        checkin_margin: 90,
+        max_runtime: 10,
+        failure_issue_threshold: 4,
+        recovery_threshold: 1,
+      },
+    }),
+  });
+}
+
+try {
+  console.log(await checks());
+  await checkIn('ok');
+} catch (err) {
+  console.error(err.message);
+  await checkIn('error');
+  process.exit(1);
+}

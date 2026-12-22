@@ -1,0 +1,53 @@
+name: PR Agent
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+  issue_comment:
+
+jobs:
+  pr_agent_job:
+    if: ${{ github.event.sender.type != 'Bot' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+      contents: read
+    steps:
+      # Do not implement retries as separate GitHub Action steps keyed on
+      # steps.<id>.outcome. PR-Agent/LiteLLM logs provider failures such as
+      # Timeout or Gemini 503 high-demand errors, but the action may still exit 0;
+      # GitHub then marks the step as success and skips later retry steps.
+      # Use PR-Agent's native fallback_models instead: retry_with_fallback_models
+      # will try these models in order inside the action process.
+      - name: PR Agent review (with model fallbacks)
+        # Pinned by digest: this step gets a write token and the model API key. The
+        # action's own Dockerfile uses a rolling tag, so pinning its commit SHA isn't enough.
+        # v0.51.0-github_action; attestation verified with `gh attestation verify ... --repo The-PR-Agent/pr-agent`.
+        uses: docker://pragent/pr-agent@sha256:94c7134dc1d6addde4e3d62738d6076996e3cf0ef561fc5e15eb72d46667e2dd
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          config.model: "gemini/gemini-4-hydrogen"
+          # Total order: 1) Gemini 4 Hydrogen, 2) Gemini 3.8 Flash, 3) Gemini 3.6 Flash,
+          # 4) Gemini 3.5 Flash Lite.
+          # One attempt per model — enough coverage without redundant retries. Not 3.7 Flash
+          # or 3.5 Flash: Google routes them to 3.8 / 3.6 Flash (checked 2026-12-16).
+          config.fallback_models: '["gemini/gemini-3.8-flash", "gemini/gemini-3.6-flash", "gemini/gemini-3.5-flash-lite"]'
+          # PR-Agent otherwise retries the same model 4x on 429/5xx and again on timeout.
+          config.num_retries: "0"
+          config.retry_same_model_on_timeout: "false"
+          config.custom_model_max_tokens: "1000000"
+          config.ai_timeout: "120"
+          GOOGLE_AI_STUDIO.GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          github_action_config.auto_review: "true"
+          github_action_config.auto_describe: "false"
+          github_action_config.auto_improve: "false"
+          github_action_config.pr_actions: '["opened", "reopened", "ready_for_review", "synchronize"]'
+          # Same setup as swell, plus the rules that bite here (AGENTS.md).
+          pr_reviewer.extra_instructions: >-
+            This repo is a static page (index.html, i18n-zh.js, routes.json) served by GitHub Pages with no build step, plus the epic-api Cloudflare Worker in worker/;
+            flag new dependencies, build steps or another backend; the Worker must keep its edge cache, rate limit and CORS allowlist. Flag removed or weakened attribution for Open-Meteo
+            (CC BY 4.0), NWS, NRCS SNOTEL, Caltrans or OpenStreetMap in the footer. Data fetches must go
+            through fetchJson and report failures with report() (one Sentry issue per source). Caltrans CWWP2
+            fields are strings ("true", "R-2"); compare them as strings. SNOTEL times are PST all year. The dark
+            palette is defined twice in the CSS (media query and data-theme="dark"); flag edits to one but not
+            the other. Every new user-visible string needs a Chinese entry in i18n-zh.js (node tools/i18n-keys.mjs --check). If healthcheck.yml's cron changes, SCHEDULE in healthcheck.mjs must match.
