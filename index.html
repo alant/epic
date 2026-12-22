@@ -56,7 +56,8 @@
   :root {
     --bg: #f5f7fa; --panel: #ffffff; --ink: #14202b; --muted: #5b6875; --line: #dde2e7; --accent: #00589c;
     --soft: #eef2f6; --night: rgba(20, 32, 43, .06);
-    --northstar: #2563eb; --heavenly: #c2410c; --kirkwood: #0f8a5f;
+    --northstar: #9d2b55; --heavenly: #2563eb; --kirkwood: #009e8a;  /* see RESORT_LOGOS */
+    --snowbar: #9aaabb;  /* snowfall bars: neutral, so they don't read as a resort's color */
     --c0: #3d8b5a; --c1: #c99400; --c2: #e06c00; --c3: #d32f2f; --c4: #6b21a8; --cnone: #9aa5b1;
     --good: #1e7d46; --warn: #b26a00; --bad: #c62828; --badbg: #fdecec; --warnbg: #fff4e0;
     color-scheme: light;
@@ -64,12 +65,12 @@
   /* Dark follows the system unless the Theme control picked Light or Dark (data-theme on <html>). */
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) { --bg: #0f151b; --panel: #18212a; --ink: #e6edf3; --muted: #9aa7b3; --line: #2a3642; --accent: #6cb6ff;
-      --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #6ea0ff; --heavenly: #ff8a4c; --kirkwood: #3fcf94;
+      --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #b5426e; --heavenly: #5b8ff9; --kirkwood: #12a690; --snowbar: #5d6d7e;
       --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c4: #c084fc; --cnone: #64717e;
       --good: #5fd08f; --warn: #f2b33d; --bad: #ff6b6b; --badbg: #3a1d20; --warnbg: #3a2c12; color-scheme: dark; }
   }
   :root[data-theme="dark"] { --bg: #0f151b; --panel: #18212a; --ink: #e6edf3; --muted: #9aa7b3; --line: #2a3642; --accent: #6cb6ff;
-    --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #6ea0ff; --heavenly: #ff8a4c; --kirkwood: #3fcf94;
+    --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #b5426e; --heavenly: #5b8ff9; --kirkwood: #12a690; --snowbar: #5d6d7e;
     --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c4: #c084fc; --cnone: #64717e;
     --good: #5fd08f; --warn: #f2b33d; --bad: #ff6b6b; --badbg: #3a1d20; --warnbg: #3a2c12; color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -186,25 +187,28 @@
   .grid td .tp { color: var(--muted); display: block; }
   .grid td .rn { color: var(--warn); display: block; }
   .grid td .bo { display: block; color: var(--bad); font-weight: 600; font-size: 11px; }
-  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--rc); margin-right: 6px; }
+  .mark { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.25em; margin-right: .3em; flex: none; }
+  img.mark { object-fit: contain; }
 
   /* Hourly charts */
   .charts { padding: 8px 10px; }
   .chart { position: relative; margin-bottom: 6px; }
   .chart .t { font-size: 12px; font-weight: 600; display: flex; gap: 10px; align-items: baseline; }
   .chart .t span { font-weight: 400; color: var(--muted); }
-  .chart svg { display: block; width: 100%; height: 96px; overflow: visible; }
+  .chart > svg { display: block; width: 100%; height: 96px; overflow: visible; }  /* not the title's .mark */
   .chart .tip { position: absolute; top: 18px; pointer-events: none; display: none; z-index: 2; background: var(--panel); border: 1px solid var(--line);
     border-radius: 6px; padding: 4px 8px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.15); font-variant-numeric: tabular-nums; }
   .axis { font-size: 10px; fill: var(--muted); }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); padding: 0 10px 8px; }
   .legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
-  .legend i.bar { height: 9px; border: 0; background: var(--accent); opacity: .55; }
+  .legend i.bar { height: 9px; border: 0; background: var(--snowbar); }
   .legend i.dash { border-top-style: dashed; }
 
   /* Pass blackouts: a folded panel under the header; opening it animates where the browser supports it. */
   :root { interpolate-size: allow-keywords; }
-  .acc { margin-top: 12px; overflow: hidden; }
+  .passpick { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .passpick select { font-size: 13px; }
+  .acc { margin-top: 6px; overflow: hidden; }
   .acc summary { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px; cursor: pointer; user-select: none; }
   .acc summary::-webkit-details-marker { display: none; }
   .acc summary:hover { background: var(--soft); }
@@ -349,9 +353,6 @@
       <div class="days" id="days" role="group" aria-label="Ski day"></div>
     </div>
     <div class="controls">
-      <label><span data-t>Your pass</span>
-        <select id="pass"></select>
-      </label>
       <span class="status" id="updated"></span>
       <button id="refresh" type="button" data-t>Refresh</button>
       <span class="sharewrap">
@@ -367,6 +368,7 @@
 </header>
 
 <main>
+  <label class="passpick"><span data-t>Your pass</span> <select id="pass"></select></label>
   <details class="panel acc" id="passacc">
     <summary><span class="acc-t">🎟️ <b data-t>Pass blackout dates 2026–27</b></span><span class="acc-s" id="passSummary"></span><span class="chev" aria-hidden="true">⌄</span></summary>
     <div class="acc-body">
@@ -486,6 +488,44 @@ const RESORTS = [
       'OpenSnow': 'https://opensnow.com/location/kirkwood/snow-summary' } },
 ];
 const BY_ID = Object.fromEntries(RESORTS.map(r => [r.id, r]));
+
+// Resort marks beside resort names in headings (cards, grid rows, charts, route tabs and card, pass table, share
+// images; not in body text), so the three are easy to tell apart on a busy page. They're our own badges: each
+// resort's color on a circle with a white symbol taken from its real logo (Northstar's six-bar star, Heavenly's
+// slanted H, Kirkwood's twin peaks). The brand colors themselves didn't work here (Northstar burgundy and Heavenly
+// red are too close and clash with the red warnings; Kirkwood black vanishes in dark mode), so the colors are a
+// set validated for color-blind separation and contrast in both themes.
+// To use official logo files instead, set e.g. RESORT_LOGOS.heavenly = 'logos/heavenly.svg' (square, works on
+// light and dark); every place that shows a mark picks it up, including the share images.
+const RESORT_LOGOS = {};
+const MARK_PATHS = (() => {
+  const pt = pts => 'M' + pts.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L') + 'Z';
+  const bar = deg => { const a = deg * Math.PI / 180, c = Math.cos(a), s2 = Math.sin(a), w = 1.6, h = 7;
+    return pt([[-w, -h], [w, -h], [w, h], [-w, h]].map(([x, y]) => [12 + x * c - y * s2, 12 + x * s2 + y * c])); };
+  const skew = ([x, y]) => [x + (12 - y) * 0.22, y];
+  return {
+    northstar: [bar(0), bar(60), bar(120)].join(''),
+    heavenly: pt([[6.5, 5.5], [9.6, 5.5], [9.6, 10.6], [14.4, 10.6], [14.4, 5.5], [17.5, 5.5], [17.5, 18.5], [14.4, 18.5], [14.4, 13.4], [9.6, 13.4], [9.6, 18.5], [6.5, 18.5]].map(skew)),
+    kirkwood: 'M4.6 18.3L9.6 5.2L12.3 12.2L14.7 6.8L19.4 18.3Z',
+  };
+})();
+const badgeSvg = id => `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="var(--${id})"/><path d="${MARK_PATHS[id]}" fill="#fff"/></svg>`;
+function markHtml(id) {
+  return RESORT_LOGOS[id] ? `<img class="mark" src="${RESORT_LOGOS[id]}" data-mark="${id}" alt="" aria-hidden="true">` : badgeSvg(id);
+}
+// A logo file that fails to load (404, network) is swapped for the badge, here and in drawMark().
+document.addEventListener('error', e => { const img = e.target; if (img.matches?.('img.mark[data-mark]')) img.outerHTML = badgeSvg(img.dataset.mark); }, true);
+// The same mark on a canvas (share images): a logo file is drawn if it's loaded, else the badge.
+const logoImgs = {};
+function drawMark(ctx, id, x, y, size, color) {
+  // A logo that failed to load is also `complete`, but with no pixels; fall back to the badge then.
+  if (RESORT_LOGOS[id] && logoImgs[id]?.complete && logoImgs[id].naturalWidth) return ctx.drawImage(logoImgs[id], x, y, size, size);
+  ctx.save(); ctx.translate(x, y); ctx.scale(size / 24, size / 24);
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(12, 12, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fill(new Path2D(MARK_PATHS[id]));
+  ctx.restore();
+}
+for (const [id, src] of Object.entries(RESORT_LOGOS)) { logoImgs[id] = new Image(); logoImgs[id].src = src; }
 const HIGHWAY_LINKS = { 'I-80': 80, 'US-50': 50, 'SR-88': 88, 'SR-89': 89, 'SR-267': 267 };
 
 // Road and weather agencies on X whose posts matter for the drive (handles checked Dec 2026).
@@ -1106,7 +1146,7 @@ function renderCards() {
     const [icon, words] = wx(s?.code);
     const delta = v => v == null ? '–' : (v > 0 ? '+' : '') + v;
     return `<article class="panel card" style="--rc:var(--${r.id})">
-      <h3>${esc(r.name)} <small>${esc(t('summit {s} ft · base {b} ft', { s: r.summit.ft.toLocaleString(), b: r.base.ft.toLocaleString() }))}</small>
+      <h3>${markHtml(r.id)}${esc(r.name)} <small>${esc(t('summit {s} ft · base {b} ft', { s: r.summit.ft.toLocaleString(), b: r.base.ft.toLocaleString() }))}</small>
         <a class="xlink" href="https://x.com/${r.x}" target="_blank" rel="noopener" title="${esc(t('Snow report, lifts, wind holds'))}"><span aria-label="X">𝕏</span> @${esc(r.x)} ↗</a></h3>
       ${state.day ? passFlag(r, state.day) : ''}
       ${risk === 'high' ? `<div class="flag bad">💨 ${t('Wind holds <em>likely</em> {day}', { day: esc(dn) })}<small>${esc(t('Summit gusts to {g} mph from the {d} between 9am and 4pm. Upper lifts often stop above 45 mph.', { g: Math.round(s.gust), d: compass(s.gustDir) }))}</small></div>` : ''}
@@ -1139,7 +1179,7 @@ function renderGrid() {
   if (!days.length) return;
   let html = `<thead><tr><th scope="col">${esc(t('Summit'))}</th>${days.map(k => `<th scope="col" data-day="${k}" class="${k === state.day ? 'sel' : ''}">${esc(dayName(k))}<br><span class="num">${mdFmt.format(noon(k))}</span></th>`).join('')}</tr></thead><tbody>`;
   for (const r of RESORTS) {
-    html += `<tr style="--rc:var(--${r.id})"><td><span class="dot"></span><b>${esc(r.name)}</b></td>` + days.map(k => {
+    html += `<tr style="--rc:var(--${r.id})"><td>${markHtml(r.id)}<b>${esc(r.name)}</b></td>` + days.map(k => {
       const s = dayStats(r.id, k), d = s?.daily, b = s?.baseDaily;
       if (!d) return '<td></td>';
       const risk = riskOf(s.gust);
@@ -1173,13 +1213,13 @@ function renderCharts() {
   $('charts').innerHTML = RESORTS.map(r => {
     const hs = hoursOf(data.wx[r.id].summit).filter(h => h.t >= start && h.t < end);
     const night = hs.filter(h => !h.day).map(h => `<rect x="${x(h.t).toFixed(1)}" y="${top}" width="${(W / 120 + .5).toFixed(1)}" height="${H - top - bottom}" fill="var(--night)"/>`).join('');
-    const bars = hs.filter(h => h.snow > 0).map(h => `<rect x="${x(h.t).toFixed(1)}" y="${(H - bottom - yS(h.snow)).toFixed(1)}" width="${(W / 120 - .6).toFixed(1)}" height="${yS(h.snow).toFixed(1)}" fill="var(--accent)" opacity=".55"/>`).join('');
+    const bars = hs.filter(h => h.snow > 0).map(h => `<rect x="${x(h.t).toFixed(1)}" y="${(H - bottom - yS(h.snow)).toFixed(1)}" width="${(W / 120 - .6).toFixed(1)}" height="${yS(h.snow).toFixed(1)}" fill="var(--snowbar)"/>`).join('');
     const line = hs.map((h, i) => `${i ? 'L' : 'M'}${x(h.t).toFixed(1)},${yG(h.gust).toFixed(1)}`).join('');
     const days = [0, 1, 2, 3, 4].map(i => { const tm = start + i * 864e5; const k = dayKey(tm + 12 * 3.6e6);
       return `<line x1="${x(tm)}" x2="${x(tm)}" y1="${top}" y2="${H - bottom}" stroke="var(--line)"/><text class="axis" x="${x(tm) + 4}" y="${H - 3}">${esc(dayName(k))} ${mdFmt.format(tm + 12 * 3.6e6)}</text>`; }).join('');
     const sel = selA >= start && selA < end ? `<rect x="${x(selA + 9 * 3.6e6)}" y="${top}" width="${x(selA + 16 * 3.6e6) - x(selA + 9 * 3.6e6)}" height="${H - top - bottom}" fill="none" stroke="var(--accent)" stroke-dasharray="3 3"/>` : '';
     const tot = hs.reduce((s, h) => s + h.snow, 0);
-    return `<div class="chart" data-id="${r.id}"><div class="t" style="color:var(--${r.id})">${esc(r.name)} <span>${esc(t('{n} in over 5 days · max gust {g} mph', { n: inch(tot), g: Math.round(Math.max(...hs.map(h => h.gust))) }))}</span></div>
+    return `<div class="chart" data-id="${r.id}"><div class="t">${markHtml(r.id)}${esc(r.name)} <span>${esc(t('{n} in over 5 days · max gust {g} mph', { n: inch(tot), g: Math.round(Math.max(...hs.map(h => h.gust))) }))}</span></div>
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${night}${days}${bars}
         <line x1="0" x2="${W}" y1="${yG(GUST_HOLD)}" y2="${yG(GUST_HOLD)}" stroke="var(--bad)" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>
         <path d="${line}" fill="none" stroke="var(--${r.id})" stroke-width="2" vector-effect="non-scaling-stroke"/>${sel}
@@ -1190,7 +1230,7 @@ function renderCharts() {
   // Shared crosshair: hovering any chart shows that hour in all three.
   const charts = [...$('charts').querySelectorAll('.chart')];
   const move = e => {
-    const svg = e.currentTarget.querySelector('svg'), box = svg.getBoundingClientRect();
+    const svg = e.currentTarget.querySelector(':scope > svg'), box = svg.getBoundingClientRect();
     const px = ((e.touches?.[0] || e).clientX - box.left) / box.width;
     if (px < 0 || px > 1) return;
     const tm = start + Math.floor(px * 120) * 3.6e6;
@@ -1217,7 +1257,7 @@ function renderPasses() {
     if (!p.holidays && !sat) return `<span class="ok">✓ ${esc(t('No blackouts'))}</span>`;
     return `<span class="no">${esc(t('Holiday blackouts'))}</span>${sat ? `<br><span class="no">${esc(t('+ every Saturday'))}</span>` : ''}`;
   };
-  $('ptab').innerHTML = `<thead><tr><th>${esc(t('Pass'))}</th>${RESORTS.map(r => `<th>${esc(r.name)}</th>`).join('')}</tr></thead><tbody>` +
+  $('ptab').innerHTML = `<thead><tr><th>${esc(t('Pass'))}</th>${RESORTS.map(r => `<th>${markHtml(r.id)}${esc(r.name)}</th>`).join('')}</tr></thead><tbody>` +
     PASSES.map(p => `<tr data-pass="${p.id}" class="${sel?.id === p.id ? 'sel' : ''}"><td><b>${esc(t(p.name))}</b></td>${RESORTS.map(r => `<td>${cell(p, r)}</td>`).join('')}</tr>`).join('') + '</tbody>';
   // Month calendars: red = not valid at any of the three, amber = not valid at some (Saturdays).
   const today = dayKey(Date.now()), fc = new Set(availableDays());
@@ -1374,7 +1414,7 @@ function renderRoads() {
     const hwText = r.highways.flatMap(h => (data.road?.highways?.[h] || []).flatMap(sec => sec.items.map(it => ({ h, it }))));
     const inc = r.incidents || [];
     return `<article class="panel route" style="--rc:var(--${r.resort})">
-      <h3>${badge(r.worst >= 0 ? r.worst : null)} ${esc(t('{resort} via {route}', { resort: res.name, route: r.name }))} <small>${esc(t('from {from}, {n} mi', { from: r.from, n: r.miles }))}</small></h3>
+      <h3>${markHtml(r.resort)}${badge(r.worst >= 0 ? r.worst : null)} ${esc(t('{resort} via {route}', { resort: res.name, route: r.name }))} <small>${esc(t('from {from}, {n} mi', { from: r.from, n: r.miles }))}</small></h3>
       <div class="strip">${stripSvg(r, r.segs, r.controls)}</div>
       <div class="note" style="display:flex;justify-content:space-between;margin:0"><span>${esc(r.from)}</span><span>${esc(res.name)}</span></div>
       <div class="rbody"><div><ul>
@@ -1420,7 +1460,7 @@ function initMap() {
 const selRoute = () => data.routes.find(r => r.id === state.route) || data.routes[0];
 function renderTabs() {
   $('tabs').innerHTML = data.routes.map(r => `<button type="button" data-route="${r.id}" aria-pressed="${r.id === selRoute().id}">
-    ${badge(r.worst >= 0 ? r.worst : null)} ${esc(BY_ID[r.resort].name)} · ${esc(r.name)}${drv(r.id, 'up')?.minutes ? ` <span class="note">🚗 ↑${esc(fmtMin(drv(r.id, 'up').minutes))}${drv(r.id, 'home')?.minutes ? ` ↓${esc(fmtMin(drv(r.id, 'home').minutes))}` : ''}</span>` : ''}${r.incidents?.length ? ` <b class="risk-high">⚠ ${r.incidents.length}</b>` : ''}</button>`).join('');
+    ${markHtml(r.resort)}${badge(r.worst >= 0 ? r.worst : null)} ${esc(BY_ID[r.resort].name)} · ${esc(r.name)}${r.incidents?.length ? ` <b class="risk-high">⚠ ${r.incidents.length}</b>` : ''}</button>`).join('');
 }
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-route]');
@@ -1564,7 +1604,7 @@ function toast(msg) {
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 4000);
 }
-const CHAIN_HEX = ['#3d8b5a', '#c99400', '#e06c00', '#d32f2f', '#6b21a8'], RESORT_HEX = { northstar: '#2563eb', heavenly: '#c2410c', kirkwood: '#0f8a5f' };
+const CHAIN_HEX = ['#3d8b5a', '#c99400', '#e06c00', '#d32f2f', '#6b21a8'], RESORT_HEX = { northstar: '#9d2b55', heavenly: '#2563eb', kirkwood: '#009e8a' };
 async function buildImage(mode) {
   if (mode === 'brief') return buildBrief();
   if (!window.qrcode) await loadScript(QR_SRC, QR_SRI);
@@ -1593,7 +1633,8 @@ async function buildImage(mode) {
     for (const r of RESORTS) {
       const st = dayStats(r.id, day), c24 = snowChange(data.snotel[r.id]?.SNWD, 24), risk = riskOf(st?.gust);
       const top = y + 8;
-      y += 14; text(r.name, P + 20, 34, 750, RESORT_HEX[r.id]);
+      y += 14; if (real) drawMark(ctx, r.id, P + 20, y + 8, 34, RESORT_HEX[r.id]);
+      const ny = y; text(r.name, P + 64, 34, 750, RESORT_HEX[r.id]); y = Math.max(y, ny);
       const bits = [];
       if (st) bits.push(`${t('Fresh snow {day}', { day: dn })} ${inch(st.overnight + st.during)} in`);
       if (c24) bits.push(`${t('Measured snow, 24h')} ${c24.delta > 0 ? '+' : ''}${c24.delta} in`);
@@ -1621,7 +1662,8 @@ async function buildImage(mode) {
       y += 12;
     }
     // Selected route: passes, chain stretches both ways, the latest incidents.
-    y += 10; text(t('{resort} via {route}', { resort: BY_ID[route.resort].name, route: route.name }), P, 30, 750);
+    y += 10; if (real) drawMark(ctx, route.resort, P, y + 10, 30, RESORT_HEX[route.resort]);
+    text(t('{resort} via {route}', { resort: BY_ID[route.resort].name, route: route.name }), P + 40, 30, 750);
     for (const id of ROUTE_PASSES[route.id] || []) {
       const w = passNow(id);
       if (w) text(`${t('At {pass} ({ft} ft):', { pass: PASS_POINTS[id].name, ft: PASS_POINTS[id].ft.toLocaleString() })} ${deg(w.temp)}${w.snow6 >= 0.1 ? ' · ' + t('{n} in snow next 6 h', { n: inch(w.snow6) }) : ''}${Math.round(w.gust6) >= GUST_WINDY ? ' · ' + t('gusts {g} mph', { g: Math.round(w.gust6) }) : ''}`, P, 23);
@@ -1700,7 +1742,8 @@ async function buildBrief() {
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(P, y, W - 2 * P, rowH - 14, 14); ctx.fill();
     ctx.fillStyle = RESORT_HEX[r.id]; ctx.fillRect(P, y, 10, rowH - 14);
     const x0 = P + 32, right = W - P - 28;
-    put(r.name, x0, y + 54, 44, 800, RESORT_HEX[r.id]);
+    drawMark(ctx, r.id, x0, y + 18, 44, RESORT_HEX[r.id]);
+    put(r.name, x0 + 56, y + 54, 44, 800, RESORT_HEX[r.id]);
     // Weather, top right.
     ctx.textAlign = 'right';
     put(`${wx(st?.code)[0]} ${wx(st?.code)[1]}`, right, y + 52, 30, 500, '#5b6875');
@@ -1743,7 +1786,7 @@ async function buildBrief() {
         if (d?.minutes) rx += put(fmtMin(d.minutes), rx, ry, 26, 700, d.typical && d.minutes - d.typical >= 15 ? '#c62828' : '#14202b') + 22;
       }
       // Incidents always; the route and pass weather too when the line above held warnings instead.
-      const bits = [rt.incidents?.length ? '⚠ ' + t('{n} incidents', { n: rt.incidents.length }) : '', warn.length ? routeInfo : ''].filter(Boolean);
+      const bits = [rt.incidents?.length ? '⚠ ' + (rt.incidents.length === 1 ? t('1 incident') : t('{n} incidents', { n: rt.incidents.length })) : '', warn.length ? routeInfo : ''].filter(Boolean);
       put(bits.join(' · '), rx, ry, 24, 500, rt.incidents?.length ? '#c62828' : '#14202b', W - P - rx - 24);
     }
     y += rowH;

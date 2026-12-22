@@ -292,4 +292,5 @@ window.ZH = {
   "Lowest Chair 7 lot, below Timber Creek": "7 号缆车最下方的停车场，在 Timber Creek 下面",
   "Roadside, north of Loop Rd near Hwy 88; longer walk": "路边停车，在 Loop Rd 以北、靠近 88 号公路；步行较远",
   "On Hwy 88 just east of Kirkwood Meadows Dr; longer walk": "在 88 号公路上、Kirkwood Meadows Dr 东边；步行较远",
+  "1 incident": "1 起事故",
 };
