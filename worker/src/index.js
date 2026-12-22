@@ -38,7 +38,8 @@ function chpTime(s) {
   return utcGuess - (dst ? 3600e3 : 0);
 }
 async function chpIncidents() {
-  const res = await fetch('https://media.chp.ca.gov/sa_xml/sa.xml', { headers: { 'user-agent': UA } });
+  // Upstream calls time out, since everyone waits on the Refresher's one in-flight refresh.
+  const res = await fetch('https://media.chp.ca.gov/sa_xml/sa.xml', { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`CHP feed: HTTP ${res.status} from media.chp.ca.gov/sa_xml/sa.xml`);
   const xml = await res.text();
   const out = [];
@@ -66,7 +67,7 @@ const HIGHWAYS = ['80', '50', '88', '89', '267'];
 const BOILER = /Please research chain control locations|No traffic restrictions are reported/i;
 const clean = s => s.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 async function highwayText() {
-  const res = await fetch(`https://roads.dot.ca.gov/?roadnumber=${HIGHWAYS.join(',')}`, { headers: { 'user-agent': UA } });
+  const res = await fetch(`https://roads.dot.ca.gov/?roadnumber=${HIGHWAYS.join(',')}`, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`Caltrans highway info: HTTP ${res.status} from roads.dot.ca.gov`);
   const html = await res.text();
   const asOf = clean((html.match(/latest reported as of ([^<.]+)/) || [])[1] || '');
@@ -103,13 +104,19 @@ async function drive(env) {
   const routes = {}, errors = [];
   await Promise.all(Object.entries(DRIVES).map(async ([id, pts]) => {
     const path = pts.map(p => p.join(',')).join(':');
-    const res = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${path}/json?traffic=true&computeTravelTimeFor=all&routeType=fastest&key=${env.TOMTOM_KEY}`);
-    if (!res.ok) { routes[id] = { error: `TomTom: HTTP ${res.status}` }; errors.push(`${id}: TomTom HTTP ${res.status}`); console.error(`TomTom ${id}: HTTP ${res.status}`); return; }
-    const s = (await res.json()).routes?.[0]?.summary;
-    if (!s) { routes[id] = { error: 'TomTom: no route' }; errors.push(`${id}: TomTom returned no route`); console.error(`TomTom ${id}: no route`); return; }
-    routes[id] = { minutes: Math.round(s.travelTimeInSeconds / 60), noTraffic: Math.round((s.noTrafficTravelTimeInSeconds ?? s.travelTimeInSeconds) / 60),
-      typical: s.historicTrafficTravelTimeInSeconds ? Math.round(s.historicTrafficTravelTimeInSeconds / 60) : null,
-      delay: Math.round((s.trafficDelayInSeconds || 0) / 60), miles: Math.round(s.lengthInMeters / 1609.34) };
+    // Each route fails on its own (timeout, network, bad body), so the others still come back. Only the error's
+    // name is kept: a fetch error message can include the URL, and the URL holds TOMTOM_KEY.
+    const fail = msg => { routes[id] = { error: `TomTom: ${msg}` }; errors.push(`${id}: TomTom ${msg}`); console.error(`TomTom ${id}: ${msg}`); };
+    try {
+      const res = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${path}/json?traffic=true&computeTravelTimeFor=all&routeType=fastest&key=${env.TOMTOM_KEY}`,
+        { signal: AbortSignal.timeout(15000) });
+      if (!res.ok) return fail(`HTTP ${res.status}`);
+      const s = (await res.json()).routes?.[0]?.summary;
+      if (!s) return fail('returned no route');
+      routes[id] = { minutes: Math.round(s.travelTimeInSeconds / 60), noTraffic: Math.round((s.noTrafficTravelTimeInSeconds ?? s.travelTimeInSeconds) / 60),
+        typical: s.historicTrafficTravelTimeInSeconds ? Math.round(s.historicTrafficTravelTimeInSeconds / 60) : null,
+        delay: Math.round((s.trafficDelayInSeconds || 0) / 60), miles: Math.round(s.lengthInMeters / 1609.34) };
+    } catch (err) { fail(err.name || 'request failed'); }
   }));
   // Some routes failing is still a 200 with `errors` listed, so the page can show which ones are missing;
   // all of them failing is a 502.

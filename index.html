@@ -635,12 +635,12 @@ function report(kind, message, level = 'error', extra = {}) {
 }
 class SourceError extends Error { constructor(msg, level) { super(msg); this.level = level; } }
 
-async function fetchJson(url, kind, { retry = true } = {}) {
+async function fetchJson(url, kind, { retry = true, timeout = 45000 } = {}) {
   let res;
   try {
-    res = await fetch(url, { signal: AbortSignal.timeout(45000) });  // NRCS sometimes hangs
+    res = await fetch(url, { signal: AbortSignal.timeout(timeout) });  // NRCS sometimes hangs
   } catch (err) {
-    if (retry) { await new Promise(r => setTimeout(r, 2000)); return fetchJson(url, kind, { retry: false }); }
+    if (retry) { await new Promise(r => setTimeout(r, 2000)); return fetchJson(url, kind, { retry: false, timeout }); }
     throw new SourceError(`${kind}: network error (${err.message}) for ${url}`, 'warning');
   }
   if (!res.ok) {
@@ -901,7 +901,7 @@ function matchIncidents() {
   if (!data.routes || !data.road?.chp) return;
   for (const r of data.routes) {
     // CHP writes the highway as "I80 W", "Sr88", "Hwy 50"…; incidents on side streets nearby are left out.
-    const hw = new RegExp(`\\b(I|US|SR|Hwy|Highway|Route)\\s*-?\\s*(${r.highways.map(h => h.replace(/\\D/g, '')).join('|')})\\b`, 'i');
+    const hw = new RegExp(`\\b(I|US|SR|Hwy|Highway|Route)\\s*-?\\s*(${r.highways.map(h => h.replace(/\D/g, '')).join('|')})\\b`, 'i');
     // CHP's own CHAINS and SNOFL (weather ops) entries repeat the Caltrans chain data and linger for hours.
     r.incidents = data.road.chp.filter(x => x.lat && x.lon && !/^(CHAINS|SNOFL)\b/.test(x.type) && Date.now() - x.t < 6 * 3.6e6).map(x => ({ x, p: locate(r, x.lat, x.lon) }))
       .filter(i => i.p.off < 300 || (i.p.off < 1500 && hw.test(`${i.x.location} ${i.x.desc}`))).sort((a, b) => b.x.t - a.x.t);
@@ -1484,7 +1484,8 @@ async function buildImage(mode) {
       if (w) text(`${t('At {pass} ({ft} ft):', { pass: PASS_POINTS[id].name, ft: PASS_POINTS[id].ft.toLocaleString() })} ${Math.round(w.temp)}°F${w.snow6 >= 0.1 ? ' · ' + t('{n} in snow next 6 h', { n: inch(w.snow6) }) : ''}${Math.round(w.gust6) >= GUST_WINDY ? ' · ' + t('gusts {g} mph', { g: Math.round(w.gust6) }) : ''}`, P, 23);
     }
     const runLine = (x, home) => `${t(CHAIN_LABEL[x.s])} ${x.from === x.to ? x.from.name : home ? `${x.to.name} → ${x.from.name}` : `${x.from.name} → ${x.to.name}`}`;
-    const up = runsOf(route.controls), home = runsOf([...route.homeControls].reverse());
+    // Caltrans may still be loading (or have failed) when someone shares; the route then has no controls yet.
+    const up = runsOf(route.controls || []), home = runsOf([...(route.homeControls || [])].reverse());
     text(`${t('Going up')}: ${up.length ? up.map(x => runLine(x, false)).join('; ') : t('No chain controls right now.')}`, P, 23);
     text(`${t('Coming home')}: ${home.length ? home.map(x => runLine(x, true)).join('; ') : t('No chain controls right now.')}`, P, 23);
     for (const i of (route.incidents || []).slice(0, 3)) text(`⚠ ${chpType(i.x.type)} · ${i.x.location}${i.x.desc ? ' / ' + i.x.desc : ''} · ${ago(i.x.t)}`, P, 22, 500, '#c62828');
@@ -1707,9 +1708,10 @@ async function refreshRoads() {
   busy.roads = true;
   try {
     if (!data.routes) {
-      const res = await fetch('routes.json', { signal: AbortSignal.timeout(20000) });  // a stalled request mustn't hold the busy flag
-      if (!res.ok) throw new SourceError(`routes.json: HTTP ${res.status}`, 'error');
-      data.routes = await res.json();
+      // A stalled request mustn't hold the busy flag, so this one gives up after 20 s (and the next tick retries).
+      const routes = await fetchJson('routes.json', 'routes', { timeout: 20000 }).catch(err => { fail('routes', err, $('routes')); return null; });
+      if (!Array.isArray(routes)) { if (routes) fail('routes', new SourceError('routes: routes.json is not a list', 'error'), $('routes')); return; }
+      data.routes = routes;
       data.routes.forEach(prepRoute);
       if (!data.routes.some(r => r.id === state.route)) state.route = data.routes[0].id;
       renderCams(true);
@@ -1720,7 +1722,7 @@ async function refreshRoads() {
       loadRoadApi().catch(err => fail('epic-api-road', err)).then(done),
       loadDrive().catch(err => fail('epic-api-drive', err)).then(done),
     ]);
-  } catch (err) { fail(err.message.startsWith('routes') ? 'routes' : 'caltrans', err, $('routes')); }
+  } catch (err) { fail('caltrans', err, $('routes')); }
   finally { busy.roads = false; }
   renderAll(); renderUpdated();
 }

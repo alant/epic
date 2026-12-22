@@ -6,7 +6,9 @@ on:
 
 jobs:
   pr_agent_job:
-    if: ${{ github.event.sender.type != 'Bot' }}
+    # issue_comment runs with the repo's secrets, so only commands on pull requests from the owner or
+    # collaborators run; anyone else's comment (or any comment on a plain issue) is ignored.
+    if: ${{ github.event.sender.type != 'Bot' && (github.event_name != 'issue_comment' || (github.event.issue.pull_request && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))) }}
     runs-on: ubuntu-latest
     permissions:
       issues: write
