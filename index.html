@@ -1048,6 +1048,8 @@ const fmtMin = m => m >= 60 ? t('{h} h {m} min', { h: Math.floor(m / 60), m: m %
 // the same point where the time turns amber; near-usual or faster times show nothing extra.
 const slowBy = d => d.typical ? d.minutes - d.typical : d.delay || 0;
 const delayText = d => slowBy(d) >= 5 ? t('+{t} traffic', { t: fmtMin(slowBy(d)) }) : '';
+// The share images can't link to the notes, so they spell out the † themselves.
+const driveNote = () => t('† Drive times: mountain part only, from {starts}.', { starts: [...new Set((data.routes || []).map(r => r.from))].join(t(', ')) });
 // Weather at a pass: now, and the next 6 hours.
 function passNow(id) {
   const w = data.passWx[id];
@@ -1692,7 +1694,7 @@ async function buildImage(mode) {
           ctx.font = font(500, 22); xx += ctx.measureText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home'))).width + 10;
           if (lvl >= 0) xx += pill(t(CHAIN_LABEL[lvl]), xx, y, CHAIN_HEX[lvl]) + 10;
           if (real && d?.minutes) { ctx.font = font(600, 22); ctx.fillStyle = slowBy(d) >= 15 ? '#c62828' : '#14202b';
-            ctx.fillText(`🚗 ${fmtMin(d.minutes)}${delayText(d) ? ' (' + delayText(d) + ')' : ''}`, xx, y); }
+            ctx.fillText(`🚗 ${fmtMin(d.minutes)}†${delayText(d) ? ' (' + delayText(d) + ')' : ''}`, xx, y); }
         }
         y += 8;
       }
@@ -1700,6 +1702,7 @@ async function buildImage(mode) {
       if (real) { ctx.strokeStyle = '#dde2e7'; ctx.lineWidth = 2; ctx.strokeRect(P, top, W - 2 * P, y - top); ctx.fillStyle = RESORT_HEX[r.id]; ctx.fillRect(P, top, 8, y - top); }
       y += 12;
     }
+    text(driveNote(), P, 20, 400, '#5b6875'); y += 8;
     // Selected route: passes, chain stretches both ways, the latest incidents.
     y += 10; if (real) drawMark(ctx, route.resort, P, y + 10, 30);
     text(t('{resort} via {route}', { resort: BY_ID[route.resort].name, route: route.name }), P + 40, 30, 750);
@@ -1817,12 +1820,12 @@ async function buildBrief() {
     if (rt) {
       let rx = x0; const ry = y + 254;
       if (day !== dayKey(Date.now())) rx += put(t('Roads now:'), rx, ry, 24, 600, '#5b6875') + 10;
-      // Each direction: arrow, chain level, drive time (red when 15+ min over usual).
+      // Each direction: arrow, chain level, drive time (red when 15+ min over usual), with the † explained by the footer.
       for (const dir of ['up', 'home']) {
         const lvl = dir === 'up' ? rt.worst : rt.worstHome, d = drv(rt.id, dir);
         rx += put(dir === 'up' ? '↑' : '↓', rx, ry, 30, 700, '#5b6875') + 6;
         if (lvl >= 0) rx += pill(t(CHAIN_LABEL[lvl]), rx, ry, CHAIN_HEX[lvl]) + 8;
-        if (d?.minutes) rx += put(fmtMin(d.minutes), rx, ry, 26, 700, d.typical && d.minutes - d.typical >= 15 ? '#c62828' : '#14202b') + 22;
+        if (d?.minutes) rx += put(fmtMin(d.minutes) + '†', rx, ry, 26, 700, slowBy(d) >= 15 ? '#c62828' : '#14202b') + 22;
       }
       // Incidents always; the route and pass weather too when the line above held warnings instead.
       const bits = [rt.incidents?.length ? '⚠ ' + (rt.incidents.length === 1 ? t('1 incident') : t('{n} incidents', { n: rt.incidents.length })) : '', warn.length ? routeInfo : ''].filter(Boolean);
@@ -1839,6 +1842,7 @@ async function buildBrief() {
   put(t('cameras, chain controls and this same view'), P, qy + 94, 26, 400, '#5b6875', qx - P - 30);
   put(shareUrl().replace(/^https:\/\//, ''), P, qy + 146, 24, 500, '#00589c', qx - P - 30);
   put(t('Snapshot: check QuickMap and the resort before you drive.'), P, qy + 190, 22, 400, '#5b6875', qx - P - 30);
+  put(driveNote(), P, qy + 224, 20, 400, '#5b6875', qx - P - 30);
   return new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error('canvas.toBlob failed')), 'image/png'));
 }
 // Phones get the system share sheet first; on a computer the sheet is awkward (its Copy puts both the image and

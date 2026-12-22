@@ -203,6 +203,7 @@ window.ZH = {
   "{n} in snow next 6 h": "未来 6 小时降雪 {n} 英寸",
   "{n} min ago": "{n} 分钟前",
   "+{t} traffic": "拥堵 +{t}",
+  "† Drive times: mountain part only, from {starts}.": "† 行车时间只算山路部分，从 {starts} 起。",
   "📱 Brief image": "📱 简要图片",
   "🔗 Link only": "🔗 仅链接",
   "🗺️ Extended image": "🗺️ 详细图片",
