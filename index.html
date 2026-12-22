@@ -790,23 +790,27 @@ function snowChange(series, hours) {
   return { delta: med(last) - med(then), now: med(last), at: now };
 }
 
+// Each of the 8 feeds (4 kinds × districts 3 and 10) keeps its last good copy, so one failed feed doesn't wipe that
+// district's chain controls or closures; the others still update. Returns true only when every feed loaded, so a
+// partial round doesn't count as fresh and the next minute's tick retries.
+const feedCache = {};
 async function loadRoads() {
   const files = [];
   for (const kind of ['cc', 'cctv', 'cms', 'lcs']) for (const d of [3, 10])
-    files.push([kind, `https://cwwp2.dot.ca.gov/data/d${d}/${kind}/${kind}StatusD${String(d).padStart(2, '0')}.json`]);
-  const out = { cc: [], cctv: [], cms: [], lcs: [] };
+    files.push([kind, d, `https://cwwp2.dot.ca.gov/data/d${d}/${kind}/${kind}StatusD${String(d).padStart(2, '0')}.json`]);
   const errors = [];
-  await Promise.all(files.map(async ([kind, url]) => {
+  await Promise.all(files.map(async ([kind, d, url]) => {
     try {
       const j = await fetchJson(url, `caltrans-${kind}`);
       if (!Array.isArray(j.data)) throw new SourceError(`caltrans-${kind}: no data array in ${url}`, 'error');
-      out[kind].push(...j.data.map(x => x[kind]));
+      feedCache[kind + d] = j.data.map(x => x[kind]);
     } catch (err) { errors.push(err); report(`caltrans-${kind}`, err.message, err.level); }
   }));
-  if (errors.length === files.length) throw errors[0];
-  Object.assign(data, out);
+  if (errors.length === files.length && !Object.keys(feedCache).length) throw errors[0];
+  for (const kind of ['cc', 'cctv', 'cms', 'lcs']) data[kind] = [...(feedCache[kind + 3] || []), ...(feedCache[kind + 10] || [])];
   matchRoads();
   matchIncidents();
+  return errors.length === 0;
 }
 
 // The Worker's answers. /v1/drive is 503 with an error naming the missing TOMTOM_KEY until that secret is set;
@@ -1844,7 +1848,7 @@ async function refreshRoads() {
     }
     const done = () => { renderAll(); renderUpdated(); };
     await Promise.all([
-      loadRoads().then(() => { loaded.roads = Date.now(); }).then(done),
+      loadRoads().then(complete => { if (complete) loaded.roads = Date.now(); }).then(done),
       loadRoadApi().catch(err => fail('epic-api-road', err)).then(done),
       loadDrive().catch(err => fail('epic-api-drive', err)).then(done),
     ]);
