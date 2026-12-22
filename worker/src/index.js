@@ -237,7 +237,9 @@ export class Refresher extends DurableObject {
   async answer(kind) {
     const cur = this.mem[kind] ?? (this.mem[kind] = await this.ctx.storage.get(kind));
     if (cur?.shape === SHAPE && Date.now() - cur.at < ttlOf(kind, cur.status) * 1000) return { ...cur, fresh: false };
-    this.inflight[kind] ??= produce(kind, this.env).then(v => kind === 'drive' ? keepGoodLegs(v, cur) : keepGoodRoad(v, cur)).then(async v => {
+    // Only an answer in the current SHAPE may lend its parts to the new one.
+    const prev = cur?.shape === SHAPE ? cur : null;
+    this.inflight[kind] ??= produce(kind, this.env).then(v => kind === 'drive' ? keepGoodLegs(v, prev) : keepGoodRoad(v, prev)).then(async v => {
       this.mem[kind] = v;
       await this.ctx.storage.put(kind, v);
       return v;

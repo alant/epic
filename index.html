@@ -1324,9 +1324,10 @@ function driveHtml(r, dir = 'up', compact = false) {
   if (!d || d.minutes == null) return '';
   const slow = d.typical ? d.minutes - d.typical : d.delay;
   const extra = d.typical ? t('usually {t}', { t: fmtMin(d.typical) }) : d.delay ? t('+{m} min traffic', { m: d.delay }) : '';
-  const old = d.asOf ? ` · ${t('as of {time}', { time: timeFmt.format(d.asOf) })}` : '';  // an older time kept after a TomTom failure
+  const old = d.asOf ? t('as of {time}', { time: timeFmt.format(d.asOf) }) : '';  // an older time kept after a TomTom failure
+  const meta = [extra, old].filter(Boolean).join(' · ');
   return ` <span class="drive ${slow >= 15 ? 'risk-high' : slow >= 5 ? 'risk-mod' : ''}" title="${esc(t('Live traffic (TomTom); see note 1'))}">🚗 ${esc(fmtMin(d.minutes))}${
-    extra || old ? ` <small>${compact ? `(${esc(extra + old)})` : esc(extra + old)}</small>` : ''}</span>`;
+    meta ? ` <small>${compact ? `(${esc(meta)})` : esc(meta)}</small>` : ''}</span>`;
 }
 function passHtml(id) {
   const p = PASS_POINTS[id], w = passNow(id);
