@@ -4,20 +4,25 @@ import { DurableObject } from 'cloudflare:workers';
 // (no CORS headers) and serves them as JSON:
 //
 //   GET /v1/road    CHP incidents in the Tahoe areas + Caltrans highway conditions text (I-80, US-50, SR-88/89/267)
-//   GET /v1/drive   live drive times for each route (TomTom routing; needs the TOMTOM_KEY secret)
+//   GET /v1/drive   live drive times for each route, both directions (TomTom routing; needs the TOMTOM_KEY secret)
 //
 // Lift status isn't here: the Vail resort sites (Akamai bot check) and liftie.info (Cloudflare challenge) both
 // refused requests from Workers in Dec 2026, so it would need a real headless browser.
 //
 // Answers are cached in two layers: the Cache API (per Cloudflare data center, free and instant), then one global
 // Refresher Durable Object that holds the last answer and is the only place upstream calls happen, one refresh at a
-// time per endpoint. So upstream sites (and TomTom's daily quota: 4 calls per refresh, ~1,150 a day) see at most
+// time per endpoint. So upstream sites (and TomTom's daily quota: 8 calls per 10-minute refresh, ~1,150 a day) see at most
 // one refresh per TTL in total, whatever the number of data centers or concurrent visitors. A per-IP rate limit (RATE_LIMITER binding) turns away
 // anything hammering the Worker itself. Only the site's origins get CORS headers.
 
 const ORIGINS = [/^https:\/\/epic\.ahtang\.com$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 const UA = 'epic.ahtang.com (+https://epic.ahtang.com; conditions page)';
-const TTL = { road: 300, drive: 300 };  // seconds
+// Bump SHAPE when an answer's JSON shape changes, so the Refresher drops stored answers from the old code at once.
+const SHAPE = 3;
+// How long an answer counts as fresh: the full TTL for any 200, even a partial one (retrying every minute because one
+// TomTom leg keeps failing would multiply TomTom calls ~10x and use up the daily quota), 60 s for a full failure.
+const ttlOf = (kind, status) => status === 200 ? TTL[kind] : 60;
+const TTL = { road: 300, drive: 600 };  // seconds; drive: 8 TomTom calls per refresh, ~1,150 a day (free tier 2,500)
 
 // ---------- CHP incidents ----------
 // media.chp.ca.gov/sa_xml/sa.xml lists every open incident in the state. These are the CHP areas the drives cross.
@@ -88,7 +93,8 @@ async function highwayText() {
 }
 
 // ---------- drive times ----------
-// TomTom Routing with live traffic, for the mountain part of each route (same start and via points as routes.json).
+// TomTom Routing with live traffic, for the mountain part of each route (same start and via points as routes.json;
+// the page's Notes section lists them).
 const DRIVES = {
   northstar: [[38.8966, -121.0769], [39.2747, -120.1206]],
   heavenly: [[38.6650, -120.9300], [38.9353, -119.9400]],
@@ -101,26 +107,31 @@ async function drive(env) {
     console.error(msg);
     return { status: 503, body: { error: msg } };
   }
+  // Both directions per route: "up" from the start of the mountain drive to the resort, "home" the reverse
+  // (Sunday-evening traffic home can be far worse than the drive up). 8 TomTom calls per refresh.
   const routes = {}, errors = [];
-  await Promise.all(Object.entries(DRIVES).map(async ([id, pts]) => {
+  const legs = Object.entries(DRIVES).flatMap(([id, pts]) => [[id, 'up', pts], [id, 'home', [...pts].reverse()]]);
+  // TomTom's free tier allows a few requests a second, so the legs go one at a time (~2-3 s in all).
+  for (const [id, dir, pts] of legs) await (async () => {
     const path = pts.map(p => p.join(',')).join(':');
-    // Each route fails on its own (timeout, network, bad body), so the others still come back. Only the error's
+    routes[id] ??= {};
+    // Each leg fails on its own (timeout, network, bad body), so the others still come back. Only the error's
     // name is kept: a fetch error message can include the URL, and the URL holds TOMTOM_KEY.
-    const fail = msg => { routes[id] = { error: `TomTom: ${msg}` }; errors.push(`${id}: TomTom ${msg}`); console.error(`TomTom ${id}: ${msg}`); };
+    const fail = msg => { routes[id][dir] = { error: `TomTom: ${msg}` }; errors.push(`${id} ${dir}: TomTom ${msg}`); console.error(`TomTom ${id} ${dir}: ${msg}`); };
     try {
       const res = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${path}/json?traffic=true&computeTravelTimeFor=all&routeType=fastest&key=${env.TOMTOM_KEY}`,
-        { signal: AbortSignal.timeout(15000) });
+        { signal: AbortSignal.timeout(5000) });  // 8 legs in a row: at most 40 s, under the page's 45 s timeout
       if (!res.ok) return fail(`HTTP ${res.status}`);
       const s = (await res.json()).routes?.[0]?.summary;
       if (!s) return fail('returned no route');
-      routes[id] = { minutes: Math.round(s.travelTimeInSeconds / 60), noTraffic: Math.round((s.noTrafficTravelTimeInSeconds ?? s.travelTimeInSeconds) / 60),
+      routes[id][dir] = { minutes: Math.round(s.travelTimeInSeconds / 60), noTraffic: Math.round((s.noTrafficTravelTimeInSeconds ?? s.travelTimeInSeconds) / 60),
         typical: s.historicTrafficTravelTimeInSeconds ? Math.round(s.historicTrafficTravelTimeInSeconds / 60) : null,
         delay: Math.round((s.trafficDelayInSeconds || 0) / 60), miles: Math.round(s.lengthInMeters / 1609.34) };
     } catch (err) { fail(err.name || 'request failed'); }
-  }));
-  // Some routes failing is still a 200 with `errors` listed, so the page can show which ones are missing;
+  })();
+  // Some legs failing is still a 200 with `errors` listed, so the page can show which ones are missing;
   // all of them failing is a 502.
-  const ok = Object.values(routes).some(r => r.minutes != null);
+  const ok = Object.values(routes).some(r => r.up?.minutes != null || r.home?.minutes != null);
   return { status: ok ? 200 : 502, body: { routes, errors } };
 }
 
@@ -149,11 +160,11 @@ export default {
     }
 
     // Layer 1: this data center's cache, keyed by path only, so every visitor here shares one answer.
-    const cache = caches.default, key = new Request(`https://epic-api.cache/${kind}`);
+    const cache = caches.default, key = new Request(`https://epic-api.cache/${kind}?shape=${SHAPE}`);  // new shape, new key
     const hit = await cache.match(key);
     if (hit) { const r = new Response(hit.body, hit); for (const [k, v] of Object.entries(cors(req))) r.headers.set(k, v); r.headers.set('x-cache', 'hit'); return r; }
     const send = (status, body, ageS, how) => {
-      const maxAge = Math.max(5, (status === 200 ? TTL[kind] : 60) - ageS);
+      const maxAge = Math.max(5, ttlOf(kind, status) - ageS);
       const res = new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${maxAge}` } });
       ctx.waitUntil(cache.put(key, res.clone()));
       const out = new Response(res.body, res);
@@ -185,7 +196,37 @@ async function produce(kind, env) {
     status = 502; body = { error: err.message };
   }
   body.fetched = Date.now();
-  return { status, body, at: body.fetched };
+  return { status, body, at: body.fetched, shape: SHAPE };
+}
+
+// A drive leg that failed this time keeps its previous time if that's under 30 minutes old, marked with when it was
+// measured (`asOf`), so a TomTom hiccup shows a slightly older time rather than none. The error stays listed.
+// This also covers every leg failing at once (a 502): recovered legs make it a 200 again. A 503 for a missing key
+// has no `routes`, so it passes through unchanged.
+function keepGoodLegs(v, prev) {
+  if (!v.body?.routes || !prev?.body?.routes) return v;
+  let anyOk = false;
+  for (const [id, legs] of Object.entries(v.body.routes)) for (const dir of ['up', 'home']) {
+    const old = prev.body.routes[id]?.[dir], asOf = old?.asOf ?? prev.at;
+    if (legs[dir]?.error && old?.minutes != null && Date.now() - asOf < 30 * 60e3) legs[dir] = { ...old, asOf };
+    if (legs[dir]?.minutes != null) anyOk = true;
+  }
+  if (anyOk) v.status = 200;
+  return v;
+}
+
+// Same for /v1/road: if CHP or the Caltrans text failed this time, keep the previous copy while it's under 30 minutes
+// old (`chpAsOf` / `highwaysAsOfMs` say when it was fetched). The failure stays in `errors`.
+function keepGoodRoad(v, prev) {
+  const p = prev?.body, b = v.body;
+  if (!p || !b) return v;
+  const fresh = at => Date.now() - at < 30 * 60e3;
+  if (b.chp == null && p.chp != null && fresh(p.chpAsOf ?? prev.at)) { b.chp = p.chp; b.chpAsOf = p.chpAsOf ?? prev.at; }
+  if (b.highways == null && p.highways != null && fresh(p.highwaysAsOfMs ?? prev.at)) {
+    b.highways = p.highways; b.highwaysAsOf = p.highwaysAsOf; b.highwaysAsOfMs = p.highwaysAsOfMs ?? prev.at;
+  }
+  if (b.chp != null || b.highways != null) v.status = 200;
+  return v;
 }
 
 // A single, global Durable Object (named "global"): all data centers ask it when their own cache misses. It keeps
@@ -200,8 +241,10 @@ export class Refresher extends DurableObject {
   }
   async answer(kind) {
     const cur = this.mem[kind] ?? (this.mem[kind] = await this.ctx.storage.get(kind));
-    if (cur && Date.now() - cur.at < (cur.status === 200 ? TTL[kind] : 60) * 1000) return { ...cur, fresh: false };
-    this.inflight[kind] ??= produce(kind, this.env).then(async v => {
+    if (cur?.shape === SHAPE && Date.now() - cur.at < ttlOf(kind, cur.status) * 1000) return { ...cur, fresh: false };
+    // Only an answer in the current SHAPE may lend its parts to the new one.
+    const prev = cur?.shape === SHAPE ? cur : null;
+    this.inflight[kind] ??= produce(kind, this.env).then(v => kind === 'drive' ? keepGoodLegs(v, prev) : keepGoodRoad(v, prev)).then(async v => {
       this.mem[kind] = v;
       await this.ctx.storage.put(kind, v);
       return v;

@@ -79,7 +79,8 @@
   header { padding-top: 16px; }
   .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; }
   .top > div:first-child { flex: 1 1 280px; min-width: 0; }
-  @media (max-width: 600px) { .toggles { order: -1; margin-left: auto; } }
+  /* .top-prefixed so these win over the base .toggles/.mappick rules further down. */
+  @media (max-width: 600px) { .top .toggles { order: -1; flex: 1 1 100%; } .top .mappick select { max-width: 120px; } }
   h1 { font-size: 20px; margin: 0 0 2px; }
   h2 { font-size: 16px; margin: 0; }
   .sub { color: var(--muted); margin: 0 0 12px; }
@@ -114,7 +115,9 @@
   .lang { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
   .lang button { border: 0; border-radius: 0; padding: 3px 9px; font-size: 13px; background: var(--panel); color: var(--muted); }
   .lang button[aria-pressed="true"] { background: var(--accent); color: #fff; }
-  .toggles { display: flex; gap: 8px; flex: none; align-items: flex-start; }
+  .toggles { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; align-items: flex-start; }
+  .mappick { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 6px; padding-left: 6px; background: var(--panel); }
+  .mappick select { border: 0; font-size: 13px; padding: 3px 4px; background: transparent; max-width: 150px; }
   .status { color: var(--muted); font-size: 12px; }
   section { margin-top: 22px; }
   .sh { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding-bottom: 4px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
@@ -245,9 +248,25 @@
   .strip { position: relative; height: 34px; margin: 6px 0 2px; }
   .strip svg { width: 100%; height: 100%; display: block; overflow: visible; }
   .route ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
-  .route li.dirhead { list-style: none; margin: 6px 0 0 -18px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
-  .route h3 .drive { margin-left: auto; font-size: 13px; white-space: nowrap; }
-  .route h3 .drive small { font-weight: 400; color: var(--muted); }
+  .route li.dirhead { list-style: none; margin: 8px 0 2px -18px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .route li.dirhead .drive { text-transform: none; letter-spacing: 0; font-size: 13px; margin-left: 6px; color: var(--ink); }
+  .drive small { font-weight: 400; color: var(--muted); }
+  .drive.risk-high { color: var(--bad) !important; } .drive.risk-mod { color: var(--warn) !important; }
+  sup a.fn { text-decoration: none; font-weight: 700; padding: 0 2px; }
+  .roads2 { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .roads2 .rn { font-size: 12px; color: var(--muted); }
+  .roads2 .dl { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; font-size: 13px; }
+  .parking { font-size: 13px; }
+  .parking > summary { color: var(--ink); font-size: 13px; margin: 0; }
+  .parking .ph { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 6px; }
+  .parking .seg button { font-size: 12px; padding: 2px 8px; }
+  .parking ul { margin: 4px 0 0; padding-left: 18px; }
+  .parking li { margin: 3px 0; }
+  .parking .ok { color: var(--good); }
+  #notes { margin-top: 28px; }
+  #notes ol { margin: 4px 0 0; padding-left: 18px; font-size: 12px; color: var(--muted); }
+  #notes li { margin: 2px 0; }
+  #notes:target, #notes li:target { background: var(--soft); border-radius: 6px; }
   .route li { margin: 2px 0; }
   .cms { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; background: #111; color: #ffb000; padding: 1px 5px; border-radius: 3px; }
   details > summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 6px; }
@@ -311,6 +330,7 @@
       <p class="sub" data-t>For Bay Area skiers driving up to Northstar, Heavenly or Kirkwood: snow, summit wind, pass blackouts, chain controls and road cams in one place.</p>
     </div>
     <div class="toggles">
+      <label class="mappick" title="Navigation app for the Navigate links"><span aria-hidden="true">🧭</span><select id="mapPick" aria-label="Navigation app"></select></label>
       <div class="lang seg" id="theme" role="group" aria-label="Theme">
         <button type="button" data-theme-pick="auto" data-t>Auto</button><button type="button" data-theme-pick="light" title="Light" aria-label="Light">☀️</button><button type="button" data-theme-pick="dark" title="Dark" aria-label="Dark">🌙</button>
       </div>
@@ -425,6 +445,11 @@
 </div>
 
 <footer>
+  <section id="notes" aria-labelledby="notesTitle">
+    <h2 id="notesTitle" style="font-size:13px" data-t>Notes</h2>
+    <ol><li id="note1"><span data-t>Going up and coming home cover the mountain part of the drive from the Bay Area, where chain controls happen; going up is toward the resort and coming home is the same road back. Drive times are live traffic from TomTom (refreshed every 10 minutes); chain controls are from Caltrans, and each station's level is drawn until the next station, so stretches are approximate. Measured between:</span>
+      <ul id="noteRoutes"></ul></li></ol>
+  </section>
   <p data-t>Weather forecast: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with summit and base elevations downscaled from the model. Forecast text and alerts: <a href="https://www.weather.gov/rev/" target="_blank" rel="noopener">National Weather Service</a> (in English).</p>
   <p data-t>Measured snow depth: <a href="https://www.nrcs.usda.gov/resources/data-and-reports/snow-and-climate-monitoring" target="_blank" rel="noopener">USDA NRCS SNOTEL</a> (provisional data). Chain controls, message signs, lane closures and cameras: <a href="https://cwwp2.dot.ca.gov/" target="_blank" rel="noopener">Caltrans</a>. Map and route shapes: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (routes via OSRM).</p>
   <p data-t>Unofficial page, not affiliated with Vail Resorts, Epic Pass, Caltrans or OpenSnow. Always check <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">QuickMap</a> and the resort before you drive.</p>
@@ -495,6 +520,36 @@ const PASS_POINTS = {
   carson: { name: 'Carson Pass', lat: 38.6946, lon: -119.9890, ft: 8574 },
 };
 const ROUTE_PASSES = { northstar: ['donner'], heavenly: ['echo'], kirkwood: ['spur'], 'kirkwood-east': ['luther', 'carson'] };
+// Day-skier parking, from each resort's getting-here page (checked Dec 2026; update each season). Lots are in
+// order of how close they are to the lifts. `peak` lists the resort's peak dates besides weekends; `rule` is what
+// applies on weekends and peak dates (before the cutoff), `weekday` the rest of the time. `q` is the address or
+// place name the map apps search for. `nores`: no reservation even on peak days; `free`: also free then.
+const PARKING = {
+  northstar: { book: 'https://www.parknorthstar.com', peak: ['2026-12-12/13', '2026-12-19/31', '2027-01-01/03', '2027-01-09/10', '2027-01-16/18', '2027-01-23/24', '2027-01-30/31',
+      '2027-02-06/07', '2027-02-13/21', '2027-02-27/28', '2027-03-06/07', '2027-03-13/14', '2027-03-20/21', '2027-03-27/28', '2027-04-03/04', '2027-04-10/11'],
+    lots: [
+      { name: 'Preferred Paid Lot', q: 'Northstar Village, 5001 Northstar Dr, Truckee, CA 96161', access: 'Walk to the Village lifts', weekday: '$25', rule: '$50, reservation 7am–3pm' },
+      { name: 'Village View Lots', q: 'Big Springs Dr, Truckee, CA 96161', access: 'Free shuttle to the Village', weekday: 'Free', rule: '$20 or free with 4+ people; reservation before 11:30am, free after' },
+      { name: 'Castle Peak Lots', q: '200 Northstar Dr, Truckee, CA 96161', access: 'Free shuttle (until 10pm on weekends)', weekday: 'Free', rule: 'Free, no reservation', free: true, nores: true },
+    ] },
+  heavenly: { book: 'https://www.parkheavenly.com', peak: ['2026-12-12/13', '2026-12-19/24', '2026-12-26/31', '2027-01-01/03', '2027-01-09/10', '2027-01-16/18', '2027-01-23/24', '2027-01-30/31',
+      '2027-02-06/07', '2027-02-13/15', '2027-02-19/21', '2027-02-27/28', '2027-03-06/07', '2027-03-13/14', '2027-03-20/21', '2027-03-27/28', '2027-04-03/04'],
+    lots: [
+      { name: 'California Lodge', q: '3860 Saddle Rd, South Lake Tahoe, CA 96150', access: 'Lifts at the lodge; free shuttle to the Village', weekday: 'Free', rule: '$20 or free with 4+ people; reservation before 11:30am, free after' },
+      { name: 'Stagecoach Lodge (NV)', q: '375 Quaking Aspen Ln, Stateline, NV 89449', access: 'Lifts at the lodge; small lot, arrive early', weekday: 'Free', rule: 'Free, no reservation', free: true, nores: true },
+      { name: 'Boulder Lodge (NV)', q: '140 S Benjamin Dr, Stateline, NV 89449', access: 'Lift at the lodge; shuttle to Stagecoach', weekday: 'Free', rule: 'Free, no reservation', free: true, nores: true },
+      { name: 'Heavenly Village garage (Gondola)', q: '1 Bellamy Ct, South Lake Tahoe, CA 96150', access: 'Walk to the Gondola', weekday: 'Paid (city rates)', rule: 'Paid (city rates), no reservation', nores: true },
+    ] },
+  kirkwood: { book: 'https://www.parkkirkwood.com', peak: ['2026-12-21/24', '2026-12-26/31', '2027-01-01/03', '2027-01-18/18', '2027-02-15/15', '2027-02-19/19'],
+    lots: [
+      { name: 'Village, VIP and Red Cliffs lots', q: 'Red Cliffs Lodge, Kirkwood, CA 95646', access: 'Walk to Chairs 5 and 6', weekday: 'Free', rule: '$20 or free with 4+ people; reservation before 11:30am, free after' },
+      { name: 'Timber Creek lots (Chair 7)', q: 'Timber Creek Lodge, Kirkwood, CA 95646', access: 'Walk to Chair 7 and the ski school', weekday: 'Free', rule: '$20 or free with 4+ people; reservation before 11:30am, free after' },
+      // The three free lots. Kirkwood publishes no addresses for them (only a parking map), so the targets are landmarks.
+      { name: 'Lower 7 lot', q: 'Timber Creek Lodge, Kirkwood, CA 95646', access: 'Lowest Chair 7 lot, below Timber Creek', weekday: 'Free', rule: 'Free, but reserve before 11:30am' },
+      { name: 'Kirkwood Meadows Drive', q: 'Kirkwood Meadows Dr & CA-88, Kirkwood, CA 95646', access: 'Roadside, north of Loop Rd near Hwy 88; longer walk', weekday: 'Free', rule: 'Free, but reserve before 11:30am' },
+      { name: 'Kirkwood Inn', q: 'Kirkwood Inn & Saloon, Highway 88, Kirkwood, CA 95646', access: 'On Hwy 88 just east of Kirkwood Meadows Dr; longer walk', weekday: 'Free', rule: 'Free, but reserve before 11:30am' },
+    ] },
+};
 const SEASON = ['2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04'];
 
 // Caltrans chain-control levels. Truck-only and screening entries (MAX, MIN, TS, TTA) are left out.
@@ -503,13 +558,15 @@ const CHAIN_LABEL = ['R0', 'R1', 'R2', 'R3', 'Closed'];
 const CHAIN_TEXT = ['No chain controls', 'R1: chains or snow tires', 'R2: chains unless 4WD/AWD with snow tires', 'R3: chains on all vehicles', 'Road closed'];
 
 // ---------- prefs ----------
-const state = { day: null, route: 'northstar', theme: 'auto', lang: 'auto', pass: 'any' };
+const state = { day: null, route: 'northstar', theme: 'auto', lang: 'auto', pass: 'any', parkSort: 'near' };
 try {
   const p = JSON.parse(localStorage.getItem(PREFS)) || {};
   if (['auto', 'light', 'dark'].includes(p.theme)) state.theme = p.theme;
   if (['en', 'zh'].includes(p.lang)) state.lang = p.lang;
   if (p.pass === 'any' || PASSES.some(x => x.id === p.pass)) state.pass = p.pass;
   if (typeof p.route === 'string') state.route = p.route;  // checked against routes.json once it loads
+  if (p.parkSort === 'easy') state.parkSort = 'easy';
+  if (['google', 'apple', 'waze'].includes(p.mapApp)) state.mapApp = p.mapApp;
 } catch {}
 // Shared links carry the view: ?day=YYYY-MM-DD&pass=…&route=…. The day is checked against the forecast later,
 // so an old link falls back to today; pass and route are validated here and against routes.json.
@@ -531,7 +588,7 @@ function writeUrl() {
 }
 const shareUrl = () => `https://epic.ahtang.com/${location.search}`;
 const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify({ theme: state.theme, route: state.route,
-  lang: state.lang === 'auto' ? undefined : state.lang, pass: state.pass })); } catch {} };
+  lang: state.lang === 'auto' ? undefined : state.lang, pass: state.pass, parkSort: state.parkSort, mapApp: state.mapApp })); } catch {} };
 
 // ---------- language ----------
 // Strings are keyed by their English text (like simapnea): t('Refresh') looks it up in i18n-zh.js and falls back
@@ -561,7 +618,7 @@ document.getElementById('langPick').addEventListener('click', e => {
   // An explicit pick always sticks, even when it matches the browser (e.g. English on a Chinese-locale machine
   // stays English if the locale changes later). Only a visitor who never picks follows the browser.
   state.lang = b.dataset.lang;
-  savePrefs(); makeFormatters(); applyStatic(); renderPassSelect(); renderAll(); renderUpdated(); stopPlay();
+  savePrefs(); makeFormatters(); applyStatic(); renderPassSelect(); renderMapPick(); renderAll(); renderUpdated(); stopPlay();
 });
 
 // ---------- small helpers ----------
@@ -736,23 +793,27 @@ function snowChange(series, hours) {
   return { delta: med(last) - med(then), now: med(last), at: now };
 }
 
+// Each of the 8 feeds (4 kinds × districts 3 and 10) keeps its last good copy, so one failed feed doesn't wipe that
+// district's chain controls or closures; the others still update. Returns true only when every feed loaded, so a
+// partial round doesn't count as fresh and the next minute's tick retries.
+const feedCache = {};
 async function loadRoads() {
   const files = [];
   for (const kind of ['cc', 'cctv', 'cms', 'lcs']) for (const d of [3, 10])
-    files.push([kind, `https://cwwp2.dot.ca.gov/data/d${d}/${kind}/${kind}StatusD${String(d).padStart(2, '0')}.json`]);
-  const out = { cc: [], cctv: [], cms: [], lcs: [] };
+    files.push([kind, d, `https://cwwp2.dot.ca.gov/data/d${d}/${kind}/${kind}StatusD${String(d).padStart(2, '0')}.json`]);
   const errors = [];
-  await Promise.all(files.map(async ([kind, url]) => {
+  await Promise.all(files.map(async ([kind, d, url]) => {
     try {
       const j = await fetchJson(url, `caltrans-${kind}`);
       if (!Array.isArray(j.data)) throw new SourceError(`caltrans-${kind}: no data array in ${url}`, 'error');
-      out[kind].push(...j.data.map(x => x[kind]));
+      feedCache[kind + d] = j.data.map(x => x[kind]);
     } catch (err) { errors.push(err); report(`caltrans-${kind}`, err.message, err.level); }
   }));
-  if (errors.length === files.length) throw errors[0];
-  Object.assign(data, out);
+  if (errors.length === files.length && !Object.keys(feedCache).length) throw errors[0];
+  for (const kind of ['cc', 'cctv', 'cms', 'lcs']) data[kind] = [...(feedCache[kind + 3] || []), ...(feedCache[kind + 10] || [])];
   matchRoads();
   matchIncidents();
+  return errors.length === 0;
 }
 
 // The Worker's answers. /v1/drive is 503 with an error naming the missing TOMTOM_KEY until that secret is set;
@@ -1050,8 +1111,9 @@ function renderCards() {
       </div>
       <div class="row"><span class="lbl">${esc(t('Weather'))}</span><span>${icon} ${esc(words)}${s?.hi != null ? ` · ${esc(t('base high {h}°F, summit low {l}°F', { h: Math.round(s.hi), l: Math.round(s.summitLo) }))}` : ''}${s?.baseRain >= 0.05 ? ` · <b class="risk-mod">${esc(t('rain at base {n} in', { n: inch(s.baseRain) }))}</b>` : ''}</span></div>
       <div class="row"><span class="lbl">${esc(t('Measured'))}</span><span class="note" style="margin:0">${esc(t('SNOTEL {name} ({ft} ft, {mi} mi away)', { name: r.snotel.name, ft: r.snotel.ft.toLocaleString(), mi: r.snotel.mi }))}${w24 ? esc(t(', {n} in water 24h', { n: delta(round(w24.delta, 1)) })) : ''}${esc(t('. '))}${esc(t('Model at summit: {n} in last 24h.', { n: inch(m24) }))}</span></div>
-      <div class="row"><span class="lbl">${esc(t('Roads now'))}</span><span class="chips">${routes.length ? routes.map(x => `<span class="chip" title="${esc(t('Chain controls going up / coming home'))}">${badge(x.worst >= 0 ? x.worst : null)}${x.worstHome >= 0 && x.worstHome !== x.worst ? ` ↩ ${badge(x.worstHome)}` : ''} ${esc(x.name)}${
-        data.drive?.[x.id]?.minutes ? ` · 🚗 ${esc(fmtMin(data.drive[x.id].minutes))}` : ''}${x.incidents?.length ? ` · <b class="risk-high">⚠ ${x.incidents.length}</b>` : ''}</span>`).join('') : `<span class="note">${esc(t('Loading…'))}</span>`}</span></div>
+      <div class="row"><span class="lbl">${esc(t('Roads now'))}${fn()}</span><span class="roads2">${routes.length ? routes.map(x => `<span class="rn">${esc(x.name)}${x.incidents?.length ? ` · <b class="risk-high">⚠ ${esc(t('CHP incidents near this route ({n})', { n: x.incidents.length }))}</b>` : ''}</span>
+        <span class="dl">${dirHtml(x, 'up')}</span><span class="dl">${dirHtml(x, 'home')}</span>`).join('') : `<span class="note">${esc(t('Loading…'))}</span>`}</span></div>
+      ${parkingHtml(r.id)}
       ${alerts.length ? `<div class="row"><span class="lbl">NWS</span><span class="chips">${alerts.map(a => `<a class="chip alert" href="https://forecast.weather.gov/MapClick.php?lat=${r.summit.lat}&lon=${r.summit.lon}" target="_blank" rel="noopener" title="${esc(a.headline)}">⚠ ${esc(t(a.event))}</a>`).join('')}</span></div>` : ''}
       ${periods.length ? `<div class="nws" lang="en">${periods.map(p => `<b>${esc(p.name)}:</b> ${esc(p.detailedForecast)}`).join('<br>')}</div>` : ''}
       <div class="links">${Object.entries(r.links).map(([k, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t(k))}</a>`).join('')}</div>
@@ -1189,6 +1251,54 @@ function passSummary() {
 $('ptab').addEventListener('click', e => { const tr = e.target.closest('tr[data-pass]'); if (tr) { state.pass = state.pass === tr.dataset.pass ? 'any' : tr.dataset.pass; $('pass').value = state.pass; savePrefs(); renderAll(); } });
 $('months').addEventListener('click', e => { const c = e.target.closest('[data-day]'); if (c?.dataset.day) { state.day = c.dataset.day; renderAll(); $('cards').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
 
+// ---------- parking ----------
+const inRanges = (key, ranges) => ranges.some(r => { const [a, b] = r.split('/'); return key >= a && key <= a.slice(0, 8) + b; });
+const isPeakDay = (id, key) => [0, 6].includes(noon(key).getUTCDay()) || inRanges(key, PARKING[id].peak);
+// One "Navigate" link per lot, opening the map app picked in the parking header (saved per device as `mapApp`).
+// Auto: Android's geo: link lets the phone choose (default app or a chooser); iPhone has no such link, so Apple
+// Maps; computers get Google Maps.
+const MAP_APPS = { google: 'Google Maps', apple: 'Apple Maps', waze: 'Waze' };
+const platform = () => /Android/i.test(navigator.userAgent) ? 'android'
+  : /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'ios' : 'desktop';
+const mapApp = () => state.mapApp in MAP_APPS ? state.mapApp : { android: 'system', ios: 'apple', desktop: 'google' }[platform()];
+function navUrl(q) {
+  const e = encodeURIComponent(q);
+  return { system: `geo:0,0?q=${e}`, google: `https://www.google.com/maps/dir/?api=1&destination=${e}`,
+    apple: `https://maps.apple.com/?daddr=${e}`, waze: `https://waze.com/ul?q=${e}&navigate=yes` }[mapApp()];
+}
+// Parking sits in each resort card, folded: the summary answers "do I need to reserve?" for the chosen day, and
+// opening it lists the lots. Which cards are open is kept across re-renders (not saved).
+const parkOpen = new Set();
+function parkingHtml(id) {
+  const P = PARKING[id];
+  if (!P || !state.day) return '';
+  const day = dayName(state.day), peak = isPeakDay(id, state.day);
+  const easy = P.lots.filter(l => l.free).map(l => l.name);  // free and no reservation
+  const summary = peak ? (easy.length ? t('{day} is a peak day: reserve, or {lots} (free, no reservation)', { day, lots: easy.join(t(', ')) }) : t('{day} is a peak day: reserve before 11:30am', { day }))
+    : t('{day}: no reservations needed', { day });
+  // "No reservation first" puts the lots you can just drive to on top (it matters on peak days); otherwise the
+  // lots stay in order of how close they are to the lifts.
+  const lots = state.parkSort === 'easy' && peak ? [...P.lots].sort((a, b) => (b.nores ? 1 : 0) - (a.nores ? 1 : 0)) : P.lots;
+  return `<details class="parking" data-park="${id}"${parkOpen.has(id) ? ' open' : ''}><summary><b>🅿️ ${esc(t('Parking'))}</b> <span class="${peak ? 'risk-mod' : 'ok'}">${esc(summary)}</span></summary>
+    <div class="ph"><a href="${P.book}" target="_blank" rel="noopener">${esc(t('Reserve'))} ↗</a>
+      <span class="seg lang" role="group" aria-label="${esc(t('Sort parking'))}"><button type="button" data-psort="near" aria-pressed="${state.parkSort !== 'easy'}">${esc(t('Closest to lifts'))}</button><button type="button" data-psort="easy" aria-pressed="${state.parkSort === 'easy'}">${esc(t('No reservation first'))}</button></span></div>
+    <ul>${lots.map(l => `<li><b>${esc(l.name)}</b> · <span class="${peak && !l.nores ? 'risk-mod' : 'ok'}">${esc(t(peak ? l.rule : l.weekday))}</span><br>
+      <span class="note">${esc(t(l.access))}</span> · <a href="${navUrl(l.q)}" target="_blank" rel="noopener" title="${esc(mapAppName())}">${esc(t('Navigate'))} ↗</a></li>`).join('')}</ul></details>`;
+}
+$('cards').addEventListener('click', e => { const b = e.target.closest('[data-psort]'); if (b) { state.parkSort = b.dataset.psort; savePrefs(); renderCards(); } });
+// The one navigation-app preference, in the header next to theme and language.
+const mapAppName = () => mapApp() === 'system' ? t("Phone's choice") : MAP_APPS[mapApp()];
+function renderMapPick() {
+  // "Auto" stays short so the header fits a phone; the tooltip says what it means on this device.
+  const autoApp = platform() === 'android' ? t("Phone's choice") : MAP_APPS[platform() === 'ios' ? 'apple' : 'google'];
+  $('mapPick').innerHTML = [['auto', t('Auto')], ...Object.entries(MAP_APPS)].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+  $('mapPick').value = state.mapApp || 'auto';
+  $('mapPick').closest('label').title = `${t('Navigation app for the Navigate links')} · ${t('Auto: {app} on this device', { app: autoApp })}`;
+  $('mapPick').setAttribute('aria-label', t('Navigation app'));
+}
+$('mapPick').addEventListener('change', e => { state.mapApp = e.target.value === 'auto' ? undefined : e.target.value; savePrefs(); renderCards(); });
+$('cards').addEventListener('toggle', e => { const d = e.target.closest?.('[data-park]'); if (d) d.open ? parkOpen.add(d.dataset.park) : parkOpen.delete(d.dataset.park); }, true);
+
 // ---------- rendering: roads ----------
 // Stretches of the same level, in driving order (up: from the start; home: from the resort back).
 function runsOf(cps) {
@@ -1200,13 +1310,24 @@ function runsOf(cps) {
   }
   return runs.filter(x => x.s > 0);
 }
-function driveHtml(r) {
-  const d = data.drive?.[r.id];
-  if (d?.error) return `<span class="drive note" title="${esc(d.error)}">🚗 ${esc(t('drive time unavailable'))}</span>`;
+// Footnote ¹ (links to Notes at the bottom): where the "going up" and "coming home" numbers start and end.
+const fn = () => `<sup><a class="fn" href="#notes" title="${esc(t('Where these are measured from and to'))}">1</a></sup>`;
+const drv = (id, dir) => data.drive?.[id]?.[dir];
+// One direction of one route: chain-control level and live drive time.
+function dirHtml(r, dir) {
+  const lvl = dir === 'up' ? r.worst : r.worstHome;
+  return `${esc((dir === 'up' ? t('↑ Going up') : t('↓ Coming home')))} ${lvl >= 0 ? badge(lvl) : badge(null)}${driveHtml(r, dir, true)}`;
+}
+function driveHtml(r, dir = 'up', compact = false) {
+  const d = drv(r.id, dir);
+  if (d?.error) return ` <span class="drive note" title="${esc(d.error)}">🚗 ${esc(t('drive time unavailable'))}</span>`;
   if (!d || d.minutes == null) return '';
   const slow = d.typical ? d.minutes - d.typical : d.delay;
-  return `<span class="drive ${slow >= 15 ? 'risk-high' : slow >= 5 ? 'risk-mod' : ''}" title="${esc(t('Live traffic (TomTom) for the mountain part of the drive'))}">🚗 ${esc(fmtMin(d.minutes))}${
-    d.typical ? ` <small>${esc(t('usually {t}', { t: fmtMin(d.typical) }))}</small>` : d.delay ? ` <small>${esc(t('+{m} min traffic', { m: d.delay }))}</small>` : ''}</span>`;
+  const extra = d.typical ? t('usually {t}', { t: fmtMin(d.typical) }) : d.delay ? t('+{m} min traffic', { m: d.delay }) : '';
+  const old = d.asOf ? t('as of {time}', { time: timeFmt.format(d.asOf) }) : '';  // an older time kept after a TomTom failure
+  const meta = [extra, old].filter(Boolean).join(' · ');
+  return ` <span class="drive ${slow >= 15 ? 'risk-high' : slow >= 5 ? 'risk-mod' : ''}" title="${esc(t('Live traffic (TomTom); see note 1'))}">🚗 ${esc(fmtMin(d.minutes))}${
+    meta ? ` <small>${compact ? `(${esc(meta)})` : esc(meta)}</small>` : ''}</span>`;
 }
 function passHtml(id) {
   const p = PASS_POINTS[id], w = passNow(id);
@@ -1237,14 +1358,14 @@ function renderRoads() {
     const hwText = r.highways.flatMap(h => (data.road?.highways?.[h] || []).flatMap(sec => sec.items.map(it => ({ h, it }))));
     const inc = r.incidents || [];
     return `<article class="panel route" style="--rc:var(--${r.resort})">
-      <h3>${badge(r.worst >= 0 ? r.worst : null)} ${esc(t('{resort} via {route}', { resort: res.name, route: r.name }))} <small>${esc(t('from {from}, {n} mi', { from: r.from, n: r.miles }))}</small> ${driveHtml(r)}</h3>
+      <h3>${badge(r.worst >= 0 ? r.worst : null)} ${esc(t('{resort} via {route}', { resort: res.name, route: r.name }))} <small>${esc(t('from {from}, {n} mi', { from: r.from, n: r.miles }))}</small></h3>
       <div class="strip">${stripSvg(r, r.segs, r.controls)}</div>
       <div class="note" style="display:flex;justify-content:space-between;margin:0"><span>${esc(r.from)}</span><span>${esc(res.name)}</span></div>
       <div class="rbody"><div><ul>
         ${(ROUTE_PASSES[r.id] || []).map(passHtml).join('')}
-        <li class="dirhead">${esc(t('Going up'))}</li>
+        <li class="dirhead">${esc(t('Going up'))} ${r.worst >= 0 ? badge(r.worst) : ''}${fn()}${driveHtml(r, 'up')}</li>
         ${up.length ? up.map(x => runHtml(x, false)).join('') : `<li>${esc(r.controls.length ? t('No chain controls right now.') : t('No chain-control stations reported on this route.'))}</li>`}
-        <li class="dirhead">${esc(t('Coming home'))} ${r.worstHome >= 0 ? badge(r.worstHome) : ''}</li>
+        <li class="dirhead">${esc(t('Coming home'))} ${r.worstHome >= 0 ? badge(r.worstHome) : ''}${fn()}${driveHtml(r, 'home')}</li>
         ${home.length ? home.map(x => runHtml(x, true)).join('') : `<li>${esc(t('No chain controls right now.'))}</li>`}
       </ul></div><div>
       ${inc.length ? `<details open><summary class="risk-high">⚠ ${esc(t('CHP incidents near this route ({n})', { n: inc.length }))}</summary><ul>${inc.slice(0, 6).map(i => `<li><b>${esc(chpType(i.x.type))}</b> · ${esc(i.x.location)}${i.x.desc ? ` / ${esc(i.x.desc)}` : ''} (${esc(t('mi {n}', { n: mi(i.p.along) }))}) · ${esc(ago(i.x.t))}${
@@ -1255,7 +1376,7 @@ function renderRoads() {
         const ts = x.c.message?.messageTimestamp, when = ts && pacific(ts.messageDate, ts.messageTime);
         return `<li><span class="note">${esc(t('mi {n}', { n: mi(x.p.along) }))} · ${esc(t(x.c.location.direction || ''))} · ${esc(x.c.location.locationName.replace(/^\d+\s*-\s*/, ''))}${when ? ` · ${esc(ago(when))}` : ''}</span><br><span class="cms">${esc(x.text)}</span></li>`; }).join('')}</ul></details>` : ''}
       </div></div>
-      <div class="note">${esc(t('Caltrans highway conditions:'))} ${r.highways.filter(h => HIGHWAY_LINKS[h]).map(h => `<a href="https://roads.dot.ca.gov/?roadnumber=${HIGHWAY_LINKS[h]}" target="_blank" rel="noopener">${esc(h)}</a>`).join(' · ')} · <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">QuickMap</a> · <a href="${gmaps(r)}" target="_blank" rel="noopener">${esc(t('Directions'))}</a></div>
+      <div class="note">${esc(t('Caltrans highway conditions:'))} ${r.highways.filter(h => HIGHWAY_LINKS[h]).map(h => `<a href="https://roads.dot.ca.gov/?roadnumber=${HIGHWAY_LINKS[h]}" target="_blank" rel="noopener">${esc(h)}</a>`).join(' · ')} · <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">QuickMap</a> · <a href="${gmaps(r)}" target="_blank" rel="noopener">${esc(t('This route in Google Maps'))}</a></div>
     </article>`;
   }).join('');
 }
@@ -1283,7 +1404,7 @@ function initMap() {
 const selRoute = () => data.routes.find(r => r.id === state.route) || data.routes[0];
 function renderTabs() {
   $('tabs').innerHTML = data.routes.map(r => `<button type="button" data-route="${r.id}" aria-pressed="${r.id === selRoute().id}">
-    ${badge(r.worst >= 0 ? r.worst : null)} ${esc(BY_ID[r.resort].name)} · ${esc(r.name)}${data.drive?.[r.id]?.minutes ? ` <span class="note">🚗 ${esc(fmtMin(data.drive[r.id].minutes))}</span>` : ''}${r.incidents?.length ? ` <b class="risk-high">⚠ ${r.incidents.length}</b>` : ''}</button>`).join('');
+    ${badge(r.worst >= 0 ? r.worst : null)} ${esc(BY_ID[r.resort].name)} · ${esc(r.name)}${drv(r.id, 'up')?.minutes ? ` <span class="note">🚗 ↑${esc(fmtMin(drv(r.id, 'up').minutes))}${drv(r.id, 'home')?.minutes ? ` ↓${esc(fmtMin(drv(r.id, 'home').minutes))}` : ''}</span>` : ''}${r.incidents?.length ? ` <b class="risk-high">⚠ ${r.incidents.length}</b>` : ''}</button>`).join('');
 }
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-route]');
@@ -1467,11 +1588,17 @@ async function buildImage(mode) {
       const blocked = blockedPasses(r.id, day);
       if (blocked.length) text('⛔ ' + (selPass() ? t('{pass} is not valid here {day}', { pass: t(selPass().name), day: dn }) : `${t('Blackout {day} for:', { day: dn })} ${blocked.map(p => t(p.name)).join(t(', '))}`), P + 20, 22, 600, '#c62828', W - 2 * P - 40);
       for (const x of data.routes.filter(x => x.resort === r.id)) {
-        y += 34; let xx = P + 20;
-        if (x.worst >= 0) xx += pill(t(CHAIN_LABEL[x.worst]), xx, y, CHAIN_HEX[x.worst]) + 8;
-        if (x.worstHome >= 0 && x.worstHome !== x.worst) { if (real) { ctx.font = font(500, 22); ctx.fillStyle = '#5b6875'; ctx.fillText('↩', xx, y); } xx += 28; xx += pill(t(CHAIN_LABEL[x.worstHome]), xx, y, CHAIN_HEX[x.worstHome]) + 8; }
-        const extra = [x.name, data.drive?.[x.id]?.minutes ? '🚗 ' + fmtMin(data.drive[x.id].minutes) : '', x.incidents?.length ? '⚠ ' + t('CHP incidents near this route ({n})', { n: x.incidents.length }) : ''].filter(Boolean).join(' · ');
-        if (real) { ctx.font = font(500, 22); ctx.fillStyle = '#14202b'; ctx.fillText(extra, xx, y); }
+        text(`${x.name}${x.incidents?.length ? ' · ⚠ ' + t('CHP incidents near this route ({n})', { n: x.incidents.length }) : ''}`, P + 20, 21, 600, '#5b6875');
+        for (const dir of ['up', 'home']) {
+          y += 34; let xx = P + 20;
+          const lvl = dir === 'up' ? x.worst : x.worstHome, d = drv(x.id, dir);
+          if (real) { ctx.font = font(500, 22); ctx.fillStyle = '#14202b'; ctx.fillText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home')), xx, y); }
+          ctx.font = font(500, 22); xx += ctx.measureText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home'))).width + 10;
+          if (lvl >= 0) xx += pill(t(CHAIN_LABEL[lvl]), xx, y, CHAIN_HEX[lvl]) + 10;
+          if (real && d?.minutes) { ctx.font = font(600, 22); ctx.fillStyle = d.typical && d.minutes - d.typical >= 15 ? '#c62828' : '#14202b';
+            ctx.fillText(`🚗 ${fmtMin(d.minutes)}${d.typical ? ' (' + t('usually {t}', { t: fmtMin(d.typical) }) + ')' : ''}`, xx, y); }
+        }
+        y += 8;
       }
       y += 22;
       if (real) { ctx.strokeStyle = '#dde2e7'; ctx.lineWidth = 2; ctx.strokeRect(P, top, W - 2 * P, y - top); ctx.fillStyle = RESORT_HEX[r.id]; ctx.fillRect(P, top, 8, y - top); }
@@ -1582,18 +1709,26 @@ async function buildBrief() {
     if (st?.baseRain >= 0.05) warn.push('🌧 ' + t('rain at base {n} in', { n: inch(st.baseRain) }));
     if (blocked.length) warn.push('⛔ ' + (selPass() ? t('{pass} blackout', { pass: t(selPass().name) }) : t('Blackout: {n} passes', { n: blocked.length })));
     for (const al of alerts.slice(0, 1)) warn.push('⚠ ' + t(al.event));
+    // The line under the numbers: warnings when there are any, otherwise the route and its pass weather.
+    const rt0 = data.routes.filter(x2 => x2.resort === r.id)[0], pw0 = rt0 && passNow((ROUTE_PASSES[rt0.id] || [])[0]);
+    const routeInfo = rt0 ? [rt0.name, pw0 ? `${PASS_POINTS[ROUTE_PASSES[rt0.id][0]].name} ${Math.round(pw0.temp)}°F${pw0.snow6 >= 0.1 ? ' ❄ ' + inch(pw0.snow6) + ' in' : ''}` : ''].filter(Boolean).join(' · ') : '';
     if (warn.length) put(warn.join('   '), x0, y + 212, 26, 700, '#c62828', W - 2 * P - 60);
+    else if (routeInfo) put(routeInfo, x0, y + 212, 25, 500, '#5b6875', W - 2 * P - 60);
     // Roads: first route, both directions, drive time, incidents, and the pass weather.
     const rt = data.routes.filter(x2 => x2.resort === r.id)[0];
     if (rt) {
       let rx = x0; const ry = y + 254;
       if (day !== dayKey(Date.now())) rx += put(t('Roads now:'), rx, ry, 24, 600, '#5b6875') + 10;
-      if (rt.worst >= 0) rx += pill(t(CHAIN_LABEL[rt.worst]), rx, ry, CHAIN_HEX[rt.worst]) + 10;
-      if (rt.worstHome >= 0 && rt.worstHome !== rt.worst) { rx += put('↩', rx, ry, 30, 500, '#5b6875') + 8; rx += pill(t(CHAIN_LABEL[rt.worstHome]), rx, ry, CHAIN_HEX[rt.worstHome]) + 10; }
-      const d = data.drive?.[rt.id], pw = passNow((ROUTE_PASSES[rt.id] || [])[0]);
-      const bits = [rt.name, d?.minutes ? '🚗 ' + fmtMin(d.minutes) : '', rt.incidents?.length ? '⚠ ' + rt.incidents.length : '',
-        pw ? `${PASS_POINTS[ROUTE_PASSES[rt.id][0]].name} ${Math.round(pw.temp)}°F${pw.snow6 >= 0.1 ? ' ❄ ' + inch(pw.snow6) + ' in' : ''}` : ''].filter(Boolean);
-      put(bits.join(' · '), rx + 4, ry, 26, 500, '#14202b', W - P - rx - 24);
+      // Each direction: arrow, chain level, drive time (red when 15+ min over usual).
+      for (const dir of ['up', 'home']) {
+        const lvl = dir === 'up' ? rt.worst : rt.worstHome, d = drv(rt.id, dir);
+        rx += put(dir === 'up' ? '↑' : '↓', rx, ry, 30, 700, '#5b6875') + 6;
+        if (lvl >= 0) rx += pill(t(CHAIN_LABEL[lvl]), rx, ry, CHAIN_HEX[lvl]) + 8;
+        if (d?.minutes) rx += put(fmtMin(d.minutes), rx, ry, 26, 700, d.typical && d.minutes - d.typical >= 15 ? '#c62828' : '#14202b') + 22;
+      }
+      // Incidents always; the route and pass weather too when the line above held warnings instead.
+      const bits = [rt.incidents?.length ? '⚠ ' + t('{n} incidents', { n: rt.incidents.length }) : '', warn.length ? routeInfo : ''].filter(Boolean);
+      put(bits.join(' · '), rx, ry, 24, 500, rt.incidents?.length ? '#c62828' : '#14202b', W - P - rx - 24);
     }
     y += rowH;
   }
@@ -1677,9 +1812,9 @@ function renderAll() {
   if (data.routes) renderCams(false);
   renderFeeds();
   writeUrl();
-  $('roadsNote').textContent = loaded.roads
-    ? t("Live from Caltrans, checked {time}. Chain-control stretches are approximate: each station's level is drawn until the next station.", { time: timeFmt.format(loaded.roads) })
-    : t('Live from Caltrans. Updates every 5 minutes.');
+  $('roadsNote').textContent = loaded.roads ? t('Live from Caltrans, checked {time}.', { time: timeFmt.format(loaded.roads) }) : t('Live from Caltrans. Updates every 5 minutes.');
+  if (data.routes) $('noteRoutes').innerHTML = data.routes.map(r => `<li>${esc(t('{resort} via {route}', { resort: BY_ID[r.resort].name, route: r.name }))}: ${
+    esc(t('{from} ⇄ {resort} base area, {n} mi each way', { from: r.from, resort: BY_ID[r.resort].name, n: r.miles }))}</li>`).join('');
 }
 function renderUpdated() {
   const parts = [];
@@ -1718,7 +1853,7 @@ async function refreshRoads() {
     }
     const done = () => { renderAll(); renderUpdated(); };
     await Promise.all([
-      loadRoads().then(() => { loaded.roads = Date.now(); }).then(done),
+      loadRoads().then(complete => { if (complete) loaded.roads = Date.now(); }).then(done),
       loadRoadApi().catch(err => fail('epic-api-road', err)).then(done),
       loadDrive().catch(err => fail('epic-api-drive', err)).then(done),
     ]);
@@ -1740,6 +1875,7 @@ $('refresh').addEventListener('click', () => { refreshRoads(); refreshWeather();
 for (const b of document.querySelectorAll('[data-theme-pick]')) b.setAttribute('aria-pressed', b.dataset.themePick === state.theme);
 applyStatic();
 renderPassSelect();
+renderMapPick();
 stopPlay();
 renderAll();
 renderUpdated();

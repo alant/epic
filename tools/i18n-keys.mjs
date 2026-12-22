@@ -19,6 +19,7 @@ const lists = {
   passes: [...html.matchAll(/name: '([^']+)', holidays/g)].map(m => `'${m[1]}'`).join(','),
   agencies: [...html.matchAll(/\{ x: '\w+', name: '([^']+)', desc: '([^']+)'/g)].map(m => `'${m[1]}','${m[2]}'`).join(','),
   links: "'Snow report','Lifts & terrain','Resort cams','OpenSnow'",
+  parking: [...html.matchAll(/(?:access|weekday|rule): '(?!short'|long'|narrow')([^']+)'/g)].map(m => `'${m[1]}'`).join(','),
 };
 for (const s of Object.values(lists)) for (const m of s.matchAll(/'([^']+)'/g)) if (!/^(high|mod|low)$/.test(m[1])) keys.add(m[1]);
 // Caltrans and NWS values shown through t(): directions, closure types, common alert names.
