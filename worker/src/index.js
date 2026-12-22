@@ -7,13 +7,16 @@
 // Lift status isn't here: the Vail resort sites (Akamai bot check) and liftie.info (Cloudflare challenge) both
 // refused requests from Workers in Dec 2026, so it would need a real headless browser.
 //
-// Every response is cached at the edge (Cache API) for a few minutes, so upstream sites see at most a few requests
-// per period however many people (or bots) load the page. A per-IP rate limit (RATE_LIMITER binding) turns away
+// Answers are cached in two layers: the Cache API (per Cloudflare data center, free and instant) and KV
+// (EPIC_CACHE, global), which holds the last answer with its time. A data center that misses its own cache uses the
+// KV copy while it's fresh, so upstream sites (and TomTom's daily quota) see about one request per TTL in total,
+// not one per data center. KV is eventually consistent (up to ~60 s), so two data centers can occasionally both
+// refresh; with 5-minute TTLs that stays far under TomTom's 2,500 a day and KV's 1,000 free writes a day. A per-IP rate limit (RATE_LIMITER binding) turns away
 // anything hammering the Worker itself. Only the site's origins get CORS headers.
 
 const ORIGINS = [/^https:\/\/epic\.ahtang\.com$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 const UA = 'epic.ahtang.com (+https://epic.ahtang.com; conditions page)';
-const TTL = { road: 180, drive: 300 };  // seconds
+const TTL = { road: 300, drive: 300 };  // seconds; each refresh is one KV write (~576 a day for both)
 
 // ---------- CHP incidents ----------
 // media.chp.ca.gov/sa_xml/sa.xml lists every open incident in the state. These are the CHP areas the drives cross.
@@ -96,18 +99,21 @@ async function drive(env) {
     console.error(msg);
     return { status: 503, body: { error: msg } };
   }
-  const routes = {};
+  const routes = {}, errors = [];
   await Promise.all(Object.entries(DRIVES).map(async ([id, pts]) => {
     const path = pts.map(p => p.join(',')).join(':');
     const res = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${path}/json?traffic=true&computeTravelTimeFor=all&routeType=fastest&key=${env.TOMTOM_KEY}`);
-    if (!res.ok) { routes[id] = { error: `TomTom: HTTP ${res.status}` }; console.error(`TomTom ${id}: HTTP ${res.status}`); return; }
+    if (!res.ok) { routes[id] = { error: `TomTom: HTTP ${res.status}` }; errors.push(`${id}: TomTom HTTP ${res.status}`); console.error(`TomTom ${id}: HTTP ${res.status}`); return; }
     const s = (await res.json()).routes?.[0]?.summary;
-    if (!s) { routes[id] = { error: 'TomTom: no route' }; return; }
+    if (!s) { routes[id] = { error: 'TomTom: no route' }; errors.push(`${id}: TomTom returned no route`); console.error(`TomTom ${id}: no route`); return; }
     routes[id] = { minutes: Math.round(s.travelTimeInSeconds / 60), noTraffic: Math.round((s.noTrafficTravelTimeInSeconds ?? s.travelTimeInSeconds) / 60),
       typical: s.historicTrafficTravelTimeInSeconds ? Math.round(s.historicTrafficTravelTimeInSeconds / 60) : null,
       delay: Math.round((s.trafficDelayInSeconds || 0) / 60), miles: Math.round(s.lengthInMeters / 1609.34) };
   }));
-  return { status: 200, body: { routes } };
+  // Some routes failing is still a 200 with `errors` listed, so the page can show which ones are missing;
+  // all of them failing is a 502.
+  const ok = Object.values(routes).some(r => r.minutes != null);
+  return { status: ok ? 200 : 502, body: { routes, errors } };
 }
 
 // ---------- plumbing ----------
@@ -134,10 +140,25 @@ export default {
       if (!success) return json({ error: 'Too many requests; try again in a minute.' }, 429, req);
     }
 
-    // Edge cache keyed by path only, so every visitor shares one upstream fetch per TTL.
+    // Layer 1: this data center's cache, keyed by path only, so every visitor here shares one answer.
     const cache = caches.default, key = new Request(`https://epic-api.cache/${kind}`);
     const hit = await cache.match(key);
     if (hit) { const r = new Response(hit.body, hit); for (const [k, v] of Object.entries(cors(req))) r.headers.set(k, v); r.headers.set('x-cache', 'hit'); return r; }
+    const send = (status, body, ageS, how) => {
+      const maxAge = Math.max(5, (status === 200 ? TTL[kind] : 60) - ageS);
+      const res = new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${maxAge}` } });
+      ctx.waitUntil(cache.put(key, res.clone()));
+      const out = new Response(res.body, res);
+      for (const [k, v] of Object.entries(cors(req))) out.headers.set(k, v);
+      out.headers.set('x-cache', how);
+      return out;
+    };
+    // Layer 2: the shared KV copy, while it's younger than the TTL (60 s for a failure).
+    if (env.EPIC_CACHE) {
+      const kv = await env.EPIC_CACHE.get(kind, 'json');
+      const age = kv ? (Date.now() - kv.at) / 1000 : Infinity;
+      if (kv && age < (kv.status === 200 ? TTL[kind] : 60)) return send(kv.status, kv.body, Math.round(age), 'kv');
+    }
 
     let status = 200, body;
     try {
@@ -155,13 +176,8 @@ export default {
       status = 502; body = { error: err.message };
     }
     body.fetched = Date.now();
-    // Cache good answers for the full TTL and failures briefly, so an outage upstream isn't hammered either.
-    const res = new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8',
-      'cache-control': `public, max-age=${status === 200 ? TTL[kind] : 60}` } });
-    ctx.waitUntil(cache.put(key, res.clone()));
-    const out = new Response(res.body, res);
-    for (const [k, v] of Object.entries(cors(req))) out.headers.set(k, v);
-    out.headers.set('x-cache', 'miss');
-    return out;
+    // Good answers are kept for the full TTL and failures for 60 s, so an outage upstream isn't hammered either.
+    if (env.EPIC_CACHE) ctx.waitUntil(env.EPIC_CACHE.put(kind, JSON.stringify({ at: body.fetched, status, body }), { expirationTtl: 3600 }));
+    return send(status, body, 0, 'miss');
   },
 };

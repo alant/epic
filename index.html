@@ -24,7 +24,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Epic Tahoe Conditions</title>
-<meta name="description" content="Pick between Northstar, Heavenly and Kirkwood: snow, summit wind, weather, Epic pass blackout dates, chain controls, Caltrans cameras along each drive, and resort and road posts on one page.">
+<meta name="description" content="For Bay Area skiers driving to the Epic resorts at Tahoe: pick between Northstar, Heavenly and Kirkwood with snow, summit wind, weather, pass blackout dates, chain controls, drive times and Caltrans cameras along I-80, US-50 and SR-88 on one page.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -32,7 +32,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://epic.ahtang.com/">
 <meta property="og:title" content="Epic Tahoe Conditions">
-<meta property="og:description" content="Northstar, Heavenly or Kirkwood? Snow, summit wind, pass blackouts, chain controls and road cams in one place.">
+<meta property="og:description" content="For Bay Area skiers driving up to Northstar, Heavenly or Kirkwood: snow, summit wind, pass blackouts, chain controls and road cams in one place.">
 <meta property="og:image" content="https://epic.ahtang.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -77,7 +77,9 @@
   a { color: var(--accent); }
   header, main, footer { max-width: 1400px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
   header { padding-top: 16px; }
-  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px 16px; }
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; }
+  .top > div:first-child { flex: 1 1 280px; min-width: 0; }
+  @media (max-width: 600px) { .toggles { order: -1; margin-left: auto; } }
   h1 { font-size: 20px; margin: 0 0 2px; }
   h2 { font-size: 16px; margin: 0; }
   .sub { color: var(--muted); margin: 0 0 12px; }
@@ -97,11 +99,22 @@
   .sharemenu button { border: 0; text-align: left; display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border-radius: 6px; }
   .sharemenu button:hover, .sharemenu button:focus-visible { background: var(--soft); }
   .sharemenu small { color: var(--muted); font-size: 12px; }
+  .sharedlg { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); padding: 14px; width: min(560px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .sharedlg::backdrop { background: rgba(0,0,0,.55); }
+  .sharedlg[open] { display: flex; flex-direction: column; gap: 10px; }
+  .sd-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sd-x { border: 0; background: none; font-size: 18px; color: var(--muted); }
+  .sd-img { overflow: auto; min-height: 0; flex: 1 1 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); max-height: 62dvh; }
+  .sd-img img { display: block; width: 100%; height: auto; }
+  .sd-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sd-btns button { flex: 1 1 auto; padding: 8px 12px; }
   .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px;
     border-radius: 8px; font-size: 13px; z-index: 3000; box-shadow: 0 4px 16px rgba(0,0,0,.25); max-width: calc(100vw - 32px); }
   .lang { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
   .lang button { border: 0; border-radius: 0; padding: 3px 9px; font-size: 13px; background: var(--panel); color: var(--muted); }
   .lang button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .toggles { display: flex; gap: 8px; flex: none; align-items: flex-start; }
   .status { color: var(--muted); font-size: 12px; }
   section { margin-top: 22px; }
   .sh { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding-bottom: 4px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
@@ -140,7 +153,9 @@
   .row { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
   .row .lbl { color: var(--muted); min-width: 52px; font-size: 12px; padding-top: 1px; }
   .chips { display: flex; flex-wrap: wrap; gap: 4px; }
-  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); white-space: nowrap; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); white-space: nowrap; max-width: 100%; }
+  .row .chips { min-width: 0; }
+  .row .chip { white-space: normal; flex-wrap: wrap; border-radius: 10px; }
   .chip.alert { border-color: var(--bad); color: var(--bad); }
   .badge { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; }
   .s0 { background: var(--c0); } .s1 { background: var(--c1); color: #1b1b1b; } .s2 { background: var(--c2); } .s3 { background: var(--c3); } .s4 { background: var(--c4); } .sx { background: var(--cnone); }
@@ -293,10 +308,15 @@
   <div class="top">
     <div>
       <h1 data-t>Epic Tahoe Conditions</h1>
-      <p class="sub" data-t>Northstar, Heavenly or Kirkwood? Snow, summit wind, pass blackouts, chain controls and road cams in one place.</p>
+      <p class="sub" data-t>For Bay Area skiers driving up to Northstar, Heavenly or Kirkwood: snow, summit wind, pass blackouts, chain controls and road cams in one place.</p>
     </div>
-    <div class="lang" role="group" aria-label="Language">
-      <button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="zh" lang="zh-CN">中文</button>
+    <div class="toggles">
+      <div class="lang seg" id="theme" role="group" aria-label="Theme">
+        <button type="button" data-theme-pick="auto" data-t>Auto</button><button type="button" data-theme-pick="light" title="Light" aria-label="Light">☀️</button><button type="button" data-theme-pick="dark" title="Dark" aria-label="Dark">🌙</button>
+      </div>
+      <div class="lang" id="langPick" role="group" aria-label="Language">
+        <button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="zh" lang="zh-CN">中文</button>
+      </div>
     </div>
   </div>
   <div class="bar">
@@ -314,13 +334,10 @@
         <button id="share" type="button" class="primary" aria-haspopup="menu" aria-expanded="false" data-t>Share this view</button>
         <span class="sharemenu panel" id="shareMenu" role="menu" hidden>
           <button type="button" role="menuitem" data-mode="link"><b data-t>🔗 Link only</b><small data-t>Send the link to this same view</small></button>
-          <button type="button" role="menuitem" data-mode="brief"><b data-t>📱 Brief image</b><small data-t>One phone screen: the day at a glance, with a QR code</small></button>
-          <button type="button" role="menuitem" data-mode="full"><b data-t>🗺️ Full image</b><small data-t>Everything, with road details and camera shots (scrolls on a phone)</small></button>
+          <button type="button" role="menuitem" data-mode="brief"><b data-t>📱 Brief image</b><small data-t>One phone screen: the day at a glance</small></button>
+          <button type="button" role="menuitem" data-mode="full"><b data-t>🗺️ Extended image</b><small data-t>Adds the picked route: chain controls both ways, pass weather, CHP incidents and camera shots</small></button>
         </span>
       </span>
-      <label><span data-t>Theme</span>
-        <select id="theme"><option value="auto" data-t>Auto</option><option value="light" data-t>Light</option><option value="dark" data-t>Dark</option></select>
-      </label>
     </div>
   </div>
 </header>
@@ -357,7 +374,7 @@
 
   <section id="roads">
     <div class="sh"><h2 data-t>Roads and chain controls</h2><p class="note" id="roadsNote"></p></div>
-    <p class="note" style="margin:0 0 6px" data-t>Pick a route: it sets this section, the road cameras and the road accounts on X below.</p>
+    <p class="note" style="margin:0 0 6px" data-t>Each route is the mountain part of the drive up from the Bay Area, from where the chain-control country starts. Pick one: it sets this section, the road cameras and the road accounts on X below.</p>
     <div class="tabs" id="tabs" role="group" aria-label="Route"></div>
     <div class="keys">
       <span><span class="badge s0">R0</span> <span data-t>no controls</span></span>
@@ -383,6 +400,18 @@
     <div class="social roads" id="feedsRoads"></div>
   </section>
 </main>
+
+<dialog class="sharedlg" id="shareDlg" aria-labelledby="shareDlgTitle">
+  <div class="sd-head"><b id="shareDlgTitle"></b><button type="button" class="sd-x" id="sdClose" aria-label="Close">✕</button></div>
+  <div class="sd-img"><img id="sdImg" alt=""></div>
+  <div class="sd-btns">
+    <button type="button" id="sdShare" class="primary" data-t>Share…</button>
+    <button type="button" id="sdDownload" data-t>Download image</button>
+    <button type="button" id="sdCopyImg" data-t>Copy image</button>
+    <button type="button" id="sdCopyLink" data-t>Copy link</button>
+  </div>
+  <p class="note" style="margin:8px 0 0" data-t>Images can't hold a clickable link, so the QR code in the image opens this same view. Send the link too if you like.</p>
+</dialog>
 
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Camera">
   <div class="cap" id="lbCap"></div>
@@ -523,9 +552,10 @@ function applyStatic() {
   }
   document.documentElement.lang = lang() === 'zh' ? 'zh-CN' : 'en';
   document.title = t('Epic Tahoe Conditions');
-  for (const b of document.querySelectorAll('.lang button')) b.setAttribute('aria-pressed', b.dataset.lang === lang());
+  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang());
+  for (const b of document.querySelectorAll('[data-theme-pick="light"], [data-theme-pick="dark"]')) { const l = b.dataset.themePick === 'light' ? t('Light') : t('Dark'); b.title = l; b.setAttribute('aria-label', l); }
 }
-document.querySelector('.lang').addEventListener('click', e => {
+document.getElementById('langPick').addEventListener('click', e => {
   const b = e.target.closest('button[data-lang]');
   if (!b) return;
   // An explicit pick always sticks, even when it matches the browser (e.g. English on a Chinese-locale machine
@@ -625,17 +655,19 @@ function fail(kind, err, el) {
 function applyTheme() {
   const root = document.documentElement;
   if (state.theme === 'auto') delete root.dataset.theme; else root.dataset.theme = state.theme;
-  $('theme').value = state.theme;
+  for (const b of document.querySelectorAll('[data-theme-pick]')) b.setAttribute('aria-pressed', b.dataset.themePick === state.theme);
   renderAll();
 }
-$('theme').addEventListener('change', e => { state.theme = e.target.value; savePrefs(); applyTheme(); });
+$('theme').addEventListener('click', e => { const b = e.target.closest('[data-theme-pick]'); if (b) { state.theme = b.dataset.themePick; savePrefs(); applyTheme(); } });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (state.theme === 'auto') renderAll(); });
 const isDark = () => state.theme === 'dark' || (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
 
 // ---------- data ----------
 // snotelState: 'loading' | 'ok' | 'error'. The NRCS API is slow (5–30 s), so the cards say so instead of "no reading".
 const data = { wx: null, passWx: {}, nws: {}, alerts: {}, snotel: {}, snotelState: 'loading', road: null, drive: null, routes: null, cc: null, cctv: null, cms: null, lcs: null };
-const loaded = { wx: 0, roads: 0 };
+// Time of the last successful load of each group; `busy` keeps tick() from starting a second round while one runs.
+// A failed round leaves the time alone, so the next tick (every minute) retries and "Updated" never shows a failure as fresh.
+const loaded = { wx: 0, roads: 0 }, busy = { wx: false, roads: false };
 
 async function loadWeather() {
   // One call for every point: summit then base for each resort (RESORTS order), then the mountain passes.
@@ -729,8 +761,9 @@ async function loadRoadApi() {
 async function loadDrive() {
   const res = await fetch(`${API}/v1/drive`, { signal: AbortSignal.timeout(45000) }).catch(err => { throw new SourceError(`epic-api-drive: network error (${err.message})`, 'warning'); });
   const j = await res.json().catch(() => ({}));
-  if (!res.ok) throw new SourceError(j.error || `epic-api-drive: HTTP ${res.status}`, 'error');
+  if (!res.ok) throw new SourceError(j.error || `epic-api-drive: HTTP ${res.status}${j.errors?.length ? ` (${j.errors.join('; ')})` : ''}`, 'error');
   data.drive = j.routes || {};
+  if (j.errors?.length) report('epic-api-drive', `epic-api /v1/drive: some routes failed: ${j.errors.join('; ')}`, 'warning');
 }
 
 // ---------- geometry: put points on routes ----------
@@ -1166,6 +1199,7 @@ function runsOf(cps) {
 }
 function driveHtml(r) {
   const d = data.drive?.[r.id];
+  if (d?.error) return `<span class="drive note" title="${esc(d.error)}">🚗 ${esc(t('drive time unavailable'))}</span>`;
   if (!d || d.minutes == null) return '';
   const slow = d.typical ? d.minutes - d.typical : d.delay;
   return `<span class="drive ${slow >= 15 ? 'risk-high' : slow >= 5 ? 'risk-mod' : ''}" title="${esc(t('Live traffic (TomTom) for the mountain part of the drive'))}">🚗 ${esc(fmtMin(d.minutes))}${
@@ -1504,76 +1538,126 @@ async function buildBrief() {
   const pill = (label, x, y, bg) => { ctx.font = font(700, 30); const w = ctx.measureText(label).width + 24;
     ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x, y - 32, w, 44, 8); ctx.fill(); ctx.fillStyle = bg === CHAIN_HEX[1] ? '#1b1b1b' : '#fff'; ctx.fillText(label, x + 12, y); return w; };
   ctx.fillStyle = '#f5f7fa'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#00589c'; ctx.fillRect(0, 0, W, 190);
-  put(t('Epic Tahoe Conditions'), P, 78, 52, 750, '#fff');
-  put(`${dn} ${mdFmt.format(noon(day))}${selPass() ? ` · ${t(selPass().name)}` : ''}`, P, 130, 36, 600, '#dbe9f6');
-  put(t('As of {when}', { when: `${wdFmt.format(Date.now())} ${timeFmt.format(Date.now())}` }), P, 170, 26, 400, '#dbe9f6');
-  let y = 220;
-  const rowH = 268;
+  ctx.fillStyle = '#00589c'; ctx.fillRect(0, 0, W, 176);
+  put(t('Epic Tahoe Conditions'), P, 72, 50, 750, '#fff');
+  put(`${dn} ${mdFmt.format(noon(day))}${selPass() ? ` · ${t(selPass().name)}` : ''}`, P, 122, 34, 600, '#dbe9f6');
+  put(t('As of {when}', { when: `${wdFmt.format(Date.now())} ${timeFmt.format(Date.now())}` }), P, 160, 24, 400, '#dbe9f6');
+  // Snow forecast for the ski day and the two after it, at the summit.
+  const next3 = id => { const k = dailyOf(data.wx[id].summit).map(d => d.key); const i = k.indexOf(day);
+    return i < 0 ? null : dailyOf(data.wx[id].summit).slice(i, i + 3).reduce((s2, d) => s2 + (d.snow || 0), 0); };
+  let y = 192;
+  const rowH = 288;
   for (const r of RESORTS) {
     const st = dayStats(r.id, day), risk = riskOf(st?.gust), blocked = blockedPasses(r.id, day);
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(P, y, W - 2 * P, rowH - 16, 14); ctx.fill();
-    ctx.fillStyle = RESORT_HEX[r.id]; ctx.fillRect(P, y, 10, rowH - 16);
-    const x0 = P + 32;
-    put(r.name, x0, y + 56, 44, 800, RESORT_HEX[r.id]);
+    const c24 = snowChange(data.snotel[r.id]?.SNWD, 24), alerts = data.alerts[r.id] || [], n3 = next3(r.id);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(P, y, W - 2 * P, rowH - 14, 14); ctx.fill();
+    ctx.fillStyle = RESORT_HEX[r.id]; ctx.fillRect(P, y, 10, rowH - 14);
+    const x0 = P + 32, right = W - P - 28;
+    put(r.name, x0, y + 54, 44, 800, RESORT_HEX[r.id]);
+    // Weather, top right.
+    ctx.textAlign = 'right';
+    put(`${wx(st?.code)[0]} ${wx(st?.code)[1]}`, right, y + 52, 30, 500, '#5b6875');
+    if (st?.hi != null) {
+      put(`${Math.round(st.hi)}° / ${Math.round(st.summitLo)}°F`, right, y + 124, 40, 700, '#14202b');
+      put(t('base high / summit low'), right, y + 156, 22, 400, '#5b6875');
+    }
+    ctx.textAlign = 'left';
     // Big numbers: fresh snow and summit gust.
-    const fresh = st ? inch(st.overnight + st.during) : '–';
     let x = x0;
-    x += put(fresh, x, y + 132, 64, 800) + 6; x += put(t('in snow'), x, y + 132, 28, 500, '#5b6875') + 40;
-    x += put(st?.gust != null ? String(Math.round(st.gust)) : '–', x, y + 132, 64, 800, risk === 'high' ? '#c62828' : risk === 'mod' ? '#b26a00' : '#1e7d46') + 6;
-    put(t('mph gusts'), x, y + 132, 28, 500, '#5b6875');
-    put(`${wx(st?.code)[0]} ${wx(st?.code)[1]}`, W - P - 300, y + 56, 30, 500, '#5b6875', 280);
-    let line = y + 186;
-    if (risk === 'high') { put('💨 ' + t('Wind holds <em>likely</em>').replace(/<\/?em>/g, ''), x0, line, 30, 700, '#c62828'); line += 0; }
-    if (blocked.length) put('⛔ ' + (selPass() ? t('blackout') : t('{n} passes', { n: blocked.length })), risk === 'high' ? x0 + 420 : x0, line, 30, 700, '#c62828');
-    // Roads: the first route's level going up (and coming home if different), plus drive time.
-    const rt = data.routes.filter(x => x.resort === r.id)[0];
+    x += put(st ? inch(st.overnight + st.during) : '–', x, y + 128, 64, 800) + 6; x += put(t('in snow'), x, y + 128, 28, 500, '#5b6875') + 36;
+    x += put(st?.gust != null ? String(Math.round(st.gust)) : '–', x, y + 128, 64, 800, risk === 'high' ? '#c62828' : risk === 'mod' ? '#b26a00' : '#1e7d46') + 6;
+    put(t('mph gusts'), x, y + 128, 28, 500, '#5b6875');
+    // Measured snow and the next 3 days.
+    const facts = [];
+    if (c24) facts.push(`${t('Measured snow, 24h')} ${c24.delta > 0 ? '+' : ''}${c24.delta} in · ${t('depth {n} in', { n: c24.now })}`);
+    if (n3 != null) facts.push(t('{n} in over 3 days', { n: inch(n3) }));
+    put(facts.join(' · '), x0, y + 172, 25, 500, '#14202b', W - 2 * P - 60);
+    // Warnings: wind holds, blackout, NWS alerts.
+    const warn = [];
+    if (risk === 'high') warn.push('💨 ' + t('Wind holds <em>likely</em>').replace(/<\/?em>/g, ''));
+    if (st?.baseRain >= 0.05) warn.push('🌧 ' + t('rain at base {n} in', { n: inch(st.baseRain) }));
+    if (blocked.length) warn.push('⛔ ' + (selPass() ? t('{pass} blackout', { pass: t(selPass().name) }) : t('Blackout: {n} passes', { n: blocked.length })));
+    for (const al of alerts.slice(0, 1)) warn.push('⚠ ' + t(al.event));
+    if (warn.length) put(warn.join('   '), x0, y + 212, 26, 700, '#c62828', W - 2 * P - 60);
+    // Roads: first route, both directions, drive time, incidents, and the pass weather.
+    const rt = data.routes.filter(x2 => x2.resort === r.id)[0];
     if (rt) {
-      let rx = x0, ry = y + 236;
+      let rx = x0; const ry = y + 254;
+      if (day !== dayKey(Date.now())) rx += put(t('Roads now:'), rx, ry, 24, 600, '#5b6875') + 10;
       if (rt.worst >= 0) rx += pill(t(CHAIN_LABEL[rt.worst]), rx, ry, CHAIN_HEX[rt.worst]) + 10;
       if (rt.worstHome >= 0 && rt.worstHome !== rt.worst) { rx += put('↩', rx, ry, 30, 500, '#5b6875') + 8; rx += pill(t(CHAIN_LABEL[rt.worstHome]), rx, ry, CHAIN_HEX[rt.worstHome]) + 10; }
-      const d = data.drive?.[rt.id]?.minutes;
-      put([rt.name, d ? '🚗 ' + fmtMin(d) : '', rt.incidents?.length ? '⚠ ' + rt.incidents.length : ''].filter(Boolean).join(' · '), rx + 4, ry, 28, 500, '#14202b', W - P - rx - 24);
+      const d = data.drive?.[rt.id], pw = passNow((ROUTE_PASSES[rt.id] || [])[0]);
+      const bits = [rt.name, d?.minutes ? '🚗 ' + fmtMin(d.minutes) : '', rt.incidents?.length ? '⚠ ' + rt.incidents.length : '',
+        pw ? `${PASS_POINTS[ROUTE_PASSES[rt.id][0]].name} ${Math.round(pw.temp)}°F${pw.snow6 >= 0.1 ? ' ❄ ' + inch(pw.snow6) + ' in' : ''}` : ''].filter(Boolean);
+      put(bits.join(' · '), rx + 4, ry, 26, 500, '#14202b', W - P - rx - 24);
     }
     y += rowH;
   }
   // QR and link.
   const qr = qrcode(0, 'M'); qr.addData(shareUrl()); qr.make();
-  const n = qr.getModuleCount(), size = 260, cell = size / n, qx = W - P - size, qy = H - P - size;
+  const n = qr.getModuleCount(), size = 230, cell = size / n, qx = W - P - size, qy = H - P - size + 6;
   ctx.fillStyle = '#fff'; ctx.fillRect(qx - 12, qy - 12, size + 24, size + 24); ctx.fillStyle = '#000';
   for (let rr = 0; rr < n; rr++) for (let cc = 0; cc < n; cc++) if (qr.isDark(rr, cc)) ctx.fillRect(qx + cc * cell, qy + rr * cell, Math.ceil(cell), Math.ceil(cell));
-  put(t('Scan for live conditions'), P, qy + 60, 34, 700);
-  put(t('cameras, chain controls and this same view'), P, qy + 104, 28, 400, '#5b6875', qx - P - 30);
-  put(shareUrl().replace(/^https:\/\//, ''), P, qy + 160, 24, 500, '#00589c', qx - P - 30);
-  put(t('Snapshot: check QuickMap and the resort before you drive.'), P, qy + 210, 22, 400, '#5b6875', qx - P - 30);
+  put(t('Scan for live conditions'), P, qy + 52, 34, 700);
+  put(t('cameras, chain controls and this same view'), P, qy + 94, 26, 400, '#5b6875', qx - P - 30);
+  put(shareUrl().replace(/^https:\/\//, ''), P, qy + 146, 24, 500, '#00589c', qx - P - 30);
+  put(t('Snapshot: check QuickMap and the resort before you drive.'), P, qy + 190, 22, 400, '#5b6875', qx - P - 30);
   return new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error('canvas.toBlob failed')), 'image/png'));
+}
+// Phones get the system share sheet first; on a computer the sheet is awkward (its Copy puts both the image and
+// the text on the clipboard), so links are copied and images open a preview with explicit actions.
+const touch = () => matchMedia('(pointer: coarse)').matches;
+async function copyLink(url) {
+  try { await navigator.clipboard.writeText(url); toast(t('Link copied.')); } catch { prompt(t('Copy this link:'), url); }
 }
 async function shareAs(mode) {
   const url = shareUrl(), title = t('Epic Tahoe Conditions'), text = `${title}: ${shareText()}`;
   if (mode === 'link') {
-    if (navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (err) { if (err.name === 'AbortError') return; } }
-    try { await navigator.clipboard.writeText(url); toast(t('Link copied.')); } catch { prompt(t('Copy this link:'), url); }
-    return;
+    if (touch() && navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+    return copyLink(url);
   }
   if (!data.wx || !data.routes) { toast(t('Still loading, try again in a moment.')); return; }
   $('share').disabled = true;
   try {
     const blob = await buildImage(mode);
-    const file = new File([blob], `epic-tahoe-${state.day}-${mode}.png`, { type: 'image/png' });
-    // The link goes in the message text: shared images aren't clickable, the text is.
-    if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title, text: `${text}\n${url}` }); return; }
-      catch (err) { if (err.name === 'AbortError') return; }
-    }
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    try { await navigator.clipboard.writeText(url); toast(t('Image saved. Link copied.')); } catch { toast(t('Image saved.')); }
+    openShareDialog(blob, new File([blob], `epic-tahoe-${state.day}-${mode}.png`, { type: 'image/png' }), mode, title, text, url);
   } catch (err) {
     if (window.Sentry && !BOT) Sentry.captureException(err, { tags: { feature: 'share-image' } });
     toast(t("Couldn't make the image: {msg}", { msg: err.message }));
   } finally { $('share').disabled = false; }
 }
+let sd = null;
+function openShareDialog(blob, file, mode, title, text, url) {
+  if (sd) URL.revokeObjectURL(sd.src);
+  sd = { blob, file, title, text, url, src: URL.createObjectURL(blob) };
+  $('sdImg').src = sd.src;
+  $('sdImg').alt = t(mode === 'brief' ? '📱 Brief image' : '🗺️ Extended image');
+  $('shareDlgTitle').textContent = t(mode === 'brief' ? '📱 Brief image' : '🗺️ Extended image');
+  // Share… only where the browser can share files; it leads on phones, and on a computer Download leads.
+  const canShare = !!navigator.canShare?.({ files: [file] });
+  $('sdShare').hidden = !canShare;
+  $('sdShare').classList.toggle('primary', touch());
+  $('sdDownload').classList.toggle('primary', !touch() || !canShare);
+  $('sdCopyImg').hidden = !(navigator.clipboard?.write && window.ClipboardItem);
+  $('sdShare').parentElement.prepend(touch() ? $('sdShare') : $('sdDownload'));
+  $('shareDlg').showModal();
+}
+$('sdClose').addEventListener('click', () => $('shareDlg').close());
+$('shareDlg').addEventListener('click', e => { if (e.target === $('shareDlg')) $('shareDlg').close(); });
+$('sdShare').addEventListener('click', async () => {
+  try { await navigator.share({ files: [sd.file], title: sd.title, text: `${sd.text}\n${sd.url}` }); $('shareDlg').close(); }
+  catch (err) { if (err.name !== 'AbortError') toast(t("Couldn't share: {msg}", { msg: err.message })); }
+});
+$('sdDownload').addEventListener('click', () => {
+  Object.assign(document.createElement('a'), { href: sd.src, download: sd.file.name }).click();
+  toast(t('Image saved.'));
+});
+$('sdCopyImg').addEventListener('click', async () => {
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': sd.blob })]); toast(t('Image copied.')); }
+  catch { toast(t("Couldn't copy the image here; use Download instead.")); }
+});
+$('sdCopyLink').addEventListener('click', () => copyLink(sd.url));
+
 const shareMenu = open => { $('shareMenu').hidden = !open; $('share').setAttribute('aria-expanded', open); if (open) $('shareMenu').querySelector('button').focus(); };
 $('share').addEventListener('click', e => { e.stopPropagation(); shareMenu($('shareMenu').hidden); });
 $('shareMenu').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) { shareMenu(false); shareAs(b.dataset.mode); } });
@@ -1602,15 +1686,22 @@ function renderUpdated() {
 
 // Each source renders as soon as it arrives, so a slow one (SNOTEL) doesn't hold up the forecast.
 async function refreshWeather() {
-  loaded.wx = Date.now();  // stops tick() from starting another round while this one runs
+  if (busy.wx) return;
+  busy.wx = true;
   const done = () => { renderAll(); renderUpdated(); };
-  await Promise.all([
-    loadWeather().catch(err => fail('open-meteo', err, $('charts'))).then(done),
-    loadNws().then(done),
-    loadSnotel().then(() => { data.snotelState = 'ok'; }, err => { if (data.snotelState !== 'ok') data.snotelState = 'error'; fail('snotel', err); }).then(done),
-  ]);
+  let forecast = false;
+  try {
+    await Promise.all([
+      loadWeather().then(() => { forecast = true; loaded.wx = Date.now(); }, err => fail('open-meteo', err, $('charts'))).then(done),
+      loadNws().then(done),
+      loadSnotel().then(() => { data.snotelState = 'ok'; }, err => { if (data.snotelState !== 'ok') data.snotelState = 'error'; fail('snotel', err); }).then(done),
+    ]);
+  } finally { busy.wx = false; }
+  return forecast;
 }
 async function refreshRoads() {
+  if (busy.roads) return;
+  busy.roads = true;
   try {
     if (!data.routes) {
       const res = await fetch('routes.json');
@@ -1620,14 +1711,14 @@ async function refreshRoads() {
       if (!data.routes.some(r => r.id === state.route)) state.route = data.routes[0].id;
       renderCams(true);
     }
-    loaded.roads = Date.now();
     const done = () => { renderAll(); renderUpdated(); };
     await Promise.all([
-      loadRoads().then(done),
+      loadRoads().then(() => { loaded.roads = Date.now(); }).then(done),
       loadRoadApi().catch(err => fail('epic-api-road', err)).then(done),
       loadDrive().catch(err => fail('epic-api-drive', err)).then(done),
     ]);
   } catch (err) { fail(err.message.startsWith('routes') ? 'routes' : 'caltrans', err, $('routes')); }
+  finally { busy.roads = false; }
   renderAll(); renderUpdated();
 }
 
@@ -1641,7 +1732,7 @@ setInterval(tick, 60e3);
 document.addEventListener('visibilitychange', tick);
 $('refresh').addEventListener('click', () => { refreshRoads(); refreshWeather(); });
 
-$('theme').value = state.theme;
+for (const b of document.querySelectorAll('[data-theme-pick]')) b.setAttribute('aria-pressed', b.dataset.themePick === state.theme);
 applyStatic();
 renderPassSelect();
 stopPlay();

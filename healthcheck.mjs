@@ -43,8 +43,13 @@ async function checks() {
   const sn = await json('https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=834:CA:SNTL,518:CA:SNTL,1067:CA:SNTL' +
     `&elements=SNWD,WTEQ&duration=HOURLY&beginDate=${day(Date.now() - 2 * 864e5)}%2000:00&endDate=${day(Date.now() + 864e5)}%2000:00`, 'snotel',
     90000);  // NRCS is slow (5–30 s, sometimes more); the page waits 45 s and the check is lenient
-  const withData = sn.filter(s => s.data?.some(e => e.values?.some(v => v.value != null)));
-  if (withData.length < 2) throw new Error(`snotel: only ${withData.length} of 3 stations have recent data`);
+  // A station counts only if its newest snow-depth reading is under 12 h old (times are PST all year). The page
+  // calls a reading stale after 6 h; the check allows 12 because NRCS often posts a few hours late.
+  const newest = st => Math.max(...(st.data || []).filter(e => e.stationElement?.elementCode === 'SNWD')
+    .flatMap(e => (e.values || []).filter(v => v.value != null).map(v => Date.parse(v.date.replace(' ', 'T') + ':00-08:00'))), 0);
+  const fresh = sn.filter(st => Date.now() - newest(st) < 12 * 3.6e6);
+  if (fresh.length < 2) throw new Error(`snotel: only ${fresh.length} of 3 stations have a snow-depth reading from the last 12 h ` +
+    `(${sn.map(st => `${st.stationTriplet} ${newest(st) ? new Date(newest(st)).toISOString() : 'none'}`).join(', ')})`);
 
   let cams = 0;
   for (const kind of ['cc', 'cctv', 'cms', 'lcs']) for (const d of ['3', '10']) {

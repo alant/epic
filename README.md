@@ -1,6 +1,6 @@
 # epic.ahtang.com
 
-**Epic Tahoe Conditions**: one page for deciding between Northstar, Heavenly and Kirkwood on a given day.
+**Epic Tahoe Conditions**: one page for Bay Area skiers deciding which Epic resort at Tahoe to drive to on a given day: Northstar, Heavenly or Kirkwood.
 
 - Pick a ski day (today through 10 days out). Each resort card shows measured new snow (SNOTEL), fresh snow forecast for that day, summit gusts during lift hours (wind-hold risk), weather, rain at the base, NWS alerts and forecast text, and the live chain-control level on the drive.
 - A 10-day grid and hourly snow and summit-gust charts compare the three resorts side by side.
@@ -8,7 +8,7 @@
 - Cameras: every Caltrans camera along the selected route, numbered in driving order, on a map with the route colored by chain-control level. Click one to open a larger view and replay the last 3 hours.
 - Pass blackout dates for 2026–27: pick your pass (Epic, Epic Local, Tahoe Local, Tahoe Value, Epic Day…) and blacked-out days are flagged on the day picker, the cards and the 10-day grid, with a season calendar.
 - Posts on X from the resorts, Caltrans District 3 and 10, CHP Truckee and NWS Reno/Sacramento, with help signing in to X (X only shows embedded posts to signed-in viewers).
-- Share this view as a link, a one-screen image or a full image. The images include a QR code back to the same live view, for when there's no reception.
+- Share this view as a link, a one-screen image or an extended image. The images include a QR code back to the same live view, for when there's no reception.
 - English and Simplified Chinese (follows the browser; the EN/中文 switch saves an override).
 
 Static page with no build step, served by GitHub Pages, plus a small Cloudflare Worker in `worker/` (epic-api.ahtang.com) for CHP incidents, Caltrans highway text and drive times.
