@@ -149,7 +149,7 @@ window.ZH = {
   'snow': '降雪',
   'Snow': '雪',
   'Snow report': '雪况报告',
-  'Closures and storms from Caltrans, CHP and the Weather Service, for the route picked above. Each resort\'s own X account is linked at the top of its card.': 'Caltrans、CHP 和气象局发布的封路与暴风雪消息，对应上方选择的路线。各雪场自己的 X 账号链接在雪场卡片顶部。',
+  'Closures and storms from Caltrans, CHP and the Weather Service, for the route picked above. Each resort\'s own X account is linked at the bottom of its card.': 'Caltrans、CHP 和气象局发布的封路与暴风雪消息，对应上方选择的路线。各雪场自己的 X 账号链接在雪场卡片底部。',
   'Road and weather updates on X': 'X 上的路况与天气消息',
   'SNOTEL not responding': 'SNOTEL 无响应',
   'Snow report, lifts, wind holds': '雪况、缆车、大风停运',

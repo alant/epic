@@ -58,6 +58,7 @@
     --soft: #eef2f6; --night: rgba(20, 32, 43, .06);
     --northstar: #bd7f32; --heavenly: #ea2d2e; --kirkwood: #231f20;  /* the resorts' own favicon colors; see RESORT_LOGOS */
     --northstar-bg: #fff; --northstar-ink: #bd7f32;  /* Northstar's badge: gold star on white */
+    --northstar-text: #8a5a1f;  /* the gold darkened for small text on white (5.9:1; #bd7f32 is 3.4:1), used by the map pin */
     --snowbar: #9aaabb;  /* snowfall bars: neutral, so they don't read as a resort's color */
     --c0: #3d8b5a; --c1: #c99400; --c2: #e06c00; --c3: #d32f2f; --c4: #6b21a8; --cnone: #9aa5b1;
     --good: #1e7d46; --warn: #b26a00; --bad: #c62828; --badbg: #fdecec; --warnbg: #fff4e0;
@@ -436,7 +437,7 @@
   </section>
 
   <section id="social">
-    <div class="sh"><h2 data-t>Road and weather updates on X</h2><p class="note" data-t>Closures and storms from Caltrans, CHP and the Weather Service, for the route picked above. Each resort's own X account is linked at the top of its card.</p></div>
+    <div class="sh"><h2 data-t>Road and weather updates on X</h2><p class="note" data-t>Closures and storms from Caltrans, CHP and the Weather Service, for the route picked above. Each resort's own X account is linked at the bottom of its card.</p></div>
     <p class="grp" id="feedsRoadsFor"></p>
     <div class="social roads" id="feedsRoads"></div>
   </section>
@@ -1415,7 +1416,7 @@ function dirHtml(r, dir) {
 }
 function driveHtml(r, dir = 'up', compact = false) {
   const d = drv(r.id, dir);
-  if (d?.error) return ` <span class="drive note" title="${esc(d.error)}">🚗 ${esc(t('drive time unavailable'))}</span>`;
+  if (d?.error) return ` <span class="drive note" title="${esc(d.error)}">🚗 ${esc(t('drive time unavailable'))}${fn()}</span>`;
   if (!d || d.minutes == null) return '';
   const slow = slowBy(d), extra = delayText(d);
   const old = d.asOf ? t('as of {time}', { time: timeFmt.format(d.asOf) }) : '';  // an older time kept after a TomTom failure
@@ -1491,7 +1492,7 @@ function initMap() {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
   routeLayer = L.layerGroup().addTo(map);
   camLayer = L.layerGroup().addTo(map);
-  for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="resortpin" style="--rc:var(--${r.id});--rb:var(--${r.id}-bg, var(--${r.id}));--rci:var(--${r.id}-ink, #fff)">${esc(r.name)}</span>` }), keyboard: false }).addTo(map);
+  for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="resortpin" style="--rc:var(--${r.id});--rb:var(--${r.id}-bg, var(--${r.id}));--rci:var(--${r.id}-text, var(--${r.id}-ink, #fff))">${esc(r.name)}</span>` }), keyboard: false }).addTo(map);
   map.fitBounds(L.latLngBounds(selRoute().line), { padding: [20, 20] });
   map.on('click', () => map.scrollWheelZoom.enable());
 }
