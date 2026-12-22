@@ -277,7 +277,6 @@ window.ZH = {
   "Paid (city rates), no reservation": "收费（市政价格），无需预约",
   "Walk to Chairs 5 and 6": "步行到 5 号和 6 号缆车",
   "Walk to Chair 7 and the ski school": "步行到 7 号缆车和滑雪学校",
-  "Longer walk or shuttle": "步行较远或坐班车",
   "Free, but reserve before 11:30am": "免费，但 11:30am 前需预约",
   "{n} incidents": "{n} 起事故",
   "Phone's choice": "由手机选择",
@@ -290,4 +289,7 @@ window.ZH = {
   "Navigation app": "导航应用",
   "Auto: {app} on this device": "自动：本设备使用 {app}",
   "as of {time}": "截至 {time}",
+  "Lowest Chair 7 lot, below Timber Creek": "7 号缆车最下方的停车场，在 Timber Creek 下面",
+  "Roadside, north of Loop Rd near Hwy 88; longer walk": "路边停车，在 Loop Rd 以北、靠近 88 号公路；步行较远",
+  "On Hwy 88 just east of Kirkwood Meadows Dr; longer walk": "在 88 号公路上、Kirkwood Meadows Dr 东边；步行较远",
 };

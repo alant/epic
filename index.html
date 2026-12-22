@@ -532,7 +532,7 @@ const PARKING = {
       { name: 'Village View Lots', q: 'Big Springs Dr, Truckee, CA 96161', access: 'Free shuttle to the Village', weekday: 'Free', rule: '$20 or free with 4+ people; reservation before 11:30am, free after' },
       { name: 'Castle Peak Lots', q: '200 Northstar Dr, Truckee, CA 96161', access: 'Free shuttle (until 10pm on weekends)', weekday: 'Free', rule: 'Free, no reservation', free: true, nores: true },
     ] },
-  heavenly: { book: 'https://www.parkheavenly.com', peak: ['2026-12-12/24', '2026-12-26/31', '2027-01-01/03', '2027-01-09/10', '2027-01-16/18', '2027-01-23/24', '2027-01-30/31',
+  heavenly: { book: 'https://www.parkheavenly.com', peak: ['2026-12-12/13', '2026-12-19/24', '2026-12-26/31', '2027-01-01/03', '2027-01-09/10', '2027-01-16/18', '2027-01-23/24', '2027-01-30/31',
       '2027-02-06/07', '2027-02-13/15', '2027-02-19/21', '2027-02-27/28', '2027-03-06/07', '2027-03-13/14', '2027-03-20/21', '2027-03-27/28', '2027-04-03/04'],
     lots: [
       { name: 'California Lodge', q: '3860 Saddle Rd, South Lake Tahoe, CA 96150', access: 'Lifts at the lodge; free shuttle to the Village', weekday: 'Free', rule: '$20 or free with 4+ people; reservation before 11:30am, free after' },
@@ -544,7 +544,10 @@ const PARKING = {
     lots: [
       { name: 'Village, VIP and Red Cliffs lots', q: 'Red Cliffs Lodge, Kirkwood, CA 95646', access: 'Walk to Chairs 5 and 6', weekday: 'Free', rule: '$20 or free with 4+ people; reservation before 11:30am, free after' },
       { name: 'Timber Creek lots (Chair 7)', q: 'Timber Creek Lodge, Kirkwood, CA 95646', access: 'Walk to Chair 7 and the ski school', weekday: 'Free', rule: '$20 or free with 4+ people; reservation before 11:30am, free after' },
-      { name: 'Lower 7, Kirkwood Meadows Dr, Kirkwood Inn', q: 'Kirkwood Inn, Kirkwood, CA 95646', access: 'Longer walk or shuttle', weekday: 'Free', rule: 'Free, but reserve before 11:30am' },
+      // The three free lots. Kirkwood publishes no addresses for them (only a parking map), so the targets are landmarks.
+      { name: 'Lower 7 lot', q: 'Timber Creek Lodge, Kirkwood, CA 95646', access: 'Lowest Chair 7 lot, below Timber Creek', weekday: 'Free', rule: 'Free, but reserve before 11:30am' },
+      { name: 'Kirkwood Meadows Drive', q: 'Kirkwood Meadows Dr & CA-88, Kirkwood, CA 95646', access: 'Roadside, north of Loop Rd near Hwy 88; longer walk', weekday: 'Free', rule: 'Free, but reserve before 11:30am' },
+      { name: 'Kirkwood Inn', q: 'Kirkwood Inn & Saloon, Highway 88, Kirkwood, CA 95646', access: 'On Hwy 88 just east of Kirkwood Meadows Dr; longer walk', weekday: 'Free', rule: 'Free, but reserve before 11:30am' },
     ] },
 };
 const SEASON = ['2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04'];
