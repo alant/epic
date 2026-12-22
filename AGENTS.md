@@ -30,7 +30,7 @@
 
 ## Local development
 
-`node dev.mjs` (port 8787 by default) serves the site with live reload. The reload connection never closes, so for headless Chrome screenshots use the DevTools protocol (`Page.captureScreenshot`), not `--virtual-time-budget`. `localStorage` key `epic.prefs` holds the theme, the language override, the chosen pass, the route, the parking sort (`parkSort`) and the navigation app (`mapApp`). Each value is validated on read.
+`node dev.mjs` (port 8787 by default) serves the site with live reload. The reload connection never closes, so for headless Chrome screenshots use the DevTools protocol (`Page.captureScreenshot`), not `--virtual-time-budget`. `localStorage` key `epic.prefs` holds the theme, the language override, the chosen pass, the route, the parking sort (`parkSort`), the navigation app (`mapApp`) and the temperature unit (`temp`: `F` or `C`; default °F for US-English browsers and °C otherwise). Temperatures stay in °F internally (Open-Meteo is asked for fahrenheit, and the "icy" check uses 26–34°F); `deg()` and `degPair()` convert them for display, with the unit on every value, including both share images. Each value is validated on read.
 
 ## Language (English / 简体中文)
 

@@ -24,7 +24,7 @@ window.ZH = {
   'Auto': '自动',
   'Avalanche Warning': '雪崩警告',
   'Avalanche Watch': '雪崩预警',
-  'base high {h}°F, summit low {l}°F': '山脚最高 {h}°F，山顶最低 {l}°F',
+  'base high {h}, summit low {l}': '山脚最高 {h}，山顶最低 {l}',
   'blackout': '禁用',
   'Blackout {day} for:': '{day}禁用的季卡：',
   'Blackout for:': '禁用：',
