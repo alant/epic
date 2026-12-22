@@ -70,7 +70,7 @@ async function checks() {
 
 async function checkIn(status) {
   if (process.env.SENTRY_CHECKIN !== '1') return;
-  await fetch(CRONS, {
+  const res = await fetch(CRONS, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -86,7 +86,10 @@ async function checkIn(status) {
         recovery_threshold: 1,
       },
     }),
+    signal: AbortSignal.timeout(30000),
   });
+  // A rejected check-in records nothing (and a rejected first one never creates the monitor), so fail the job.
+  if (!res.ok) throw new Error(`Sentry check-in (${status}): HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
 }
 
 try {

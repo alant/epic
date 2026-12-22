@@ -8,8 +8,9 @@
   // Per-IP limit on top of the edge cache: 60 requests a minute is far above what one open page needs
   // (it polls every few minutes) and cuts off anything scripted.
   "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }],
-  // Shared cache across data centers (see src/index.js): one key per endpoint.
-  "kv_namespaces": [{ "binding": "EPIC_CACHE", "id": "e6248699a1f54e60aae3b0bfd87726c4" }],
+  // One global Refresher (src/index.js) owns every upstream call, so all data centers share one refresh per TTL.
+  "durable_objects": { "bindings": [{ "name": "REFRESHER", "class_name": "Refresher" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Refresher"] }],
   "observability": { "enabled": true }
   // Secret (not in this file): TOMTOM_KEY, for /v1/drive. Set with `npx wrangler secret put TOMTOM_KEY`.
 }

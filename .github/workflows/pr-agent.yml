@@ -26,12 +26,12 @@ jobs:
         uses: docker://pragent/pr-agent@sha256:94c7134dc1d6addde4e3d62738d6076996e3cf0ef561fc5e15eb72d46667e2dd
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          config.model: "gemini/gemini-4-hydrogen"
-          # Total order: 1) Gemini 4 Hydrogen, 2) Gemini 3.8 Flash, 3) Gemini 3.6 Flash,
-          # 4) Gemini 3.5 Flash Lite.
+          config.model: "gemini/gemini-helium"
+          # Total order: 1) Gemini Helium (`gemini-helium`, GA 2026-12-18, Hydrogen's successor; Google dropped
+          # the "4"), 2) Gemini 4 Hydrogen, 3) Gemini 3.8 Flash, 4) Gemini 3.6 Flash, 5) Gemini 3.5 Flash Lite.
           # One attempt per model — enough coverage without redundant retries. Not 3.7 Flash
           # or 3.5 Flash: Google routes them to 3.8 / 3.6 Flash (checked 2026-12-16).
-          config.fallback_models: '["gemini/gemini-3.8-flash", "gemini/gemini-3.6-flash", "gemini/gemini-3.5-flash-lite"]'
+          config.fallback_models: '["gemini/gemini-4-hydrogen", "gemini/gemini-3.8-flash", "gemini/gemini-3.6-flash", "gemini/gemini-3.5-flash-lite"]'
           # PR-Agent otherwise retries the same model 4x on 429/5xx and again on timeout.
           config.num_retries: "0"
           config.retry_same_model_on_timeout: "false"

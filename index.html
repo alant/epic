@@ -643,7 +643,12 @@ async function fetchJson(url, kind, { retry = true } = {}) {
     if (retry) { await new Promise(r => setTimeout(r, 2000)); return fetchJson(url, kind, { retry: false }); }
     throw new SourceError(`${kind}: network error (${err.message}) for ${url}`, 'warning');
   }
-  if (!res.ok) throw new SourceError(`${kind}: HTTP ${res.status} from ${url}`, 'error');
+  if (!res.ok) {
+    // epic-api explains failures in its JSON body (e.g. which secret is missing); keep that in the message.
+    let detail = '';
+    try { const j = await res.json(); detail = j.error || (j.errors || []).join('; '); } catch {}
+    throw new SourceError(`${kind}: HTTP ${res.status} from ${url}${detail ? ` (${detail})` : ''}`, 'error');
+  }
   try { return await res.json(); } catch { throw new SourceError(`${kind}: response is not JSON from ${url}`, 'error'); }
 }
 function fail(kind, err, el) {
@@ -759,9 +764,7 @@ async function loadRoadApi() {
   matchIncidents();
 }
 async function loadDrive() {
-  const res = await fetch(`${API}/v1/drive`, { signal: AbortSignal.timeout(45000) }).catch(err => { throw new SourceError(`epic-api-drive: network error (${err.message})`, 'warning'); });
-  const j = await res.json().catch(() => ({}));
-  if (!res.ok) throw new SourceError(j.error || `epic-api-drive: HTTP ${res.status}${j.errors?.length ? ` (${j.errors.join('; ')})` : ''}`, 'error');
+  const j = await fetchJson(`${API}/v1/drive`, 'epic-api-drive');
   data.drive = j.routes || {};
   if (j.errors?.length) report('epic-api-drive', `epic-api /v1/drive: some routes failed: ${j.errors.join('; ')}`, 'warning');
 }
@@ -1704,7 +1707,7 @@ async function refreshRoads() {
   busy.roads = true;
   try {
     if (!data.routes) {
-      const res = await fetch('routes.json');
+      const res = await fetch('routes.json', { signal: AbortSignal.timeout(20000) });  // a stalled request mustn't hold the busy flag
       if (!res.ok) throw new SourceError(`routes.json: HTTP ${res.status}`, 'error');
       data.routes = await res.json();
       data.routes.forEach(prepRoute);

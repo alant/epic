@@ -1,3 +1,5 @@
+import { DurableObject } from 'cloudflare:workers';
+
 // epic-api: the small backend for epic.ahtang.com. It fetches sources a browser can't read directly
 // (no CORS headers) and serves them as JSON:
 //
@@ -7,16 +9,15 @@
 // Lift status isn't here: the Vail resort sites (Akamai bot check) and liftie.info (Cloudflare challenge) both
 // refused requests from Workers in Dec 2026, so it would need a real headless browser.
 //
-// Answers are cached in two layers: the Cache API (per Cloudflare data center, free and instant) and KV
-// (EPIC_CACHE, global), which holds the last answer with its time. A data center that misses its own cache uses the
-// KV copy while it's fresh, so upstream sites (and TomTom's daily quota) see about one request per TTL in total,
-// not one per data center. KV is eventually consistent (up to ~60 s), so two data centers can occasionally both
-// refresh; with 5-minute TTLs that stays far under TomTom's 2,500 a day and KV's 1,000 free writes a day. A per-IP rate limit (RATE_LIMITER binding) turns away
+// Answers are cached in two layers: the Cache API (per Cloudflare data center, free and instant), then one global
+// Refresher Durable Object that holds the last answer and is the only place upstream calls happen, one refresh at a
+// time per endpoint. So upstream sites (and TomTom's daily quota: 4 calls per refresh, ~1,150 a day) see at most
+// one refresh per TTL in total, whatever the number of data centers or concurrent visitors. A per-IP rate limit (RATE_LIMITER binding) turns away
 // anything hammering the Worker itself. Only the site's origins get CORS headers.
 
 const ORIGINS = [/^https:\/\/epic\.ahtang\.com$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 const UA = 'epic.ahtang.com (+https://epic.ahtang.com; conditions page)';
-const TTL = { road: 300, drive: 300 };  // seconds; each refresh is one KV write (~576 a day for both)
+const TTL = { road: 300, drive: 300 };  // seconds
 
 // ---------- CHP incidents ----------
 // media.chp.ca.gov/sa_xml/sa.xml lists every open incident in the state. These are the CHP areas the drives cross.
@@ -153,31 +154,52 @@ export default {
       out.headers.set('x-cache', how);
       return out;
     };
-    // Layer 2: the shared KV copy, while it's younger than the TTL (60 s for a failure).
-    if (env.EPIC_CACHE) {
-      const kv = await env.EPIC_CACHE.get(kind, 'json');
-      const age = kv ? (Date.now() - kv.at) / 1000 : Infinity;
-      if (kv && age < (kv.status === 200 ? TTL[kind] : 60)) return send(kv.status, kv.body, Math.round(age), 'kv');
-    }
-
-    let status = 200, body;
-    try {
-      if (kind === 'road') {
-        const [chp, hw] = await Promise.allSettled([chpIncidents(), highwayText()]);
-        body = { chp: chp.value ?? null, highways: hw.value?.highways ?? null, highwaysAsOf: hw.value?.asOf ?? null,
-          errors: [chp.reason?.message, hw.reason?.message].filter(Boolean) };
-        for (const e of body.errors) console.error(e);
-        if (!chp.value && !hw.value) status = 502;
-      } else {
-        ({ status, body } = await drive(env));
-      }
-    } catch (err) {
-      console.error(err.stack || err.message);
-      status = 502; body = { error: err.message };
-    }
-    body.fetched = Date.now();
-    // Good answers are kept for the full TTL and failures for 60 s, so an outage upstream isn't hammered either.
-    if (env.EPIC_CACHE) ctx.waitUntil(env.EPIC_CACHE.put(kind, JSON.stringify({ at: body.fetched, status, body }), { expirationTtl: 3600 }));
-    return send(status, body, 0, 'miss');
+    // Layer 2: the one Refresher Durable Object, which owns the upstream calls for every data center.
+    const { status, body, at, fresh } = await env.REFRESHER.get(env.REFRESHER.idFromName('global')).answer(kind);
+    return send(status, body, Math.round((Date.now() - at) / 1000), fresh ? 'miss' : 'shared');
   },
 };
+
+// Upstream work for one endpoint: what the Refresher runs at most once per TTL.
+async function produce(kind, env) {
+  let status = 200, body;
+  try {
+    if (kind === 'road') {
+      const [chp, hw] = await Promise.allSettled([chpIncidents(), highwayText()]);
+      body = { chp: chp.value ?? null, highways: hw.value?.highways ?? null, highwaysAsOf: hw.value?.asOf ?? null,
+        errors: [chp.reason?.message, hw.reason?.message].filter(Boolean) };
+      for (const e of body.errors) console.error(e);
+      if (!chp.value && !hw.value) status = 502;
+    } else {
+      ({ status, body } = await drive(env));
+    }
+  } catch (err) {
+    console.error(err.stack || err.message);
+    status = 502; body = { error: err.message };
+  }
+  body.fetched = Date.now();
+  return { status, body, at: body.fetched };
+}
+
+// A single, global Durable Object (named "global"): all data centers ask it when their own cache misses. It keeps
+// the last answer per endpoint (in memory and in its storage, so a restart doesn't refetch) and runs at most one
+// upstream refresh per endpoint at a time; callers that arrive during a refresh wait for that same promise. So
+// upstream calls are capped at one per TTL (60 s after a failure) however many data centers miss at once.
+export class Refresher extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.mem = {};
+    this.inflight = {};
+  }
+  async answer(kind) {
+    const cur = this.mem[kind] ?? (this.mem[kind] = await this.ctx.storage.get(kind));
+    if (cur && Date.now() - cur.at < (cur.status === 200 ? TTL[kind] : 60) * 1000) return { ...cur, fresh: false };
+    this.inflight[kind] ??= produce(kind, this.env).then(async v => {
+      this.mem[kind] = v;
+      await this.ctx.storage.put(kind, v);
+      return v;
+    }).finally(() => { delete this.inflight[kind]; });
+    return { ...(await this.inflight[kind]), fresh: true };
+  }
+}
+
