@@ -201,12 +201,17 @@ async function produce(kind, env) {
 
 // A drive leg that failed this time keeps its previous time if that's under 30 minutes old, marked with when it was
 // measured (`asOf`), so a TomTom hiccup shows a slightly older time rather than none. The error stays listed.
+// This also covers every leg failing at once (a 502): recovered legs make it a 200 again. A 503 for a missing key
+// has no `routes`, so it passes through unchanged.
 function keepGoodLegs(v, prev) {
-  if (v.status !== 200 || !prev?.body?.routes) return v;
+  if (!v.body?.routes || !prev?.body?.routes) return v;
+  let anyOk = false;
   for (const [id, legs] of Object.entries(v.body.routes)) for (const dir of ['up', 'home']) {
     const old = prev.body.routes[id]?.[dir], asOf = old?.asOf ?? prev.at;
     if (legs[dir]?.error && old?.minutes != null && Date.now() - asOf < 30 * 60e3) legs[dir] = { ...old, asOf };
+    if (legs[dir]?.minutes != null) anyOk = true;
   }
+  if (anyOk) v.status = 200;
   return v;
 }
 
