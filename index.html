@@ -175,13 +175,14 @@
   .flag.bad { background: var(--badbg); color: var(--bad); border: 1px solid var(--bad); }
   .flag.warn { background: var(--warnbg); color: var(--warn); border: 1px solid var(--warn); }
   .flag small { display: block; font-weight: 400; color: var(--ink); }
-  /* Three tiles in a row when the card has room for each one's text on a line (about 370px): the measured-snow tile at
-     its natural width, the other two sharing the rest. In a narrower card (phones, and three cards across on a ~1000px
-     screen) the measured tile spans the top and the chosen day's two tiles sit side by side below it. */
-  .stats { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  /* Three tiles in a row when the card has room for each one's text on a line (about 370px): the measured-snow and
+     fresh-snow tiles at their natural width (up to 40% and 36%), so "0.3 overnight + 0 day" stays on one line, and the
+     gust tile takes the rest. In a narrower card (phones, and three cards across on a ~1000px screen) the measured tile
+     spans the top and the chosen day's two tiles sit side by side below it, fresh snow again at its natural width. */
+  .stats { display: grid; grid-template-columns: fit-content(40%) fit-content(36%) minmax(0, 1fr); gap: 8px; }
   .statwrap { container-type: inline-size; }
   @container (max-width: 369px) {
-    .stats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .stats { grid-template-columns: fit-content(55%) minmax(0, 1fr); }
     .stats > .stat:first-child { grid-column: 1 / -1; }
   }
   .stat { background: var(--soft); border-radius: 6px; padding: 6px 8px; min-width: 0; }
@@ -190,8 +191,7 @@
   .stat .v { font-size: 20px; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .stat .v small { font-size: 12px; font-weight: 500; color: var(--muted); }
   .stat .s { font-size: 11px; color: var(--muted); }
-  .stat .s.src { width: 0; min-width: 100%; }  /* the station lines wrap instead of widening the tile */
-  .best { display: inline-block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--good); margin-left: 4px; }
+  .stat .s.src { width: 0; min-width: 100%; }  /* the station line wraps instead of widening the tile */
   .row { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
   .row .lbl { color: var(--muted); min-width: 52px; font-size: 12px; padding-top: 1px; }
   .chips { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -221,7 +221,6 @@
   .grid td .sn { font-weight: 700; font-size: 14px; }
   .grid td .sn.big { color: var(--accent); }
   .grid td .gu { display: block; }
-  .grid td .hold { display: block; font-weight: 600; color: var(--bad); font-size: 11px; line-height: 1.25; }
   em { font-style: italic; font-weight: 700; text-decoration: underline dotted; text-underline-offset: 2px; }
   .grid td .tp { color: var(--muted); display: block; }
   .grid td .rn { color: var(--warn); display: block; }
@@ -761,7 +760,7 @@ const inch = v => v == null ? '–' : v < 0.05 ? '0' : v < 10 ? v.toFixed(1) : M
 const DIRS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 const compass = d => d == null ? '' : t(DIRS[Math.round(d / 22.5) % 16]);
 const riskOf = g => g == null ? null : Math.round(g) >= GUST_HOLD ? 'high' : Math.round(g) >= GUST_WINDY ? 'mod' : 'low';
-const RISK_TEXT = { high: 'Wind holds <em>likely</em>', mod: 'Breezy up top', low: 'Calm' };  // keys may hold markup
+const RISK_TEXT = { high: 'Wind holds <em>likely</em>', mod: 'Breezy', low: 'Calm' };  // keys may hold markup
 
 // WMO weather codes → emoji + words.
 function wx(code, day = true) {
@@ -1130,6 +1129,21 @@ function dailyOf(series) {
   return d.time.map((tm, i) => ({ key: dayKey(tm * 1000), code: d.weather_code[i], hi: d.temperature_2m_max[i], lo: d.temperature_2m_min[i],
     snow: d.snowfall_sum[i], rain: d.rain_sum[i], gust: d.wind_gusts_10m_max[i], dir: d.wind_direction_10m_dominant[i] }));
 }
+// The day's weather icon from the lift hours, not Open-Meteo's daily code, which is the worst hour of all 24 (a clear
+// morning followed by an overcast evening showed as ☁️ all day). Any rain or snow from 9 to 4 wins, the heaviest code;
+// fog counts if it lasts half the hours, otherwise as overcast; a mix of clear and overcast hours is partly cloudy.
+function liftCode(hours) {
+  const codes = hours.map(h => h.code).filter(c => c != null);
+  if (!codes.length) return null;
+  const top = Math.max(...codes);
+  if (top >= 51) return top;
+  const fog = codes.filter(c => c === 45 || c === 48);
+  if (fog.length * 2 >= codes.length) return Math.max(...fog);
+  const sky = codes.map(c => c > 3 ? 3 : c);
+  if (sky.every(c => c <= 1)) return Math.max(...sky);
+  if (sky.every(c => c === 3)) return 3;
+  return 2;
+}
 // Numbers for one resort on one ski day. "Gust" is the strongest hourly summit gust from 9am to 4pm, the hours
 // lifts run, so a windy night doesn't count; the grid and the cards both use it.
 const statsCache = new Map();
@@ -1155,7 +1169,7 @@ function dayStats(id, key) {
     baseRain: baseDay.reduce((s, h) => s + h.rain, 0),
     daily: dailyOf(w.summit).find(d => d.key === key), baseDaily: dailyOf(w.base).find(d => d.key === key),
   };
-  out.code = out.daily?.code;
+  out.code = liftCode(lifts) ?? out.daily?.code;
   statsCache.set(ck, out);
   return out;
 }
@@ -1202,9 +1216,6 @@ function passFlag(r, key) {
 }
 function renderCards() {
   const stats = Object.fromEntries(RESORTS.map(r => [r.id, state.day ? dayStats(r.id, state.day) : null]));
-  const fresh = RESORTS.map(r => stats[r.id] ? stats[r.id].overnight + stats[r.id].during : null).filter(v => v != null);
-  const mostSnow = Math.max(...fresh);
-  const calmest = Math.min(...RESORTS.map(r => stats[r.id]?.gust).filter(v => v != null));
   const dn = state.day ? dayName(state.day) : '';
   $('cards').innerHTML = RESORTS.map(r => {
     const s = stats[r.id];
@@ -1223,16 +1234,14 @@ function renderCards() {
       ${risk === 'high' ? `<div class="flag bad">💨 ${t('Wind holds <em>likely</em> {day}', { day: esc(dn) })}<small>${esc(t('Summit gusts to {g} mph from the {d} between 9am and 4pm. Upper lifts often stop above 45 mph.', { g: Math.round(s.gust), d: compass(s.gustDir) }))}</small></div>` : ''}
       <div class="statwrap"><div class="stats">
         <div class="stat"><div class="k">${esc(t('Measured snow, last 24h'))}</div>
-          <div class="v">${c24 ? signed(c24.delta) : '–'}<small> in</small></div>
+          <div class="v">${c24 ? signed(c24.delta) : '–'}<small> in</small>${c24?.delta < 0 && !(w24?.delta > 0) ? ` <small class="nw">${esc(t('settling, no new snow'))}</small>` : ''}</div>
           <div class="s">${c72 ? esc(t('72h {d} in · depth {n} in', { d: signed(c72.delta), n: c72.now })) : esc(data.snotelState === 'loading' ? t('Loading…') : data.snotelState === 'error' ? t('SNOTEL not responding') : t('no reading'))}${stale ? ' · ' + esc(t('stale')) : ''}</div>
-          ${c24?.delta < 0 && !(w24?.delta > 0) ? `<div class="s">${esc(t('settling, no new snow'))}</div>` : ''}
-          <div class="s src" title="${esc(t('SNOTEL {name} ({ft} ft, {mi} mi away)', { name: r.snotel.name, ft: r.snotel.ft.toLocaleString(), mi: r.snotel.mi }) + (w24 ? t(', {n} in water 24h', { n: signed(round(w24.delta, 1)) }) : ''))}">${esc(t('{name} station, {mi} mi away', { name: r.snotel.name, mi: r.snotel.mi }))}</div>
-          <div class="s src">${esc(t('model at summit: {n} in', { n: inch(m24) }))}</div></div>
+          <div class="s src"><span class="nw" title="${esc(t('SNOTEL {name} ({ft} ft, {mi} mi away)', { name: r.snotel.name, ft: r.snotel.ft.toLocaleString(), mi: r.snotel.mi }) + (w24 ? t(', {n} in water 24h', { n: signed(round(w24.delta, 1)) }) : ''))}">${esc(t('{name} station, {mi} mi away', { name: r.snotel.name, mi: r.snotel.mi }))}</span> · <span class="nw">${esc(t('model at summit: {n} in', { n: inch(m24) }))}</span></div></div>
         <div class="stat"><div class="k">${esc(t('Fresh snow {day}', { day: dn }))}</div>
-          <div class="v">${s ? inch(fr) : '–'}<small> in</small>${s && fr >= 0.5 && fr === mostSnow ? `<span class="best">${esc(t('most'))}</span>` : ''}</div>
-          <div class="s" title="${esc(t('Night is 4pm the day before until 9am; day is 9am–4pm, while the lifts run.'))}">${s ? esc(t('{a} night + {b} day', { a: inch(s.overnight), b: inch(s.during) })) : ''}</div></div>
+          <div class="v">${s ? inch(fr) : '–'}<small> in</small></div>
+          ${s && inch(fr) !== '0' ? `<div class="s" title="${esc(t('Overnight is 4pm the day before until 9am; day is 9am–4pm, while the lifts run.'))}">${esc(t('{a} overnight + {b} day', { a: inch(s.overnight), b: inch(s.during) }))}</div>` : ''}</div>
         <div class="stat"><div class="k">${esc(t('Summit gust'))}${liftFn()}</div>
-          <div class="v ${risk ? 'risk-' + risk : ''}">${s?.gust != null ? Math.round(s.gust) : '–'}<small> mph</small>${s?.gust != null && s.gust === calmest ? `<span class="best">${esc(t('calmest'))}</span>` : ''}</div>
+          <div class="v ${risk ? 'risk-' + risk : ''}">${s?.gust != null ? Math.round(s.gust) : '–'}<small> mph</small></div>
           <div class="s">${risk ? `${t(RISK_TEXT[risk])} · ${esc(compass(s.gustDir))}` : ''}</div></div>
       </div></div>
       <div class="row"><span class="lbl">${esc(t('Weather'))}</span><span><span class="wxi" role="img" title="${esc(words)}" aria-label="${esc(words)}">${icon}</span>${s?.hi != null ? ` <span class="wxt">${esc(t('Base'))} <b>${degPair(s.hi, s.lo)}</b> · ${esc(t('Summit'))} <b>${degPair(s.summitHi, s.summitLo)}</b>${liftFn()}</span>` : ''}${s?.baseRain >= 0.05 ? ` <b class="risk-mod">${esc(t('rain at base {n} in', { n: inch(s.baseRain) }))}</b>` : ''}
@@ -1256,10 +1265,9 @@ function renderGrid() {
       if (!d) return '<td></td>';
       const risk = riskOf(s.gust);
       const blocked = blockedPasses(r.id, k);
-      return `<td data-day="${k}" class="${k === state.day ? 'sel' : ''} ${blocked.length && selPass() ? 'blk' : ''}"${blocked.length ? ` title="${esc(t('Blackout for:') + ' ' + blocked.map(p => t(p.name)).join(t(', ')))}"` : ''}><span class="ic" title="${esc(wx(d.code)[1])}">${wx(d.code)[0]}</span><br>
+      return `<td data-day="${k}" class="${k === state.day ? 'sel' : ''} ${blocked.length && selPass() ? 'blk' : ''}"${blocked.length ? ` title="${esc(t('Blackout for:') + ' ' + blocked.map(p => t(p.name)).join(t(', ')))}"` : ''}><span class="ic" title="${esc(wx(s.code)[1])}">${wx(s.code)[0]}</span><br>
         <span class="sn ${d.snow >= 6 ? 'big' : ''}">${inch(d.snow)}″</span>
         ${s.gust != null ? `<span class="gu risk-${risk}">${Math.round(s.gust)} mph</span>` : ''}
-        ${risk === 'high' ? `<span class="hold">💨 ${t('Wind holds <em>likely</em>')}</span>` : ''}
         <span class="tp">${degPair(d.hi, d.lo)}</span>
         ${b && b.rain >= 0.05 ? `<span class="rn">${esc(t('rain {n}″', { n: inch(b.rain) }))}</span>` : ''}
         ${blocked.length ? `<span class="bo">⛔ ${esc(selPass() ? t('blackout') : t('{n} passes', { n: blocked.length }))}</span>` : ''}</td>`;
