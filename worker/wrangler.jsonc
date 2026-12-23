@@ -5,6 +5,10 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "routes": [{ "pattern": "epic-api.ahtang.com", "custom_domain": true }],
+  // Also served at epic-api.<account>.workers.dev for the GitHub health check: that host isn't on the ahtang.com zone,
+  // so Bot Fight Mode (which challenges GitHub's Azure runners) doesn't apply. Browsers keep using the custom domain.
+  "workers_dev": true,
+  "preview_urls": false,
   // Per-IP limit on top of the edge cache: 60 requests a minute is far above what one open page needs
   // (it polls every few minutes) and cuts off anything scripted.
   "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }],

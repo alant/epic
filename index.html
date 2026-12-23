@@ -123,6 +123,19 @@
   .sd-img img { display: block; width: 100%; height: auto; }
   .sd-btns { display: flex; flex-wrap: wrap; gap: 8px; }
   .sd-btns button { flex: 1 1 auto; padding: 8px 12px; }
+  /* Feedback pill, fixed bottom-right. It sits above the map but under the share menu (1500), the lightbox and the
+     toast, and clears the home indicator on iPhones. The share images are drawn on a canvas, so it never appears in
+     them. The footer gets room at the bottom so the pill doesn't cover the last line. */
+  .fbpill { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 1400; padding: 7px 14px;
+    border-radius: 999px; font-size: 13px; color: var(--muted); box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+  .fbpill:hover, .fbpill:focus-visible { color: var(--accent); border-color: var(--accent); }
+  footer { padding-bottom: 64px; }
+  @media print { .fbpill { display: none; } }
+  /* Tally's free forms are light-only (dark text on a transparent background), so this box stays white in both themes. */
+  .fbdlg { background: #fff; color: #1f2328; color-scheme: light; width: min(480px, calc(100vw - 24px)); overflow: auto; }
+  .fbdlg .sd-x { color: #6b7280; }
+  /* Tally's embed.js sets the height to fit the form (dynamicHeight=1); 340px is the size until then, or if it fails. */
+  .fbdlg iframe { display: block; flex: none; width: 100%; height: 340px; border: 0; }
   .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px;
     border-radius: 8px; font-size: 13px; z-index: 3000; box-shadow: 0 4px 16px rgba(0,0,0,.25); max-width: calc(100vw - 32px); }
   .lang { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -154,13 +167,26 @@
   .card { padding: 12px 14px; border-top: 4px solid var(--rc); display: flex; flex-direction: column; gap: 10px; }
   .card h3 { margin: 0; font-size: 18px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
   .card h3 small { font-size: 12px; font-weight: 400; color: var(--muted); }
+  /* These titles line their text up on the baseline, where an inline SVG would sit with its bottom edge on the
+     baseline (too high); the badge is centered instead, and the flex gap replaces most of its own margin so it sits
+     about .3em from the name, like everywhere else. */
+  .card h3 > .mark { align-self: center; margin-right: -2px; }
   .flag { border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600; }
   .flag.bad { background: var(--badbg); color: var(--bad); border: 1px solid var(--bad); }
   .flag.warn { background: var(--warnbg); color: var(--warn); border: 1px solid var(--warn); }
   .flag small { display: block; font-weight: 400; color: var(--ink); }
-  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  /* Three tiles in a row when the card has room for each one's text on a line (about 370px): the measured-snow tile at
+     its natural width, the other two sharing the rest. In a narrower card (phones, and three cards across on a ~1000px
+     screen) the measured tile spans the top and the chosen day's two tiles sit side by side below it. */
+  .stats { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .statwrap { container-type: inline-size; }
+  @container (max-width: 369px) {
+    .stats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .stats > .stat:first-child { grid-column: 1 / -1; }
+  }
   .stat { background: var(--soft); border-radius: 6px; padding: 6px 8px; min-width: 0; }
   .stat .k { font-size: 11px; color: var(--muted); }
+  .nw { white-space: nowrap; }  /* keeps a range like 9–4 from breaking after the dash */
   .stat .v { font-size: 20px; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .stat .v small { font-size: 12px; font-weight: 500; color: var(--muted); }
   .stat .s { font-size: 11px; color: var(--muted); }
@@ -209,6 +235,7 @@
   .chart .t { font-size: 12px; font-weight: 600; display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline;
     position: sticky; left: 0; width: fit-content; max-width: calc(100vw - 52px); }
   .chart .t span { font-weight: 400; color: var(--muted); }
+  .chart .t > .mark { align-self: center; margin-right: -6px; }  /* see .card h3 > .mark */
   .chart > svg { display: block; overflow: visible; }  /* not the title's .mark */
   .chart .tip { position: absolute; top: 18px; pointer-events: none; display: none; z-index: 2; background: var(--panel); border: 1px solid var(--line);
     border-radius: 6px; padding: 4px 8px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.15); font-variant-numeric: tabular-nums; }
@@ -265,6 +292,7 @@
   @media (max-width: 800px) { .route .rbody { grid-template-columns: minmax(0, 1fr); } }
   .route { padding: 10px 12px; border-left: 4px solid var(--rc); }
   .route h3 { margin: 0 0 6px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .route h3 > .mark { margin-right: 0; }  /* the 6px gap is the spacing */
   .route h3 small { font-weight: 400; color: var(--muted); }
   .strip { position: relative; height: 34px; margin: 6px 0 2px; }
   .strip svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -301,6 +329,11 @@
   #map { height: 520px; border-radius: 8px; border: 1px solid var(--line); z-index: 0; }
   @media (max-width: 600px) { #map { height: 360px; } }
   .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  /* Logo and chain badge sit in a fixed column at the left; a label that wraps keeps its second line under the label
+     (hanging indent), so on a phone every tab's logo lines up with the tabs above it. */
+  .tabs button { display: inline-flex; align-items: flex-start; gap: .35em; text-align: left; line-height: 1.35; }
+  .tabs button > .mark { margin: .05em 0 0; }
+  .tabs button > .badge { margin-top: .15em; }
   .tabs button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
   .cams { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); grid-auto-rows: max-content; gap: 8px; max-height: 520px; overflow-y: auto; align-content: start; }
   @media (max-width: 960px) { .cams { max-height: none; } }
@@ -456,6 +489,12 @@
   <p class="note" style="margin:8px 0 0" data-t>Images can't hold a clickable link, so the QR code in the image opens this same view. Send the link too if you like.</p>
 </dialog>
 
+<button type="button" class="fbpill" id="fbOpen" aria-haspopup="dialog" data-t>Feedback</button>
+<dialog class="sharedlg fbdlg" id="fbDlg" aria-labelledby="fbDlgTitle">
+  <div class="sd-head"><b id="fbDlgTitle" data-t>Share feedback</b><button type="button" class="sd-x" id="fbClose" aria-label="Close">✕</button></div>
+  <iframe id="fbFrame" title="Feedback form"></iframe>
+</dialog>
+
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Camera">
   <div class="cap" id="lbCap"></div>
   <img id="lbImg" alt="">
@@ -519,11 +558,10 @@ const BY_ID = Object.fromEntries(RESORTS.map(r => [r.id, r]));
 const RESORT_LOGOS = {};
 const MARK_PATHS = (() => {
   const pt = pts => 'M' + pts.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L') + 'Z';
-  const bar = deg => { const a = deg * Math.PI / 180, c = Math.cos(a), s2 = Math.sin(a), w = 1.6, h = 7;
-    return pt([[-w, -h], [w, -h], [w, h], [-w, h]].map(([x, y]) => [12 + x * c - y * s2, 12 + x * s2 + y * c])); };
   const skew = ([x, y]) => [x + (12 - y) * 0.22, y];
   return {
-    northstar: [bar(0), bar(60), bar(120)].join(''),
+    // Northstar's pinwheel, traced from the resort site's own icon font (glyph resorts-logo-northstar), scaled to r 9.6.
+    northstar: 'M19.26 15.65L16.64 14.13L16.64 9.81L20.53 12.13L20.53 14.6L17.3 12.75L17.3 13.58L20.42 15.36Q20.2 15.8 19.73 15.8L19.73 15.8Q19.44 15.8 19.26 15.65L19.26 15.65ZM12.32 20.55L12.32 20.55L12.32 12.31L16.03 10.17L16.03 19.86L13.85 21.13L13.85 12.46L13.12 12.89L13.12 21.42Q12.8 21.42 12.56 21.19Q12.32 20.95 12.32 20.62L12.32 20.62Q12.32 20.59 12.32 20.55ZM10.69 12.5L3.18 8.25L3.18 8.21Q3.43 7.85 3.87 7.85L3.87 7.85Q4.12 7.85 4.34 7.99L4.34 7.99L11.6 12.17L11.6 16.38L3.11 11.52L3.07 8.97L10.69 13.33L10.69 12.5ZM11.56 4L11.56 4L11.56 6.98L7.79 9.16L7.86 4.66L10 3.42L10 7.12L10.73 6.69L10.73 3.13Q10.76 3.13 10.76 3.13L10.76 3.13Q11.09 3.13 11.33 3.37Q11.56 3.6 11.56 3.93L11.56 3.93Q11.56 3.97 11.56 4ZM12.22 10.64L19.69 6.36Q19.8 6.54 19.8 6.76L19.8 6.76Q19.8 7.27 19.36 7.49L19.36 7.49L12.03 11.66L8.37 9.48L16.86 4.66L19.07 5.89L11.49 10.24L12.22 10.64ZM5.21 16.38L5.21 16.38Q7.86 14.89 7.86 14.89L7.86 14.89L11.6 17.03L7.64 19.25L5.5 18.01L8.7 16.16L7.97 15.73L4.85 17.54Q4.7 17.32 4.7 17.1L4.7 17.1Q4.7 16.56 5.21 16.38Z',
     heavenly: pt([[6.5, 5.5], [9.6, 5.5], [9.6, 10.6], [14.4, 10.6], [14.4, 5.5], [17.5, 5.5], [17.5, 18.5], [14.4, 18.5], [14.4, 13.4], [9.6, 13.4], [9.6, 18.5], [6.5, 18.5]].map(skew)),
     kirkwood: 'M4.6 18.3L9.6 5.2L12.3 12.2L14.7 6.8L19.4 18.3Z',
   };
@@ -676,6 +714,8 @@ function applyStatic() {
   }
   document.documentElement.lang = lang() === 'zh' ? 'zh-CN' : 'en';
   document.title = t('Epic Tahoe Conditions');
+  document.getElementById('fbClose').setAttribute('aria-label', t('Close'));
+  document.getElementById('fbFrame').title = t('Feedback form');
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang());
   for (const b of document.querySelectorAll('[data-theme-pick]')) { const l = { auto: t('Auto'), light: t('Light'), dark: t('Dark') }[b.dataset.themePick]; b.title = l; b.setAttribute('aria-label', l); }
 }
@@ -857,6 +897,8 @@ async function loadSnotel() {
 }
 
 // Depth change over the last `hours`, using a 3-reading median so a single noisy sensor reading doesn't count.
+// A change in inches with its sign: +2, 0, −1 (a real minus sign, not a hyphen).
+const signed = v => v == null ? '–' : v > 0 ? '+' + v : v < 0 ? '−' + -v : String(v);
 function snowChange(series, hours) {
   if (!series?.length) return null;
   const med = i => { const w = series.slice(Math.max(0, i - 1), i + 2).map(x => x.v).sort((a, b) => a - b); return w[Math.floor(w.length / 2)]; };
@@ -1172,24 +1214,24 @@ function renderCards() {
     const alerts = data.alerts[r.id] || [];
     const periods = (data.nws[r.id] || []).filter(p => state.day && p.startTime.slice(0, 10) === state.day).slice(0, 2);
     const [icon, words] = wx(s?.code);
-    const delta = v => v == null ? '–' : (v > 0 ? '+' : '') + v;
     return `<article class="panel card" style="--rc:var(--${r.id})">
       <h3>${markHtml(r.id)}${esc(r.name)} <small>${esc(t('summit {s} ft · base {b} ft', { s: r.summit.ft.toLocaleString(), b: r.base.ft.toLocaleString() }))}</small></h3>
       ${state.day ? passFlag(r, state.day) : ''}
       ${risk === 'high' ? `<div class="flag bad">💨 ${t('Wind holds <em>likely</em> {day}', { day: esc(dn) })}<small>${esc(t('Summit gusts to {g} mph from the {d} between 9am and 4pm. Upper lifts often stop above 45 mph.', { g: Math.round(s.gust), d: compass(s.gustDir) }))}</small></div>` : ''}
-      <div class="stats">
-        <div class="stat"><div class="k">${esc(t('Measured snow, 24h'))}</div>
-          <div class="v">${c24 ? delta(c24.delta) : '–'}<small> in</small></div>
-          <div class="s">${c72 ? esc(t('72h {d} in · depth {n} in', { d: delta(c72.delta), n: c72.now })) : esc(data.snotelState === 'loading' ? t('Loading…') : data.snotelState === 'error' ? t('SNOTEL not responding') : t('no reading'))}${stale ? ' · ' + esc(t('stale')) : ''}</div></div>
+      <div class="statwrap"><div class="stats">
+        <div class="stat"><div class="k">${esc(t('Measured snow, last 24h'))}</div>
+          <div class="v">${c24 ? signed(c24.delta) : '–'}<small> in</small></div>
+          <div class="s">${c72 ? esc(t('72h {d} in · depth {n} in', { d: signed(c72.delta), n: c72.now })) : esc(data.snotelState === 'loading' ? t('Loading…') : data.snotelState === 'error' ? t('SNOTEL not responding') : t('no reading'))}${stale ? ' · ' + esc(t('stale')) : ''}</div>
+          ${c24?.delta < 0 && !(w24?.delta > 0) ? `<div class="s">${esc(t('settling, no new snow'))}</div>` : ''}</div>
         <div class="stat"><div class="k">${esc(t('Fresh snow {day}', { day: dn }))}</div>
           <div class="v">${s ? inch(fr) : '–'}<small> in</small>${s && fr >= 0.5 && fr === mostSnow ? `<span class="best">${esc(t('most'))}</span>` : ''}</div>
-          <div class="s">${s ? esc(t('{a} overnight + {b} 9–4', { a: inch(s.overnight), b: inch(s.during) })) : ''}</div></div>
-        <div class="stat"><div class="k">${esc(t('Summit gust 9–4'))}</div>
+          <div class="s" title="${esc(t('Night is 4pm the day before until 9am; day is 9am–4pm, while the lifts run.'))}">${s ? esc(t('{a} night + {b} day', { a: inch(s.overnight), b: inch(s.during) })) : ''}</div></div>
+        <div class="stat"><div class="k">${esc(t('Summit gust 9–4')).replace(/\d+–\d+/, '<span class="nw">$&</span>')}</div>
           <div class="v ${risk ? 'risk-' + risk : ''}">${s?.gust != null ? Math.round(s.gust) : '–'}<small> mph</small>${s?.gust != null && s.gust === calmest ? `<span class="best">${esc(t('calmest'))}</span>` : ''}</div>
           <div class="s">${risk ? `${t(RISK_TEXT[risk])} · ${esc(compass(s.gustDir))}` : ''}</div></div>
-      </div>
+      </div></div>
       <div class="row"><span class="lbl">${esc(t('Weather'))}</span><span>${icon} ${esc(words)}${s?.hi != null ? ` · ${esc(t('base high {h}, summit low {l}', { h: deg(s.hi), l: deg(s.summitLo) }))}` : ''}${s?.baseRain >= 0.05 ? ` · <b class="risk-mod">${esc(t('rain at base {n} in', { n: inch(s.baseRain) }))}</b>` : ''}</span></div>
-      <div class="row"><span class="lbl">${esc(t('Measured'))}</span><span class="note" style="margin:0">${esc(t('SNOTEL {name} ({ft} ft, {mi} mi away)', { name: r.snotel.name, ft: r.snotel.ft.toLocaleString(), mi: r.snotel.mi }))}${w24 ? esc(t(', {n} in water 24h', { n: delta(round(w24.delta, 1)) })) : ''}${esc(t('. '))}${esc(t('Model at summit: {n} in last 24h.', { n: inch(m24) }))}</span></div>
+      <div class="row"><span class="lbl">${esc(t('Measured'))}</span><span class="note" style="margin:0">${esc(t('SNOTEL {name} ({ft} ft, {mi} mi away)', { name: r.snotel.name, ft: r.snotel.ft.toLocaleString(), mi: r.snotel.mi }))}${w24 ? esc(t(', {n} in water 24h', { n: signed(round(w24.delta, 1)) })) : ''}${esc(t('. '))}${esc(t('Model at summit: {n} in last 24h.', { n: inch(m24) }))}</span></div>
       <div class="row"><span class="lbl">${esc(t('Roads now'))}</span><span class="roads2">${routes.length ? routes.map(x => `<span class="rn">${esc(x.name)}${x.incidents?.length ? ` · <b class="risk-high">⚠ ${esc(t('CHP incidents near this route ({n})', { n: x.incidents.length }))}</b>` : ''}</span>
         <span class="dl">${dirHtml(x, 'up')}</span><span class="dl">${dirHtml(x, 'home')}</span>`).join('') : `<span class="note">${esc(t('Loading…'))}</span>`}</span></div>
       ${parkingHtml(r.id)}
@@ -1502,7 +1544,7 @@ function initMap() {
 const selRoute = () => data.routes.find(r => r.id === state.route) || data.routes[0];
 function renderTabs() {
   $('tabs').innerHTML = data.routes.map(r => `<button type="button" data-route="${r.id}" aria-pressed="${r.id === selRoute().id}">
-    ${markHtml(r.resort)}${badge(r.worst >= 0 ? r.worst : null)} ${esc(BY_ID[r.resort].name)} · ${esc(r.name)}${r.incidents?.length ? ` <b class="risk-high">⚠ ${r.incidents.length}</b>` : ''}</button>`).join('');
+    ${markHtml(r.resort)}${badge(r.worst >= 0 ? r.worst : null)}<span>${esc(BY_ID[r.resort].name)} · ${esc(r.name)}${r.incidents?.length ? ` <b class="risk-high">⚠ ${r.incidents.length}</b>` : ''}</span></button>`).join('');
 }
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-route]');
@@ -1679,7 +1721,7 @@ async function buildImage(mode) {
       const ny = y; text(r.name, P + 64, 34, 750, RESORT_HEX[r.id]); y = Math.max(y, ny);
       const bits = [];
       if (st) bits.push(`${t('Fresh snow {day}', { day: dn })} ${inch(st.overnight + st.during)} in`);
-      if (c24) bits.push(`${t('Measured snow, 24h')} ${c24.delta > 0 ? '+' : ''}${c24.delta} in`);
+      if (c24) bits.push(`${t('Measured snow, last 24h')} ${signed(c24.delta)} in`);
       if (st?.gust != null) bits.push(`${t('Summit gust 9–4')} ${Math.round(st.gust)} mph`);
       text(bits.join(' · '), P + 20, 25, 500, '#14202b', W - 2 * P - 40);
       if (risk === 'high') text('💨 ' + t('Wind holds <em>likely</em> {day}', { day: dn }).replace(/<\/?em>/g, ''), P + 20, 25, 700, '#c62828');
@@ -1802,7 +1844,7 @@ async function buildBrief() {
     put(t('mph gusts'), x, y + 128, 28, 500, '#5b6875');
     // Measured snow and the next 3 days.
     const facts = [];
-    if (c24) facts.push(`${t('Measured snow, 24h')} ${c24.delta > 0 ? '+' : ''}${c24.delta} in · ${t('depth {n} in', { n: c24.now })}`);
+    if (c24) facts.push(`${t('Measured snow, last 24h')} ${signed(c24.delta)} in · ${t('depth {n} in', { n: c24.now })}`);
     if (n3 != null) facts.push(t('{n} in over 3 days', { n: inch(n3) }));
     put(facts.join(' · '), x0, y + 172, 25, 500, '#14202b', W - 2 * P - 60);
     // Warnings: wind holds, blackout, NWS alerts.
@@ -1885,6 +1927,27 @@ function openShareDialog(blob, file, mode, title, text, url) {
   $('shareDlg').showModal();
 }
 $('sdClose').addEventListener('click', () => $('shareDlg').close());
+
+// Feedback: a Tally form in a dialog. Tally's embed.js loads on first open only, so nothing from tally.so loads for
+// visitors who never open it; it fits the iframe's height to the form (dynamicHeight=1), and the dialog scrolls when
+// that's taller than the screen. If the script fails, the form still loads in the iframe at its default height.
+const FEEDBACK_FORM = 'https://tally.so/embed/RWL4L4?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1';
+let tallyScript;
+$('fbOpen').addEventListener('click', () => {
+  $('fbDlg').showModal();
+  const frame = $('fbFrame');
+  if (frame.src || frame.dataset.tallySrc) return;
+  frame.dataset.tallySrc = FEEDBACK_FORM;
+  if (window.Tally) return window.Tally.loadEmbeds();
+  tallyScript ??= Object.assign(document.createElement('script'), {
+    src: 'https://tally.so/widgets/embed.js', async: true,
+    onload: () => window.Tally?.loadEmbeds(),
+    onerror: () => { if (!frame.src) frame.src = FEEDBACK_FORM; },
+  });
+  document.head.append(tallyScript);
+});
+$('fbClose').addEventListener('click', () => $('fbDlg').close());
+$('fbDlg').addEventListener('click', e => { if (e.target === $('fbDlg')) $('fbDlg').close(); });
 $('shareDlg').addEventListener('click', e => { if (e.target === $('shareDlg')) $('shareDlg').close(); });
 $('sdShare').addEventListener('click', async () => {
   try { await navigator.share({ files: [sd.file], title: sd.title, text: `${sd.text}\n${sd.url}` }); $('shareDlg').close(); }

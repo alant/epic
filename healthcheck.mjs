@@ -17,7 +17,13 @@ async function get(url, what, timeout = 30000) {
     // Node's bare "fetch failed" hides the real cause (DNS, TLS, timeout).
     throw new Error(`${what}: ${err.cause?.message || err.message} for ${url}`);
   });
-  if (!r.ok) throw new Error(`${what}: HTTP ${r.status} from ${url}`);
+  if (!r.ok) {
+    // Say who refused: Cloudflare's edge (a challenge or block, with its cf-mitigated header and ray ID to look up
+    // under Security → Events) or the origin itself, plus the start of the body.
+    const h = r.headers, body = (await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200);
+    const edge = [h.get('cf-mitigated') && `cf-mitigated: ${h.get('cf-mitigated')}`, h.get('cf-ray') && `cf-ray: ${h.get('cf-ray')}`].filter(Boolean).join(', ');
+    throw new Error(`${what}: HTTP ${r.status} from ${url}${edge ? ` (${edge})` : ''}${body ? ` — ${body}` : ''}`);
+  }
   return r;
 }
 const json = async (url, what, timeout) => (await get(url, what, timeout)).json();
@@ -61,7 +67,9 @@ async function checks() {
   if (cams < 10) throw new Error(`caltrans cctv: only ${cams} I-80 cameras in service`);
   // The epic-api Worker (worker/): CHP incidents and Caltrans highway text. /v1/drive is skipped: it's 503 by design
   // until the TOMTOM_KEY secret is set, and TomTom's free quota is better spent on visitors.
-  const road = await json('https://epic-api.ahtang.com/v1/road', 'epic-api /v1/road');
+  // The Worker's workers.dev address, not epic-api.ahtang.com: Bot Fight Mode on the ahtang.com zone challenges
+  // GitHub's Azure runners (HTTP 403), and on the free plan it can't be skipped for one host. Same Worker, same cache.
+  const road = await json('https://epic-api.whatup.workers.dev/v1/road', 'epic-api /v1/road');
   if (!Array.isArray(road.chp) || !road.highways?.['I-80']) throw new Error(`epic-api /v1/road: missing data (${(road.errors || []).join('; ') || 'no chp or highways'})`);
   const img = await get('https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy80atdonnersummit/hwy80atdonnersummit.jpg', 'camera image');
   if (!(img.headers.get('content-type') || '').startsWith('image/')) throw new Error('camera image: not an image');
