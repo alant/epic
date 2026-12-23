@@ -1480,6 +1480,7 @@ const nwsText = text => text.split(/(?<=\.)\s+/).map(sen => /\b(highs?|lows?|tem
 // NWS alerts in effect at some point on a ski day (midnight to midnight, Pacific): a storm that ends the day before
 // doesn't belong on that day's card.
 function alertsFor(id, key) {
+  if (!key) return [];  // no day picked yet (cards render before the forecast arrives)
   const from = midnight(key), to = midnight(dayKey(noon(key).getTime() + 864e5));  // 23 or 25 h on DST change days
   return (data.alerts[id] || []).filter(a => {
     const on = Date.parse(a.onset || a.effective) || 0, end = Date.parse(a.ends || a.expires) || Infinity;
