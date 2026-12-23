@@ -744,6 +744,8 @@ function makeFormatters() {
 }
 makeFormatters();
 const noon = key => new Date(key + 'T12:00:00-08:00');
+// Pacific midnight at the start of a day, DST-aware: in PDT, 00:00-08:00 is already 1 a.m., so step back an hour.
+const midnight = key => { const t = Date.parse(key + 'T00:00:00-08:00'); return t - hourOf(t) * 3.6e6; };
 const dayLabel = key => wdFmt.format(noon(key));
 const dayName = key => key === dayKey(Date.now()) ? t('Today') : dayLabel(key);
 const isSaturday = key => noon(key).getUTCDay() === 6;
@@ -1472,12 +1474,13 @@ function driveHtml(r, dir = 'up', compact = false) {
 }
 // NWS forecast text gives temperatures as bare °F numbers ("high near 34", "wind chill values as low as -5"). Convert
 // them to the chosen unit and add it, only in sentences about temperature: the others carry mph, %, inches and times.
-const nwsText = text => text.split(/(?<=\.)\s+/).map(sen => /\b(high|low|temperatures?|wind chill)\b/i.test(sen) && !/mph|%|percent|inch/i.test(sen)
-  ? sen.replace(/(^|[^\w-])(-?\d+)\b(?![\w%])/g, (m, pre, f) => pre + deg(+f)) : sen).join(' ');
+// "10 below zero" (or "10 below") is -10°F; the words go, since the converted value carries the sign.
+const nwsText = text => text.split(/(?<=\.)\s+/).map(sen => /\b(highs?|lows?|temperatures?|wind chills?)\b/i.test(sen) && !/mph|%|percent|inch/i.test(sen)
+  ? sen.replace(/(^|[^\w-])(-?\d+)\b(?![\w%])( below(?: zero)?\b)?/g, (m, pre, f, below) => pre + deg(below ? -f : +f)) : sen).join(' ');
 // NWS alerts in effect at some point on a ski day (midnight to midnight, Pacific): a storm that ends the day before
 // doesn't belong on that day's card.
 function alertsFor(id, key) {
-  const from = noon(key).getTime() - 12 * 3.6e6, to = from + 864e5;
+  const from = midnight(key), to = midnight(dayKey(noon(key).getTime() + 864e5));  // 23 or 25 h on DST change days
   return (data.alerts[id] || []).filter(a => {
     const on = Date.parse(a.onset || a.effective) || 0, end = Date.parse(a.ends || a.expires) || Infinity;
     return on < to && end > from;
