@@ -5,9 +5,11 @@ import { DurableObject } from 'cloudflare:workers';
 //
 //   GET /v1/road    CHP incidents in the Tahoe areas + Caltrans highway conditions text (I-80, US-50, SR-88/89/267)
 //   GET /v1/drive   live drive times for each route, both directions (TomTom routing; needs the TOMTOM_KEY secret)
+//   GET /v1/resorts each resort's own snow report (base depth, season total, new snow), trails and lifts open, lifts
+//                   on hold, and whether its snow-stake camera is online
 //
-// Lift status isn't here: the Vail resort sites (Akamai bot check) and liftie.info (Cloudflare challenge) both
-// refused requests from Workers in Dec 2026, so it would need a real headless browser.
+// The Vail resort sites sit behind Akamai, which answers a browser-like User-Agent from a Worker with a small
+// "system cannot process your request" page but serves the real page to an honest one (UA below), Dec 2026.
 //
 // Answers are cached in two layers: the Cache API (per Cloudflare data center, free and instant), then one global
 // Refresher Durable Object that holds the last answer and is the only place upstream calls happen, one refresh at a
@@ -18,11 +20,12 @@ import { DurableObject } from 'cloudflare:workers';
 const ORIGINS = [/^https:\/\/epic\.ahtang\.com$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 const UA = 'epic.ahtang.com (+https://epic.ahtang.com; conditions page)';
 // Bump SHAPE when an answer's JSON shape changes, so the Refresher drops stored answers from the old code at once.
-const SHAPE = 3;
+const SHAPE = 7;
 // How long an answer counts as fresh: the full TTL for any 200, even a partial one (retrying every minute because one
 // TomTom leg keeps failing would multiply TomTom calls ~10x and use up the daily quota), 60 s for a full failure.
 const ttlOf = (kind, status) => status === 200 ? TTL[kind] : 60;
-const TTL = { road: 300, drive: 600 };  // seconds; drive: 8 TomTom calls per refresh, ~1,150 a day (free tier 2,500)
+// resorts: 9 requests to the resort sites per refresh (2 pages and a camera check each), ~1,300 a day in all.
+const TTL = { road: 300, drive: 600, resorts: 600 };  // seconds; drive: 8 TomTom calls per refresh, ~1,150 a day (free tier 2,500)
 
 // ---------- CHP incidents ----------
 // media.chp.ca.gov/sa_xml/sa.xml lists every open incident in the state. These are the CHP areas the drives cross.
@@ -135,6 +138,106 @@ async function drive(env) {
   return { status: ok ? 200 : 502, body: { routes, errors } };
 }
 
+// ---------- resort reports ----------
+// Each Vail resort site embeds its data as JSON in a script: `FR.snowReportData = {...}` on the snow report page and
+// `FR.TerrainStatusFeed = {...}` (every trail and lift) on the terrain page. The terrain page's summary block
+// ("84 / 113 trails Open", "0 / 27 Lifts Open") gives the resort's own counts; those are used over counting the
+// feed, which also lists Kirkwood's cross-country trails. Snow-stake cameras are Brown Rice snapshots: a live one
+// is a JPEG, an offline one ("scheduled to be offline") a PNG, so a HEAD request tells them apart.
+const RESORT_SITES = { northstar: 'www.northstarcalifornia.com', heavenly: 'www.skiheavenly.com', kirkwood: 'www.kirkwood.com' };
+// Heavenly has no snow-stake camera: its cams page (Dec 2026) lists Top of Dipper, Midstation, Top of Tram and East
+// Peak. Brown Rice still answers for "heavenlysnowstake", with its offline image, but the resort doesn't use it.
+const STAKES = { northstar: 'northstarsnowstake', kirkwood: 'kirkwoodsnowstake' };
+async function resortPage(id, page) {
+  const url = `https://${RESORT_SITES[id]}/the-mountain/mountain-conditions/${page}.aspx`;
+  // 10 s: the resorts go one after another, so a refresh with every site hanging takes ~30 s, under the page's 45 s.
+  const res = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(10000) });
+  if (!res.ok) throw new Error(`${id} ${page}: HTTP ${res.status} from ${url}`);
+  const html = await res.text();
+  if (/system cannot process your request/i.test(html.slice(0, 5000)))
+    throw new Error(`${id} ${page}: Akamai block page from ${url} (it blocks browser-like User-Agents; check UA in worker/src/index.js)`);
+  return { html, url };
+}
+// The JSON object assigned to FR.<name>, cut out by matching braces (the page assigns some names twice; the last
+// one is the live data).
+function embedded(html, name, where) {
+  const i = html.lastIndexOf(`FR.${name} =`);
+  if (i < 0) throw new Error(`FR.${name} not found on ${where} (page layout changed?)`);
+  const s = html.slice(i + name.length + 5, i + 300000).trimStart();
+  let depth = 0, str = false, j = 0;
+  for (; j < s.length; j++) {
+    const c = s[j];
+    if (str) { if (c === '\\') j++; else if (c === '"') str = false; continue; }
+    if (c === '"') str = true;
+    else if (c === '{' || c === '[') depth++;
+    else if ((c === '}' || c === ']') && !--depth) { j++; break; }
+  }
+  try { return JSON.parse(s.slice(0, j)); } catch { throw new Error(`FR.${name} on ${where} is not valid JSON (page layout changed?)`); }
+}
+// "Updated December 23, 2026 at 5:01 AM PST" → epoch ms (null if the text changes).
+function vailTime(s) {
+  const m = (s || '').match(/(\w+) (\d+), (\d{4}) at (\d+):(\d+) (AM|PM) (PST|PDT)/);
+  if (!m) return null;
+  const mon = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].indexOf(m[1]);
+  if (mon < 0) return null;
+  return Date.UTC(+m[3], mon, +m[2], +m[4] % 12 + (m[6] === 'PM' ? 12 : 0) + (m[7] === 'PST' ? 8 : 7), +m[5]);
+}
+async function snowReport(id) {
+  const { html, url } = await resortPage(id, 'snow-and-weather-report');
+  const d = embedded(html, 'snowReportData', url);
+  const n = o => { const v = parseFloat(o?.Inches); return Number.isFinite(v) ? v : null; };
+  const out = { conditions: d.OverallSnowConditions || null, overnight: n(d.OvernightSnowfall), h24: n(d.TwentyFourHourSnowfall),
+    h48: n(d.FortyEightHourSnowfall), d7: n(d.SevenDaySnowfall), base: n(d.BaseDepth), season: n(d.CurrentSeason), updated: vailTime(d.LastUpdatedText) };
+  if (out.base == null && out.season == null) throw new Error(`${id} snow report: no base depth or season total in FR.snowReportData on ${url}`);
+  return out;
+}
+const liftState = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');  // "On-Hold" / "OnHold" → "onhold"
+async function terrain(id) {
+  const { html, url } = await resortPage(id, 'terrain-and-lift-status');
+  const f = embedded(html, 'TerrainStatusFeed', url);
+  const lifts = f.Lifts?.length ? f.Lifts : (f.GroomingAreas || []).flatMap(a => a.Lifts || []);
+  const trails = (f.GroomingAreas || []).filter(a => !/cross country|nordic/i.test(a.Name)).flatMap(a => a.Trails || []);
+  if (!lifts.length && !trails.length) throw new Error(`${id} terrain: no lifts or trails in FR.TerrainStatusFeed on ${url}`);
+  const at = html.indexOf('terrain_summary');
+  const summary = at < 0 ? '' : clean(html.slice(at, at + 30000));
+  const pair = re => { const m = summary.match(re); return m && +m[2] > 0 ? [+m[1], +m[2]] : null; };
+  const by = st => lifts.filter(l => liftState(l.Status) === st);
+  // Trails open per area as the resort's own lift-status page groups them, in its order, without empty areas
+  // ("All Summer Terrain") and cross-country.
+  const areas = (f.GroomingAreas || []).filter(a => a.Trails?.length && !/cross country|nordic/i.test(a.Name))
+    .map(a => ({ name: a.Name, open: a.Trails.filter(t => t.IsOpen).length, total: a.Trails.length }));
+  return {
+    areas,
+    trails: pair(/(\d+)\s*\/\s*(\d+)\s*trails\s+open/i) ?? [trails.filter(t => t.IsOpen).length, trails.length],
+    lifts: pair(/(\d+)\s*\/\s*(\d+)\s*lifts\s+open/i) ?? [by('open').length, lifts.length],
+    open: by('open').length, scheduled: by('scheduled').length, hold: by('onhold').map(l => l.Name),
+    groomed: trails.filter(t => t.IsGroomed).length,
+  };
+}
+// 'live' (a JPEG), 'offline' (Brown Rice's "scheduled to be offline" PNG, which it serves with a 200), 'error', or
+// 'none' for a resort without a stake camera.
+async function stake(id) {
+  if (!STAKES[id]) return { url: null, status: 'none' };
+  const url = `https://player.brownrice.com/snapshot/${STAKES[id]}`;
+  const res = await fetch(url, { method: 'HEAD', headers: { 'user-agent': UA }, signal: AbortSignal.timeout(8000) });
+  const type = res.headers.get('content-type') || '';
+  return { url: res.ok && /jpe?g/i.test(type) ? url : null, status: !res.ok ? 'error' : /jpe?g/i.test(type) ? 'live' : /png/i.test(type) ? 'offline' : 'error' };
+}
+async function resorts() {
+  const out = {}, errors = [];
+  // One resort at a time (3 requests in parallel each), so the resort sites never see a burst from us.
+  for (const id of Object.keys(RESORT_SITES)) {
+    const [rep, ter, cam] = await Promise.allSettled([snowReport(id), terrain(id), stake(id)]);
+    out[id] = { report: rep.value ?? null, terrain: ter.value ?? null, stake: cam.value?.url ?? null, stakeStatus: cam.value?.status ?? 'error', at: Date.now() };
+    for (const r of [rep, ter]) if (r.reason) errors.push(r.reason.message || String(r.reason));
+    // A camera failure is only logged (Workers observability), not listed in `errors`: the page reports those to
+    // Sentry, and a flaky camera isn't worth an alert. The card shows "Stake cam not responding".
+    if (cam.reason) console.error(`${id} stake: ${cam.reason.message || cam.reason}`);
+  }
+  const ok = Object.values(out).some(r => r.report || r.terrain);
+  return { status: ok ? 200 : 502, body: { resorts: out, errors } };
+}
+
 // ---------- plumbing ----------
 function cors(req) {
   const o = req.headers.get('origin');
@@ -150,8 +253,8 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors(req), 'access-control-allow-methods': 'GET', 'access-control-max-age': '86400' } });
     if (req.method !== 'GET') return json({ error: 'GET only' }, 405, req);
     if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain' } });
-    const kind = { '/v1/road': 'road', '/v1/drive': 'drive' }[url.pathname];
-    if (!kind) return json({ error: 'not found', endpoints: ['/v1/road', '/v1/drive'] }, 404, req);
+    const kind = { '/v1/road': 'road', '/v1/drive': 'drive', '/v1/resorts': 'resorts' }[url.pathname];
+    if (!kind) return json({ error: 'not found', endpoints: ['/v1/road', '/v1/drive', '/v1/resorts'] }, 404, req);
 
     if (env.RATE_LIMITER) {
       const ip = req.headers.get('cf-connecting-ip') || 'unknown';
@@ -188,6 +291,9 @@ async function produce(kind, env) {
         errors: [chp.reason?.message, hw.reason?.message].filter(Boolean) };
       for (const e of body.errors) console.error(e);
       if (!chp.value && !hw.value) status = 502;
+    } else if (kind === 'resorts') {
+      ({ status, body } = await resorts());
+      for (const e of body.errors) console.error(e);
     } else {
       ({ status, body } = await drive(env));
     }
@@ -229,6 +335,23 @@ function keepGoodRoad(v, prev) {
   return v;
 }
 
+// Same for /v1/resorts, per resort and part: a failed snow report keeps the previous one for 6 hours (resorts post it
+// once or twice a day), a failed terrain read for 30 minutes (lift holds change by the minute). `at` stays the time
+// the kept part was read, so the page can show how old it is.
+function keepGoodResorts(v, prev) {
+  const p = prev?.body?.resorts, b = v.body?.resorts;
+  if (!p || !b) return v;
+  for (const [id, r] of Object.entries(b)) {
+    const o = p[id];
+    if (!o) continue;
+    const oAt = part => o[part + 'At'] ?? o.at;
+    if (!r.report && o.report && Date.now() - oAt('report') < 6 * 3600e3) { r.report = o.report; r.reportAt = oAt('report'); }
+    if (!r.terrain && o.terrain && Date.now() - oAt('terrain') < 30 * 60e3) { r.terrain = o.terrain; r.terrainAt = oAt('terrain'); }
+  }
+  if (Object.values(b).some(r => r.report || r.terrain)) v.status = 200;
+  return v;
+}
+
 // A single, global Durable Object (named "global"): all data centers ask it when their own cache misses. It keeps
 // the last answer per endpoint (in memory and in its storage, so a restart doesn't refetch) and runs at most one
 // upstream refresh per endpoint at a time; callers that arrive during a refresh wait for that same promise. So
@@ -244,7 +367,7 @@ export class Refresher extends DurableObject {
     if (cur?.shape === SHAPE && Date.now() - cur.at < ttlOf(kind, cur.status) * 1000) return { ...cur, fresh: false };
     // Only an answer in the current SHAPE may lend its parts to the new one.
     const prev = cur?.shape === SHAPE ? cur : null;
-    this.inflight[kind] ??= produce(kind, this.env).then(v => kind === 'drive' ? keepGoodLegs(v, prev) : keepGoodRoad(v, prev)).then(async v => {
+    this.inflight[kind] ??= produce(kind, this.env).then(v => ({ drive: keepGoodLegs, road: keepGoodRoad, resorts: keepGoodResorts })[kind](v, prev)).then(async v => {
       this.mem[kind] = v;
       await this.ctx.storage.put(kind, v);
       return v;

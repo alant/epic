@@ -22,10 +22,13 @@ const lists = {
   parking: [...html.matchAll(/(?:access|weekday|rule): '(?!short'|long'|narrow')([^']+)'/g)].map(m => `'${m[1]}'`).join(','),
 };
 for (const s of Object.values(lists)) for (const m of s.matchAll(/'([^']+)'/g)) if (!/^(high|mod|low)$/.test(m[1])) keys.add(m[1]);
-// Caltrans and NWS values shown through t(): directions, closure types, common alert names.
+// Caltrans, NWS and resort values shown through t(): directions, closure types, common alert names, snow surfaces.
 for (const k of ['Saturday restriction', 'holiday blackout', 'North', 'South', 'East', 'West', 'Full', 'One-Way Traffic', 'Alternating Lanes', 'Traffic Break',
   'Winter Storm Warning', 'Winter Storm Watch', 'Winter Weather Advisory', 'Wind Advisory', 'High Wind Warning', 'High Wind Watch',
-  'Blizzard Warning', 'Avalanche Warning', 'Avalanche Watch', 'Special Weather Statement', 'Hazardous Weather Outlook']) keys.add(k);
+  'Blizzard Warning', 'Avalanche Warning', 'Avalanche Watch', 'Special Weather Statement', 'Hazardous Weather Outlook',
+  // Vail's surface conditions from the resort report (epic-api /v1/resorts); others show in English.
+  'Powder', 'Packed Powder', 'Machine Groomed', 'Variable', 'Hard Pack', 'Wet Packed', 'Wet Snow', 'Spring Conditions',
+  'Loose Granular', 'Frozen Granular', 'Corn', 'Icy']) keys.add(k);
 keys.delete('');
 
 const sorted = [...keys].sort((a, b) => a.localeCompare(b));

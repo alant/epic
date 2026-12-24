@@ -1,6 +1,6 @@
 // Scheduled health check (run by .github/workflows/healthcheck.yml).
 // Checks that the live site is up and that every data source the page depends on (Open-Meteo, NWS, SNOTEL,
-// Caltrans CWWP2, the epic-api Worker) still answers the way the page expects, then reports the result to a Sentry cron monitor.
+// Caltrans CWWP2, the epic-api Worker and the resort pages it reads) still answers the way the page expects, then reports the result to a Sentry cron monitor.
 // Sentry alerts when a check fails, and also when check-ins stop arriving
 // (e.g. GitHub disabled the scheduled workflow).
 //
@@ -65,15 +65,19 @@ async function checks() {
     if (kind === 'cctv') cams += j.data.filter(x => x.cctv.location.route === 'I-80' && x.cctv.inService === 'true').length;
   }
   if (cams < 10) throw new Error(`caltrans cctv: only ${cams} I-80 cameras in service`);
-  // The epic-api Worker (worker/): CHP incidents and Caltrans highway text. /v1/drive is skipped: it's 503 by design
+  // The epic-api Worker (worker/): CHP incidents and Caltrans highway text, and the resort reports. /v1/drive is skipped: it's 503 by design
   // until the TOMTOM_KEY secret is set, and TomTom's free quota is better spent on visitors.
   // The Worker's workers.dev address, not epic-api.ahtang.com: Bot Fight Mode on the ahtang.com zone challenges
   // GitHub's Azure runners (HTTP 403), and on the free plan it can't be skipped for one host. Same Worker, same cache.
   const road = await json('https://epic-api.whatup.workers.dev/v1/road', 'epic-api /v1/road');
   if (!Array.isArray(road.chp) || !road.highways?.['I-80']) throw new Error(`epic-api /v1/road: missing data (${(road.errors || []).join('; ') || 'no chp or highways'})`);
+  // /v1/resorts reads the Vail resort pages, so this catches a layout change or Akamai starting to block the Worker.
+  const rs = await json('https://epic-api.whatup.workers.dev/v1/resorts', 'epic-api /v1/resorts', 60000);
+  const broken = ['northstar', 'heavenly', 'kirkwood'].filter(id => rs.resorts?.[id]?.report?.base == null || !rs.resorts?.[id]?.terrain);
+  if (broken.length) throw new Error(`epic-api /v1/resorts: no snow report or terrain for ${broken.join(', ')} (${(rs.errors || []).join('; ') || 'no errors listed'})`);
   const img = await get('https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy80atdonnersummit/hwy80atdonnersummit.jpg', 'camera image');
   if (!(img.headers.get('content-type') || '').startsWith('image/')) throw new Error('camera image: not an image');
-  return `ok, ${routes.length} routes, ${cams} I-80 cameras, ${road.chp.length} CHP incidents`;
+  return `ok, ${routes.length} routes, ${cams} I-80 cameras, ${road.chp.length} CHP incidents, 3 resort reports`;
 }
 
 async function checkIn(status) {
