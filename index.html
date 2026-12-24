@@ -81,11 +81,16 @@
   a { color: var(--accent); }
   header, main, footer { max-width: 1400px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
   header { padding-top: 16px; }
-  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; }
-  .top > div:first-child { flex: 1 1 280px; min-width: 0; }
-  /* Preferences: one button at the top right opens a menu (a popover, so a click outside or Esc closes it) with the
-     language, theme, navigation app and each unit. It's placed under the button when it opens (see openPrefs()). */
-  @media (max-width: 600px) { .top .toggles { order: -1; flex: 1 1 100%; } }  /* phones: the button stays top right, above the heading */
+  /* The title and the buttons share the first row on every screen; the subtitle spans the row under them. */
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; }
+  .top > div:first-child { display: contents; }
+  .top h1 { grid-column: 1; grid-row: 1; }
+  .top .sub { grid-column: 1 / -1; }
+  /* The language switch sits beside Preferences, not inside it, so someone who can't read the current language can
+     still find it. Preferences opens a menu (a popover, so a click outside or Esc closes it) with the theme,
+     navigation app and each unit, placed under the button when it opens (see placePrefs()). */
+  .top .toggles { grid-column: 2; grid-row: 1; display: flex; gap: 8px; align-items: center; }
+  @media (max-width: 480px) { .prefsbtn .plbl { display: none; } }  /* phones: just the gear, so the row fits */
   .prefsbtn { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); padding: 3px 9px; font-size: 13px; white-space: nowrap; }
   .prefs { position: fixed; inset: auto; z-index: 1600; margin: 0; width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - 72px); overflow: auto;
     border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 10px 14px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.25); }
@@ -197,6 +202,16 @@
   .stat .s.src { width: 0; min-width: 100%; }  /* the model line wraps instead of widening the tile */
   .row { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
   .row .lbl { color: var(--muted); min-width: 52px; font-size: 12px; padding-top: 1px; }
+  .row.resort .rep { flex: 1; min-width: 0; line-height: 1.45; }
+  .row.resort .rep span { white-space: nowrap; }
+  .row .areas { min-width: 0; }
+  .row .areas span { white-space: nowrap; }
+  .row .areas .thin, .row .areas .shut { color: var(--muted); }
+  .row .areas .shut { text-decoration: line-through; }
+  .row.resort .rep .src { color: var(--muted); font-size: 11px; }
+  .stake { flex: none; width: clamp(84px, 28%, 120px); text-decoration: none; color: var(--muted); font-size: 11px; text-align: center; }
+  .stake .off { display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; padding: 4px; border: 1px dashed var(--line); border-radius: 6px; background: var(--soft); font-size: 11px; font-weight: 500; line-height: 1.3; }
+  .stake img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: var(--soft); border: 1px solid var(--line); }
   .chips { display: flex; flex-wrap: wrap; gap: 4px; }
   .chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); white-space: nowrap; max-width: 100%; }
   .row .chips { min-width: 0; }
@@ -243,7 +258,8 @@
   .chart .t > .mark { align-self: center; margin-right: -6px; }  /* see .card h3 > .mark */
   .chart > svg { display: block; overflow: visible; }  /* not the title's .mark */
   .chart .tip { position: absolute; top: 18px; pointer-events: none; display: none; z-index: 2; background: var(--panel); border: 1px solid var(--line);
-    border-radius: 6px; padding: 4px 8px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.15); font-variant-numeric: tabular-nums; }
+    border-radius: 6px; padding: 4px 8px; font-size: 12px; width: max-content; box-shadow: 0 2px 8px rgba(0,0,0,.15); font-variant-numeric: tabular-nums; }
+  .chart .tip span { white-space: nowrap; }
   .axis { font-size: 10px; fill: var(--muted); }
   .chart .past { opacity: .4; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); padding: 0 10px 8px; }
@@ -387,12 +403,11 @@
       <p class="sub" data-t>For Bay Area skiers driving up to Northstar, Heavenly or Kirkwood: snow, summit wind, pass blackouts, chain controls and road cams in one place.</p>
     </div>
     <div class="toggles">
-      <button type="button" id="prefsBtn" class="prefsbtn" popovertarget="prefs" aria-haspopup="dialog"><span aria-hidden="true">⚙︎</span> <span data-t>Preferences</span></button>
+      <div class="lang" id="langPick" role="group" aria-label="Language / 语言"><button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="zh" lang="zh-CN">中文</button></div>
+      <button type="button" id="prefsBtn" class="prefsbtn" popovertarget="prefs" aria-haspopup="dialog"><span aria-hidden="true">⚙︎</span><span class="plbl"> <span data-t>Preferences</span></span></button>
     </div>
     <div id="prefs" class="prefs" popover role="dialog" aria-labelledby="prefsTitle">
       <div class="phead"><h2 id="prefsTitle" data-t>Preferences</h2><button type="button" class="pclose" popovertarget="prefs" popovertargetaction="hide" aria-label="Close">✕</button></div>
-      <div class="prow"><span data-t>Language</span>
-        <div class="lang" id="langPick" role="group" aria-label="Language"><button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="zh" lang="zh-CN">中文</button></div></div>
       <div class="prow"><span data-t>Theme</span>
         <div class="lang seg" id="theme" role="group" aria-label="Theme">
           <button type="button" data-theme-pick="auto" class="theme-auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span data-t>Auto</span></button><button type="button" data-theme-pick="light" title="Light" aria-label="Light">☀️</button><button type="button" data-theme-pick="dark" title="Dark" aria-label="Dark">🌙</button>
@@ -524,13 +539,14 @@
 </p>
     <ul id="noteRoutes"></ul>
     <p id="note2"><sup aria-hidden="true">‡</sup><span data-t>Resort card temperatures and summit gust are for lift hours, 9am–4pm on the chosen day: high / low at the base and at the summit, and the strongest hourly gust at the summit.</span></p>
-    <p id="note3"><sup aria-hidden="true">§</sup><span data-t>Measured snow is from USDA SNOTEL weather stations near each resort, not the resort's own report. Depth is the snow on the ground at the station now, on open, ungroomed ground, so it usually reads lower than the base depth a resort reports. Stations:</span></p>
+    <p id="note3"><sup aria-hidden="true">§</sup><span data-t>Measured snow is from USDA SNOTEL weather stations near each resort, not the resort's own report (that's the Resort line). Depth is the snow on the ground at the station now, on open, ungroomed ground, so it usually reads lower than the base depth a resort reports. Stations:</span></p>
     <ul id="noteStations"></ul>
     <p id="note4"><sup aria-hidden="true">¶</sup><span data-t>Model at summit is the forecast model's estimate of snow at the resort's summit over the last 24 hours, not a measurement. It's a check on the station, which is lower down: when a storm brings more snow up high, the model shows it and the station doesn't.</span></p>
     <p id="note5"><sup aria-hidden="true">‖</sup><span data-t>In the 10-day grid, the weather icon and the high / low are for the base over the whole day, midnight to midnight, like weather apps show, so they read close to them; a day of clear and cloudy hours shows as partly cloudy, and any rain or snow shows. Snowfall is the summit's whole day. The gust is the strongest at the summit during lift hours, 9am–4pm, since that's what decides whether lifts run. Resort cards are for lift hours: the icon at the summit, and temperatures at the base and the summit (‡).</span></p>
   </section>
   <p data-t>Weather forecast: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with summit and base elevations downscaled from the model. Forecast text and alerts: <a href="https://www.weather.gov/rev/" target="_blank" rel="noopener">National Weather Service</a> (in English).</p>
   <p data-t>Measured snow depth: <a href="https://www.nrcs.usda.gov/resources/data-and-reports/snow-and-climate-monitoring" target="_blank" rel="noopener">USDA NRCS SNOTEL</a> (provisional data). Chain controls, message signs, lane closures and cameras: <a href="https://cwwp2.dot.ca.gov/" target="_blank" rel="noopener">Caltrans</a>. Map and route shapes: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (routes via OSRM).</p>
+  <p data-t>Resort line (base depth, season total, new snow, trails and lifts open, lifts on hold): each resort's own snow report and lift status pages, checked every 10 minutes. Snow-stake cameras: <a href="https://www.brownrice.com/" target="_blank" rel="noopener">Brown Rice Internet</a>, for Northstar and Kirkwood.</p>
   <p data-t>Unofficial page, not affiliated with Vail Resorts, Epic Pass, Caltrans or OpenSnow. Always check <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">QuickMap</a> and the resort before you drive.</p>
 </footer>
 
@@ -738,6 +754,7 @@ function applyStatic() {
   document.title = t('Epic Tahoe Conditions');
   document.getElementById('fbClose').setAttribute('aria-label', t('Close'));
   document.querySelector('#prefs .pclose').setAttribute('aria-label', t('Close'));
+  $('prefsBtn').setAttribute('aria-label', t('Preferences'));
   document.getElementById('fbFrame').title = t('Feedback form');
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang());
   for (const b of document.querySelectorAll('[data-theme-pick]')) { const l = { auto: t('Auto'), light: t('Light'), dark: t('Dark') }[b.dataset.themePick]; b.title = l; b.setAttribute('aria-label', l); }
@@ -877,7 +894,7 @@ const isDark = () => state.theme === 'dark' || (state.theme === 'auto' && matchM
 
 // ---------- data ----------
 // snotelState: 'loading' | 'ok' | 'error'. The NRCS API is slow (5–30 s), so the cards say so instead of "no reading".
-const data = { wx: null, passWx: {}, nws: {}, alerts: {}, snotel: {}, snotelState: 'loading', road: null, drive: null, routes: null, cc: null, cctv: null, cms: null, lcs: null };
+const data = { wx: null, passWx: {}, nws: {}, alerts: {}, snotel: {}, snotelState: 'loading', road: null, drive: null, resorts: null, routes: null, cc: null, cctv: null, cms: null, lcs: null };
 // Time of the last successful load of each group; `busy` keeps tick() from starting a second round while one runs.
 // A failed round leaves the time alone, so the next tick (every minute) retries and "Updated" never shows a failure as fresh.
 const loaded = { wx: 0, roads: 0 }, busy = { wx: false, roads: false };
@@ -981,6 +998,13 @@ async function loadDrive() {
   const j = await fetchJson(`${API}/v1/drive`, 'epic-api-drive');
   data.drive = j.routes || {};
   if (j.errors?.length) report('epic-api-drive', `epic-api /v1/drive: some routes failed: ${j.errors.join('; ')}`, 'warning');
+}
+
+// Each resort's own report, read by the Worker from its snow report and terrain pages (see resortHtml()).
+async function loadResorts() {
+  const j = await fetchJson(`${API}/v1/resorts`, 'epic-api-resorts');
+  data.resorts = j.resorts || {};
+  if (j.errors?.length) report('epic-api-resorts', `epic-api /v1/resorts: ${j.errors.join('; ')}`, 'warning');
 }
 
 // ---------- geometry: put points on routes ----------
@@ -1253,6 +1277,44 @@ function passFlag(r, key) {
   if (selPass()) return `<div class="flag bad">⛔ ${esc(t('{pass} is not valid here {day}', { pass: t(selPass().name), day: dayName(key) }))}<small>${esc(why(selPass()))}</small></div>`;
   return `<div class="flag warn">⛔ ${esc(t('Blackout {day} for:', { day: dayName(key) }))}<small>${blocked.map(p => `${esc(t(p.name))} (${esc(why(p))})`).join(t(', '))}</small></div>`;
 }
+// The resort's own numbers, as of now (not the picked day): base depth, season total and new snow from its snow
+// report, trails and lifts open from its terrain page, any lifts on hold (wind holds, mostly), and its snow-stake
+// camera. Lifts show only while some are running or on hold, since "0 of 19 lifts open" at night says nothing.
+function resortHtml(r) {
+  const x = data.resorts?.[r.id];
+  if (!x || !(x.report || x.terrain)) return '';
+  const rep = x.report, ter = x.terrain, n = v => v == null ? '–' : whole(v), u = ' ' + lenU();
+  // Each line is a few "·"-separated parts that never break inside, so a narrow card wraps between them.
+  const line = (parts, cls = '') => `<div class="${cls}">${parts.filter(Boolean).map(p => `<span>${p}</span>`).join(' · ')}</div>`;
+  const lines = [];
+  if (rep) {
+    lines.push(line([`${esc(t('Base depth'))} <b>${n(rep.base)}${esc(u)}</b>`, `${esc(t('Season'))} <b>${n(rep.season)}${esc(u)}</b>`]));
+    lines.push(line([esc(t('New 24h {n}', { n: n(rep.h24) })), esc(t('48h {n}', { n: n(rep.h48) })), esc(t('7d {n}', { n: n(rep.d7) + u }))]));
+  }
+  if (ter) {
+    const live = ter.open + ter.hold.length > 0;
+    lines.push(line([esc(t('Trails {a}/{b} open', { a: ter.trails[0], b: ter.trails[1] })), live && esc(t('Lifts {a}/{b} open', { a: ter.lifts[0], b: ter.lifts[1] }))]));
+    if (ter.hold.length) lines.push(`<div><b class="risk-high">${esc(t('On hold: {lifts}', { lifts: ter.hold.join(t(', ')) }))}</b></div>`);
+  }
+  const when = rep?.updated ? `${wdFmt.format(rep.updated)} ${timeFmt.format(rep.updated)}` : '';
+  const stale = rep?.updated && Date.now() - rep.updated > 36 * 3.6e6;
+  lines.push(line([rep?.conditions && esc(t(rep.conditions)), esc(when ? t('resort report {when}', { when }) : t('resort report')), stale && esc(t('stale'))], 'src'));
+  // A 10-minute bucket in the URL: re-renders reuse the image, and it's fetched again after the Worker's next check.
+  const img = x.stake && `${x.stake}?t=${Math.floor(Date.now() / 600e3)}`;
+  // Without a live image, a same-size box says why (the resort has no stake camera, it's scheduled offline, or it
+  // didn't answer) and links to the resort's own cams instead.
+  const why = { none: t('No stake cam at {resort}', { resort: r.name }), offline: t('Stake cam offline') }[x.stakeStatus] || t('Stake cam not responding');
+  const cam = img ? `<a class="stake" href="${esc(img)}" target="_blank" rel="noopener" title="${esc(t('Live snow-stake camera; opens full size'))}"><img src="${esc(img)}" alt="${esc(t('{resort} snow stake', { resort: r.name }))}" loading="lazy" decoding="async"><span>${esc(t('Snow stake'))}</span></a>`
+    : `<a class="stake" href="${esc(r.links['Resort cams'])}" target="_blank" rel="noopener" title="${esc(t('Opens the resort\'s other cameras'))}"><b class="off">${esc(why)}</b><span>${esc(t('Resort cams'))} ↗</span></a>`;
+  // Trails open per area, on its own full-width line: muted when under half is open, muted and struck through when
+  // none is. Partly closed terrain is normal, so it isn't shown as a warning; red stays for wind holds and alerts.
+  const area = a => { const lvl = !a.open ? 'shut' : a.open / a.total < 0.5 ? 'thin' : '';
+    return `<span class="${lvl}"${lvl ? ` title="${esc(a.open ? t('Under half of its trails are open') : t('Closed'))}"` : ''}>${esc(a.name.replace(/ at Northstar$/, ''))} ${a.open}/${a.total}</span>`; };
+  const areas = ter?.areas?.length ? `<div class="row"><span class="lbl">${esc(t('Areas'))}</span><div class="areas">${ter.areas.map(area).join(' · ')}
+    · <a href="${esc(r.links['Lifts & terrain'])}" target="_blank" rel="noopener" title="${esc(t('Every trail and lift, on the resort\'s site'))}">${esc(t('Details'))} ↗</a></div></div>` : '';
+  return `<div class="row resort"><span class="lbl">${esc(t('Resort'))}</span><div class="rep">${lines.join('')}</div>
+    ${cam}</div>${areas}`;
+}
 function renderCards() {
   const stats = Object.fromEntries(RESORTS.map(r => [r.id, state.day ? dayStats(r.id, state.day) : null]));
   const dn = state.day ? dayName(state.day) : '';
@@ -1283,6 +1345,7 @@ function renderCards() {
           <div class="v ${risk ? 'risk-' + risk : ''}">${s?.gust != null ? spd(s.gust) : '–'}<small> ${spdU()}</small></div>
           <div class="s">${risk ? `${t(RISK_TEXT[risk])} · ${esc(compass(s.gustDir))}` : ''}</div></div>
       </div></div>
+      ${resortHtml(r)}
       <div class="row"><span class="lbl">${esc(t('Weather'))}</span><span><span class="wxi" role="img" title="${esc(words)}" aria-label="${esc(words)}">${icon}</span>${s?.hi != null ? ` <span class="wxt">${esc(t('Base'))} <b>${degPair(s.hi, s.lo)}</b> · ${esc(t('Summit'))} <b>${degPair(s.summitHi, s.summitLo)}</b>${liftFn()}</span>` : ''}${s?.baseRain >= 0.05 ? ` <b class="risk-mod">${esc(t('rain at base {n}', { n: snow(s.baseRain) }))}</b>` : ''}
         ${alerts.map(a => `<div><a class="chip alert" href="https://forecast.weather.gov/MapClick.php?lat=${r.summit.lat}&lon=${r.summit.lon}" target="_blank" rel="noopener" title="${esc(nwsText(alertPart(a, 'IMPACTS')))}">⚠ ${esc(t(a.event))}</a> <small>${esc(alertWhen(a))}</small>${alertPart(a, 'WHAT') ? `<div class="nws" lang="en">${esc(nwsText(alertPart(a, 'WHAT')))}</div>` : ''}</div>`).join('')}
         ${periods.length ? `<div class="nws" lang="en">${periods.map(p => `<b>${esc(p.name)}:</b> ${esc(nwsText(p.detailedForecast))}`).join('<br>')}</div>` : ''}</span></div>
@@ -1378,10 +1441,18 @@ function renderCharts() {
       const cross = ch.querySelector('.cross'), tip = ch.querySelector('.tip');
       cross.setAttribute('x1', px * W); cross.setAttribute('x2', px * W); cross.setAttribute('visibility', 'visible');
       if (!h) { tip.style.display = 'none'; continue; }
-      tip.innerHTML = `${wdFmt.format(h.t)} ${timeFmt.format(h.t)} · ${esc(t('gust'))} <b>${spd(h.gust)}</b> ${spdU()} ${esc(compass(h.dir))} · ${esc(t('snow'))} ${esc(snow(h.snow))} · ${esc(t('summit {s} · base {b}', { s: deg(h.temp), b: deg(b?.temp) }))}`;
+      // Parts that don't break inside, so a narrow screen wraps the readout between them.
+      tip.innerHTML = [`${wdFmt.format(h.t)} ${timeFmt.format(h.t)}`, `${esc(t('gust'))} <b>${spd(h.gust)}</b> ${spdU()} ${esc(compass(h.dir))}`,
+        `${esc(t('snow'))} ${esc(snow(h.snow))}`, ...esc(t('summit {s} · base {b}', { s: deg(h.temp), b: deg(b?.temp) })).split(' · ')].map(p => `<span>${p}</span>`).join(' · ');
+      // Centered on the hour, but kept inside what's visible: the charts box scrolls sideways and is narrower than
+      // the chart on a phone, so clamping to the chart's own width put the readout off screen. When the readout is
+      // wider than the visible part, it wraps to fit (max-width) instead.
       tip.style.display = 'block';
-      const left = px * ch.clientWidth;
-      tip.style.left = Math.min(Math.max(0, left - tip.offsetWidth / 2), ch.clientWidth - tip.offsetWidth) + 'px';
+      const vis = $('charts').getBoundingClientRect(), cr = ch.getBoundingClientRect();
+      const lo = Math.max(vis.left, 0) + 4, hi = Math.min(vis.right, innerWidth) - 4;
+      tip.style.maxWidth = (hi - lo) + 'px';
+      const cx = cr.left + px * cr.width, w = tip.offsetWidth;
+      tip.style.left = (Math.min(Math.max(lo, cx - w / 2), hi - w) - cr.left) + 'px';
     }
   };
   const leave = () => charts.forEach(ch => { ch.querySelector('.cross').setAttribute('visibility', 'hidden'); ch.querySelector('.tip').style.display = 'none'; });
@@ -1810,6 +1881,13 @@ function toast(msg) {
   setTimeout(() => el.remove(), 4000);
 }
 const CHAIN_HEX = ['#3d8b5a', '#c99400', '#e06c00', '#d32f2f', '#6b21a8'], RESORT_HEX = { northstar: '#bd7f32', heavenly: '#ea2d2e', kirkwood: '#231f20' };
+// The resort's own numbers for the share images: "Base depth 41 in · Season 111 in", and its lifts on hold (only when
+// the ski day is today, since holds are live).
+function resortFacts(id) {
+  const rep = data.resorts?.[id]?.report;
+  return rep?.base == null ? '' : `${t('Base depth')} ${whole(rep.base)} ${lenU()}${rep.season != null ? ` · ${t('Season')} ${whole(rep.season)} ${lenU()}` : ''}`;
+}
+const holdsToday = id => state.day === dayKey(Date.now()) ? data.resorts?.[id]?.terrain?.hold || [] : [];
 async function buildImage(mode) {
   if (mode === 'brief') return buildBrief();
   if (!window.qrcode) await loadScript(QR_SRC, QR_SRI);
@@ -1817,6 +1895,8 @@ async function buildImage(mode) {
   const route = selRoute(), day = state.day, dn = dayName(day);
   const cams = [...(route.cams || [])].sort((a, b) => (+b.c.location.elevation || 0) - (+a.c.location.elevation || 0)).slice(0, 4).sort((a, b) => a.p.along - b.p.along);
   const imgs = await Promise.all(cams.map(c => loadImage(c.c.imageData.static.currentImageURL + '?t=' + Date.now())));
+  const stakeIds = RESORTS.map(r => r.id).filter(id => data.resorts?.[id]?.stake);
+  const stakes = (await Promise.all(stakeIds.map(id => loadImage(data.resorts[id].stake + '?t=' + Date.now())))).map((img, i) => ({ id: stakeIds[i], img })).filter(x => x.img);
   // Two passes: measure the height with a scratch canvas, then draw.
   const draw = (ctx, real) => {
     let y = 0;
@@ -1845,6 +1925,9 @@ async function buildImage(mode) {
       if (c24) bits.push(`${t('Measured snow, last 24h')} ${signed(whole(c24.delta))} ${lenU()}`);
       if (st?.gust != null) bits.push(`${t('Summit gust 9–4')} ${spd(st.gust)} ${spdU()}`);
       text(bits.join(' · '), P + 20, 25, 500, '#14202b', W - 2 * P - 40);
+      const ter = data.resorts?.[r.id]?.terrain, facts = [resortFacts(r.id), ter && t('Trails {a}/{b} open', { a: ter.trails[0], b: ter.trails[1] })].filter(Boolean);
+      if (facts.length) text(`${t('Resort report')}: ${facts.join(' · ')}`, P + 20, 23, 400, '#14202b', W - 2 * P - 40);
+      if (holdsToday(r.id).length) text('🚡 ' + t('On hold: {lifts}', { lifts: holdsToday(r.id).join(t(', ')) }), P + 20, 23, 700, '#c62828', W - 2 * P - 40);
       if (risk === 'high') text('💨 ' + t('Wind holds <em>likely</em> {day}', { day: dn }).replace(/<\/?em>/g, ''), P + 20, 25, 700, '#c62828');
       if (st) text(`${wx(st.code)[0]} ${wx(st.code)[1]} · ${t('base {b} · summit {s} (high / low, 9–4)', { b: degPair(st.hi, st.lo), s: degPair(st.summitHi, st.summitLo) })}${st.baseRain >= 0.05 ? ' · ' + t('rain at base {n}', { n: snow(st.baseRain) }) : ''}`, P + 20, 23, 400, '#5b6875', W - 2 * P - 40);
       const blocked = blockedPasses(r.id, day);
@@ -1894,6 +1977,21 @@ async function buildImage(mode) {
         }
       });
       y += 10 + Math.ceil(shown.length / 2) * (ch + 46);
+    }
+    // Snow-stake cameras, side by side (16:9).
+    if (stakes.length) {
+      y += 16; text(t('Snow stakes'), P, 26, 700);
+      const sw = (W - 2 * P - 16) / 2, sh = sw * 9 / 16;
+      stakes.forEach((x, i) => {
+        const sx = P + i * (sw + 16), sy = y + 10;
+        if (real) {
+          const cw2 = Math.min(x.img.width, x.img.height * 16 / 9), ch2 = cw2 * 9 / 16;
+          ctx.drawImage(x.img, (x.img.width - cw2) / 2, (x.img.height - ch2) / 2, cw2, ch2, sx, sy, sw, sh);
+          drawMark(ctx, x.id, sx, sy + sh + 8, 26);
+          ctx.font = font(600, 21); ctx.fillStyle = '#14202b'; ctx.fillText(BY_ID[x.id].name, sx + 34, sy + sh + 29);
+        }
+      });
+      y += 10 + sh + 46;
     }
     // Footer: QR code and the link.
     y += 20;
@@ -1965,13 +2063,16 @@ async function buildBrief() {
     x += put(st?.gust != null ? String(spd(st.gust)) : '–', x, y + 128, 64, 800, risk === 'high' ? '#c62828' : risk === 'mod' ? '#b26a00' : '#1e7d46') + 6;
     put(t('{u} gusts', { u: spdU() }), x, y + 128, 28, 500, '#5b6875');
     // Measured snow and the next 3 days.
-    const facts = [];
-    if (c24) facts.push(`${t('Measured snow, last 24h')} ${signed(whole(c24.delta))} ${lenU()} · ${t('depth {n}', { n: `${whole(c24.now)} ${lenU()}` })}`);
+    // The resort's base and season first, then the forecast, then the station (its depth only without the resort's).
+    const facts = [], rf = resortFacts(r.id);
+    if (rf) facts.push(rf);
     if (n3 != null) facts.push(t('{n} over 3 days', { n: snow(n3) }));
+    if (c24) facts.push(`${t('Measured snow, last 24h')} ${signed(whole(c24.delta))} ${lenU()}${rf ? '' : ' · ' + t('depth {n}', { n: `${whole(c24.now)} ${lenU()}` })}`);
     put(facts.join(' · '), x0, y + 172, 25, 500, '#14202b', W - 2 * P - 60);
     // Warnings: wind holds, blackout, NWS alerts.
     const warn = [];
     if (risk === 'high') warn.push('💨 ' + t('Wind holds <em>likely</em>').replace(/<\/?em>/g, ''));
+    if (holdsToday(r.id).length) warn.push('🚡 ' + (holdsToday(r.id).length === 1 ? t('1 lift on hold') : t('{n} lifts on hold', { n: holdsToday(r.id).length })));
     if (st?.baseRain >= 0.05) warn.push('🌧 ' + t('rain at base {n}', { n: snow(st.baseRain) }));
     if (blocked.length) warn.push('⛔ ' + (selPass() ? t('{pass} blackout', { pass: t(selPass().name) }) : t('Blackout: {n} passes', { n: blocked.length })));
     for (const al of alerts.slice(0, 1)) warn.push('⚠ ' + t(al.event));
@@ -2150,6 +2251,7 @@ async function refreshRoads() {
       loadRoads().then(complete => { if (complete) loaded.roads = Date.now(); }).then(done),
       loadRoadApi().catch(err => fail('epic-api-road', err)).then(done),
       loadDrive().catch(err => fail('epic-api-drive', err)).then(done),
+      loadResorts().catch(err => fail('epic-api-resorts', err)).then(done),
     ]);
   } catch (err) { fail('caltrans', err, $('routes')); }
   finally { busy.roads = false; }
