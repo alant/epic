@@ -87,7 +87,7 @@
      language, theme, navigation app and each unit. It's placed under the button when it opens (see openPrefs()). */
   @media (max-width: 600px) { .top .toggles { order: -1; flex: 1 1 100%; } }  /* phones: the button stays top right, above the heading */
   .prefsbtn { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); padding: 3px 9px; font-size: 13px; white-space: nowrap; }
-  .prefs { position: fixed; inset: auto; margin: 0; width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - 72px); overflow: auto;
+  .prefs { position: fixed; inset: auto; z-index: 1600; margin: 0; width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - 72px); overflow: auto;
     border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 10px 14px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.25); }
   .prefs[hidden] { display: none; }
   .prefs .phead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
@@ -1284,7 +1284,7 @@ function renderCards() {
           <div class="s">${risk ? `${t(RISK_TEXT[risk])} · ${esc(compass(s.gustDir))}` : ''}</div></div>
       </div></div>
       <div class="row"><span class="lbl">${esc(t('Weather'))}</span><span><span class="wxi" role="img" title="${esc(words)}" aria-label="${esc(words)}">${icon}</span>${s?.hi != null ? ` <span class="wxt">${esc(t('Base'))} <b>${degPair(s.hi, s.lo)}</b> · ${esc(t('Summit'))} <b>${degPair(s.summitHi, s.summitLo)}</b>${liftFn()}</span>` : ''}${s?.baseRain >= 0.05 ? ` <b class="risk-mod">${esc(t('rain at base {n}', { n: snow(s.baseRain) }))}</b>` : ''}
-        ${alerts.map(a => `<div><a class="chip alert" href="https://forecast.weather.gov/MapClick.php?lat=${r.summit.lat}&lon=${r.summit.lon}" target="_blank" rel="noopener" title="${esc(alertPart(a, 'IMPACTS'))}">⚠ ${esc(t(a.event))}</a> <small>${esc(alertWhen(a))}</small>${alertPart(a, 'WHAT') ? `<div class="nws" lang="en">${esc(nwsText(alertPart(a, 'WHAT')))}</div>` : ''}</div>`).join('')}
+        ${alerts.map(a => `<div><a class="chip alert" href="https://forecast.weather.gov/MapClick.php?lat=${r.summit.lat}&lon=${r.summit.lon}" target="_blank" rel="noopener" title="${esc(nwsText(alertPart(a, 'IMPACTS')))}">⚠ ${esc(t(a.event))}</a> <small>${esc(alertWhen(a))}</small>${alertPart(a, 'WHAT') ? `<div class="nws" lang="en">${esc(nwsText(alertPart(a, 'WHAT')))}</div>` : ''}</div>`).join('')}
         ${periods.length ? `<div class="nws" lang="en">${periods.map(p => `<b>${esc(p.name)}:</b> ${esc(nwsText(p.detailedForecast))}`).join('<br>')}</div>` : ''}</span></div>
       ${parkingHtml(r.id)}
       <div class="links">${Object.entries(r.links).map(([k, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t(k))}</a>`).join('')}
@@ -1556,14 +1556,18 @@ const nwsTemps = text => text.split(/(?<=\.)\s+/).map(sen => /\b(highs?|lows?|te
     (m, pre, f, below) => pre + deg(below ? -f : +f)) : sen).join(' ');
 // Each metric unit picked converts its part of the text: "15 to 20 mph" → "24 to 32 km/h", "between 1 and 3 inches" →
 // "between 2.5 and 7.6 cm", "around an inch" → "around 2.5 cm", "less than half an inch" → "less than 1.3 cm",
-// "6000 feet" → "1,830 m".
+// "1 to 3 feet" of snow → "30 to 91 cm", "6000 to 7000 feet" or "5000'" → "1,830 to 2,130 m" / "1,520 m".
 function nwsUnits(text) {
   if (kmh()) text = text.replace(/\b(\d+)(?:( to | and |-)(\d+))? mph\b/g, (m, a, w, b) => `${spd(+a)}${b ? w + spd(+b) : ''} km/h`);
   if (cm()) text = text
     .replace(/\b(\d+(?:\.\d+)?)(?:( to | and |-)(\d+(?:\.\d+)?))? inch(?:es)?\b/g, (m, a, w, b) => `${inch(+a)}${b ? w + inch(+b) : ''} cm`)
     .replace(/\b(?:a half|one half|half an) inch\b/g, `${inch(0.5)} cm`)
-    .replace(/\b(?:an|one) inch\b/g, `${inch(1)} cm`);
-  if (meters()) text = text.replace(/\b(\d{1,2},?\d{3}) (?:feet|ft)\b/g, (m, a) => `${(Math.round(+a.replace(',', '') * 0.3048 / 10) * 10).toLocaleString()} m`);
+    .replace(/\b(?:an|one) inch\b/g, `${inch(1)} cm`)
+    .replace(/\b(\d{1,2})(?:( to | and |-)(\d{1,2}))? (?:feet|foot)\b/g, (m, a, w, b) => `${inch(a * 12)}${b ? w + inch(b * 12) : ''} cm`);  // snow in feet; elevations have 4+ digits
+  if (meters()) {
+    const toM = a => (Math.round(+a.replace(',', '') * 0.3048 / 10) * 10).toLocaleString();
+    text = text.replace(/\b(\d{1,2},?\d{3})(?:( to | and |-)(\d{1,2},?\d{3}))?(?: (?:feet|ft)\b|')/g, (m, a, w, b) => `${toM(a)}${b ? w + toM(b) : ''} m`);  // also 5000'
+  }
   return text;
 }
 const nwsText = text => nwsUnits(nwsTemps(text));
@@ -1625,7 +1629,7 @@ function renderRoads() {
         <li class="dirhead">${esc(t('Coming home'))} ${r.worstHome >= 0 ? badge(r.worstHome) : ''}${driveHtml(r, 'home')}</li>
         ${home.length ? home.map(x => runHtml(x, true)).join('') : `<li>${esc(t('No chain controls right now.'))}</li>`}
       </ul></div><div>
-      ${inc.length ? `<details open><summary class="risk-high">⚠ ${esc(t('CHP incidents near this route ({n})', { n: inc.length }))}</summary><ul>${inc.slice(0, 6).map(i => `<li><b>${esc(chpType(i.x.type))}</b> · ${esc(i.x.location)}${i.x.desc ? ` / ${esc(i.x.desc)}` : ''} (${esc(t('mi {n}', { n: mi(i.p.along) }))}) · ${esc(ago(i.x.t))}${
+      ${inc.length ? `<details open><summary class="risk-high">⚠ ${esc(t('CHP incidents near this route ({n})', { n: inc.length }))}</summary><ul>${inc.slice(0, 6).map(i => `<li><b>${esc(chpType(i.x.type))}</b> · ${esc(i.x.location)}${i.x.desc ? ` / ${esc(i.x.desc)}` : ''} (${esc(milepost(i.p.along))}) · ${esc(ago(i.x.t))}${
         i.x.details?.length ? `<br><span class="note" lang="en">${i.x.details.slice(0, 3).map(d => esc(d.text)).join(' · ')}</span>` : ''}</li>`).join('')}</ul></details>` : ''}
       ${r.closures.length ? `<details${r.closures.some(x => x.c.closure.code1097?.isCode1097 === 'true') ? ' open' : ''}><summary>${esc(t('Closures and traffic control ({n})', { n: r.closures.length }))}</summary><ul>${r.closures.map(closureItem).join('')}</ul></details>` : ''}
       ${hwText.length ? `<details><summary>${esc(t('What Caltrans says ({n})', { n: hwText.length }))}</summary><ul lang="en">${hwText.map(x => `<li><b>${esc(x.h)}</b> ${esc(x.it.replace(/^\*\*/, ''))}</li>`).join('')}</ul>${data.road?.highwaysAsOf ? `<p class="note">${esc(t('As of {when}', { when: data.road.highwaysAsOf }))}</p>` : ''}</details>` : ''}
@@ -1701,7 +1705,7 @@ function renderCams(fit) {
   }
   if (map && fit) map.fitBounds(L.latLngBounds(sel.line), { padding: [20, 20] });
   // Rebuild the strip only when the route, language or the camera data changed, so images in flight aren't cancelled.
-  const key = `${sel.id}|${loaded.roads}|${!!data.cctv}|${lang()}`;
+  const key = `${sel.id}|${loaded.roads}|${!!data.cctv}|${lang()}|${state.units.dist}`;  // captions carry mileposts
   if ($('cams').dataset.key === key) return;
   $('cams').dataset.key = key;
   const bust = Math.floor(loaded.roads / 60000);

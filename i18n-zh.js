@@ -171,7 +171,6 @@ window.ZH = {
   'Summit': '山顶',
   'Base': '山脚',
   'summit {s} · base {b}': '山顶 {s} · 山脚 {b}',
-  'summit {s} · base {b}': '山顶 {s} · 山脚 {b}',
   'Summit gust ({u})': '山顶阵风（{u}）',
   'Summit gust 9–4': '山顶阵风 9–4 点',
   'Summit gust': '山顶阵风',
