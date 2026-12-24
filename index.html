@@ -1292,8 +1292,10 @@ function resortHtml(r) {
     lines.push(line([esc(t('New 24h {n}', { n: n(rep.h24) })), esc(t('48h {n}', { n: n(rep.h48) })), esc(t('7d {n}', { n: n(rep.d7) + u }))]));
   }
   if (ter) {
-    const live = ter.open + ter.hold.length > 0;
-    lines.push(line([esc(t('Trails {a}/{b} open', { a: ter.trails[0], b: ter.trails[1] })), live && esc(t('Lifts {a}/{b} open', { a: ter.lifts[0], b: ter.lifts[1] }))]));
+    // terrainAt is set only when the Worker kept an earlier read after a failed one (up to 30 minutes), so holds and
+    // counts from then aren't shown as current.
+    const live = ter.open + ter.hold.length > 0, asOf = x.terrainAt && t('as of {time}', { time: timeFmt.format(x.terrainAt) });
+    lines.push(line([esc(t('Trails {a}/{b} open', { a: ter.trails[0], b: ter.trails[1] })), live && esc(t('Lifts {a}/{b} open', { a: ter.lifts[0], b: ter.lifts[1] })), asOf && esc(asOf)]));
     if (ter.hold.length) lines.push(`<div><b class="risk-high">${esc(t('On hold: {lifts}', { lifts: ter.hold.join(t(', ')) }))}</b></div>`);
   }
   const when = rep?.updated ? `${wdFmt.format(rep.updated)} ${timeFmt.format(rep.updated)}` : '';
