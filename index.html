@@ -241,6 +241,10 @@
   .grid th.sel, .grid td.sel { background: var(--soft); }
   .grid td.blk { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--badbg) 6px 12px); }
   .grid th:first-child, .grid td:first-child { text-align: left; position: sticky; left: 0; background: var(--panel); white-space: nowrap; padding-left: 10px; }
+  /* Day cells are top-aligned so the icons, snow and gust line up across a row even when a rain or blackout line
+     makes one cell taller; the resort name stays centered. */
+  .grid td { vertical-align: top; }
+  .grid td:first-child { vertical-align: middle; }
   .grid td .ic { font-size: 18px; line-height: 1; }
   .grid td .sn { font-weight: 700; font-size: 14px; }
   .grid td .sn.big { color: var(--accent); }
@@ -1969,7 +1973,7 @@ async function buildImage(mode) {
       const ter = data.resorts?.[r.id]?.terrain, facts = [resortFacts(r.id), ter && t('Trails {a}/{b} open', { a: ter.trails[0], b: ter.trails[1] })].filter(Boolean);
       if (facts.length) text(`${t('Resort report')}: ${facts.join(' · ')}`, P + 20, 23, 400, '#14202b', W - 2 * P - 40);
       if (holdsToday(r.id).length) text('🚡 ' + t('On hold: {lifts}', { lifts: holdsToday(r.id).join(t(', ')) }), P + 20, 23, 700, '#c62828', W - 2 * P - 40);
-      if (risk === 'high') text('💨 ' + t('Wind holds <em>likely</em> {day} {when}', { day: dn, when: holdWhen(st)?.when ?? '' }).replace(/<\/?em>/g, ''), P + 20, 25, 700, '#c62828');
+      if (risk === 'high') text('💨 ' + t('Wind holds <em>likely</em> {day} {when}', { day: dn, when: holdWhen(st)?.when ?? '' }).replace(/<\/?em>/g, ''), P + 20, 25, 700, '#c62828', W - 2 * P - 40);
       if (st) text(`${wx(st.code)[0]} ${wx(st.code)[1]} · ${t('base {b} · summit {s} (high / low, 9–4)', { b: degPair(st.hi, st.lo), s: degPair(st.summitHi, st.summitLo) })}${st.baseRain >= 0.05 ? ' · ' + t('rain at base {n}', { n: snow(st.baseRain) }) : ''}`, P + 20, 23, 400, '#5b6875', W - 2 * P - 40);
       const blocked = blockedPasses(r.id, day);
       if (blocked.length) text('⛔ ' + (selPass() ? t('{pass} is not valid here {day}', { pass: t(selPass().name), day: dn }) : `${t('Blackout {day} for:', { day: dn })} ${blocked.map(p => t(p.name)).join(t(', '))}`), P + 20, 22, 600, '#c62828', W - 2 * P - 40);
