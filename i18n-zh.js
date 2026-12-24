@@ -185,6 +185,7 @@ window.ZH = {
   'all day': '全天',
   'from {h}': '{h}起',
   'until {h}': '{h}前',
+  'on and off {a}–{b}': '{a}至{b}间（间歇）',
   '{a}–{b}': '{a}至{b}',
   'SW': '西南',
   'Tahoe forecasts and winter storm warnings': '太浩湖天气预报与冬季风暴警告',

@@ -1248,7 +1248,7 @@ function dayStats(id, key) {
 const hourName = h => lang() === 'zh' ? `${h < 12 ? '上午' : '下午'} ${h % 12 || 12} 点` : `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
 // When during lift hours (9–4) the summit gust reaches the hold level, since a hold at 3pm is a different day from one
 // at 10am. Hours are named by the forecast's timestamps. `when` is "all day", "from 3pm", "until 11am", "11am–1pm",
-// or two such spans; `calm` is the rest of lift hours when the hold hours are one run at either end (the time to
+// two such spans, or "on and off 9am–2pm" for more; `calm` is the rest of lift hours when the hold hours are one run at either end (the time to
 // ski), with its strongest gust.
 function holdWhen(st) {
   const hold = st?.gusts?.filter(([, g]) => Math.round(g) >= GUST_HOLD).map(([h]) => h) ?? [];
@@ -1257,7 +1257,9 @@ function holdWhen(st) {
   for (const h of hold) runs.at(-1)?.[1] === h ? runs.at(-1)[1] = h + 1 : runs.push([h, h + 1]);
   const span = ([a, b]) => a <= 9 && b >= 16 ? t('all day') : a <= 9 ? t('until {h}', { h: hourName(b) })
     : b >= 16 ? t('from {h}', { h: hourName(a) }) : t('{a}–{b}', { a: hourName(a), b: hourName(b) });
-  const when = runs.length <= 2 ? runs.map(span).join(t(', ')) : span([runs[0][0], runs.at(-1)[1]]);
+  // Three or more separate runs would be a long list; a plain first-to-last range would claim the calmer hours between.
+  const when = runs.length <= 2 ? runs.map(span).join(t(', '))
+    : t('on and off {a}–{b}', { a: hourName(runs[0][0]), b: hourName(runs.at(-1)[1]) });
   let calm = null;
   if (runs.length === 1 && (runs[0][0] <= 9) !== (runs[0][1] >= 16)) {
     const [a, b] = runs[0][0] <= 9 ? [runs[0][1], 16] : [9, runs[0][0]];
