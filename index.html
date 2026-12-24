@@ -1289,7 +1289,7 @@ function resortHtml(r) {
   const lines = [];
   if (rep) {
     lines.push(line([`${esc(t('Base depth'))} <b>${n(rep.base)}${esc(u)}</b>`, `${esc(t('Season'))} <b>${n(rep.season)}${esc(u)}</b>`]));
-    lines.push(line([esc(t('New 24h {n}', { n: n(rep.h24) })), esc(t('48h {n}', { n: n(rep.h48) })), esc(t('7d {n}', { n: n(rep.d7) + u }))]));
+    lines.push(line([esc(t('New 24h {n}', { n: n(rep.h24) + u })), esc(t('48h {n}', { n: n(rep.h48) + u })), esc(t('7d {n}', { n: n(rep.d7) + u }))]));
   }
   if (ter) {
     // terrainAt is set only when the Worker kept an earlier read after a failed one (up to 30 minutes), so holds and
