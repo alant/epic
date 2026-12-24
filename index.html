@@ -83,17 +83,20 @@
   header { padding-top: 16px; }
   .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; }
   .top > div:first-child { flex: 1 1 280px; min-width: 0; }
-  /* .top-prefixed so these win over the base .toggles/.mappick rules further down. */
-  /* On phones all four toggles stay in one top-right row above the heading: theme Auto shrinks to its monitor icon,
-     and the 🧭 picker gives up width first (its select truncates) rather than wrapping. */
-  @media (max-width: 600px) {
-    .top .toggles { order: -1; flex: 1 1 100%; flex-wrap: nowrap; gap: 6px; }
-    .top .mappick { flex: 0 1 auto; min-width: 0; }
-    .top .mappick select { min-width: 0; width: 100%; max-width: 26vw; field-sizing: content; }
-    .top .lang button { padding: 3px 7px; }
-    .top .theme-auto span { display: none; }
-  }
-  @media (max-width: 359px) { .top .toggles { gap: 4px; } .top .mappick select { max-width: 17vw; } .top .lang button { padding: 3px 5px; } }
+  /* Preferences: one button at the top right opens a menu (a popover, so a click outside or Esc closes it) with the
+     language, theme, navigation app and each unit. It's placed under the button when it opens (see openPrefs()). */
+  @media (max-width: 600px) { .top .toggles { order: -1; flex: 1 1 100%; } }  /* phones: the button stays top right, above the heading */
+  .prefsbtn { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); padding: 3px 9px; font-size: 13px; white-space: nowrap; }
+  .prefs { position: fixed; inset: auto; margin: 0; width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - 72px); overflow: auto;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 10px 14px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.25); }
+  .prefs[hidden] { display: none; }
+  .prefs .phead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .prefs h2 { font-size: 15px; }
+  .prefs h3 { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 12px 0 2px; }
+  .prefs .pclose { border: 0; background: none; color: var(--muted); font-size: 16px; padding: 2px 6px; }
+  .prow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 13px; }
+  .pall { display: flex; gap: 8px; margin-top: 8px; }
+  .pall button { flex: 1; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); color: var(--ink); font-size: 12px; padding: 4px 6px; }
   h1 { font-size: 20px; margin: 0 0 2px; }
   h2 { font-size: 16px; margin: 0; }
   .sub { color: var(--muted); margin: 0 0 12px; }
@@ -191,7 +194,7 @@
   .stat .v { font-size: 20px; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .stat .v small { font-size: 12px; font-weight: 500; color: var(--muted); }
   .stat .s { font-size: 11px; color: var(--muted); }
-  .stat .s.src { width: 0; min-width: 100%; }  /* the station line wraps instead of widening the tile */
+  .stat .s.src { width: 0; min-width: 100%; }  /* the model line wraps instead of widening the tile */
   .row { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
   .row .lbl { color: var(--muted); min-width: 52px; font-size: 12px; padding-top: 1px; }
   .chips { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -236,6 +239,7 @@
   .chart .t { font-size: 12px; font-weight: 600; display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline;
     position: sticky; left: 0; width: fit-content; max-width: calc(100vw - 52px); }
   .chart .t span { font-weight: 400; color: var(--muted); }
+  .chart .t .risk-low { color: var(--good); } .chart .t .risk-mod { color: var(--warn); } .chart .t .risk-high { color: var(--bad); }
   .chart .t > .mark { align-self: center; margin-right: -6px; }  /* see .card h3 > .mark */
   .chart > svg { display: block; overflow: visible; }  /* not the title's .mark */
   .chart .tip { position: absolute; top: 18px; pointer-events: none; display: none; z-index: 2; background: var(--panel); border: 1px solid var(--line);
@@ -383,15 +387,25 @@
       <p class="sub" data-t>For Bay Area skiers driving up to Northstar, Heavenly or Kirkwood: snow, summit wind, pass blackouts, chain controls and road cams in one place.</p>
     </div>
     <div class="toggles">
-      <label class="mappick" title="Navigation app for the Navigate links"><span aria-hidden="true">🧭</span><select id="mapPick" aria-label="Navigation app"></select></label>
-      <div class="lang seg" id="unitPick" role="group" aria-label="Temperature unit">
-        <button type="button" data-unit="F">°F</button><button type="button" data-unit="C">°C</button>
-      </div>
-      <div class="lang seg" id="theme" role="group" aria-label="Theme">
-        <button type="button" data-theme-pick="auto" class="theme-auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span data-t>Auto</span></button><button type="button" data-theme-pick="light" title="Light" aria-label="Light">☀️</button><button type="button" data-theme-pick="dark" title="Dark" aria-label="Dark">🌙</button>
-      </div>
-      <div class="lang" id="langPick" role="group" aria-label="Language">
-        <button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="zh" lang="zh-CN">中文</button>
+      <button type="button" id="prefsBtn" class="prefsbtn" popovertarget="prefs" aria-haspopup="dialog"><span aria-hidden="true">⚙︎</span> <span data-t>Preferences</span></button>
+    </div>
+    <div id="prefs" class="prefs" popover role="dialog" aria-labelledby="prefsTitle">
+      <div class="phead"><h2 id="prefsTitle" data-t>Preferences</h2><button type="button" class="pclose" popovertarget="prefs" popovertargetaction="hide" aria-label="Close">✕</button></div>
+      <div class="prow"><span data-t>Language</span>
+        <div class="lang" id="langPick" role="group" aria-label="Language"><button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="zh" lang="zh-CN">中文</button></div></div>
+      <div class="prow"><span data-t>Theme</span>
+        <div class="lang seg" id="theme" role="group" aria-label="Theme">
+          <button type="button" data-theme-pick="auto" class="theme-auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span data-t>Auto</span></button><button type="button" data-theme-pick="light" title="Light" aria-label="Light">☀️</button><button type="button" data-theme-pick="dark" title="Dark" aria-label="Dark">🌙</button>
+        </div></div>
+      <div class="prow"><span data-t>Navigate with</span><label class="mappick"><span aria-hidden="true">🧭</span><select id="mapPick" aria-label="Navigation app"></select></label></div>
+      <h3 data-t>Units</h3>
+      <div id="unitPick">
+        <div class="prow"><span data-t>Temperature</span><div class="lang seg" role="group" aria-label="Temperature"><button type="button" data-kind="temp" data-unit="F">°F</button><button type="button" data-kind="temp" data-unit="C">°C</button></div></div>
+        <div class="prow"><span data-t>Snow and rain</span><div class="lang seg" role="group" aria-label="Snow and rain"><button type="button" data-kind="len" data-unit="in">in</button><button type="button" data-kind="len" data-unit="cm">cm</button></div></div>
+        <div class="prow"><span data-t>Wind</span><div class="lang seg" role="group" aria-label="Wind"><button type="button" data-kind="wind" data-unit="mph">mph</button><button type="button" data-kind="wind" data-unit="km/h">km/h</button></div></div>
+        <div class="prow"><span data-t>Elevation</span><div class="lang seg" role="group" aria-label="Elevation"><button type="button" data-kind="elev" data-unit="ft">ft</button><button type="button" data-kind="elev" data-unit="m">m</button></div></div>
+        <div class="prow"><span data-t>Distance</span><div class="lang seg" role="group" aria-label="Distance"><button type="button" data-kind="dist" data-unit="mi">mi</button><button type="button" data-kind="dist" data-unit="km">km</button></div></div>
+        <div class="pall"><button type="button" data-all="us" data-t>All US units</button><button type="button" data-all="metric" data-t>All metric</button></div>
       </div>
     </div>
   </div>
@@ -434,15 +448,15 @@
   <div class="cards" id="cards"></div>
 
   <section id="forecast">
-    <div class="sh"><h2 data-t>Next 10 days</h2><p class="note" data-t>Each summit: snowfall, strongest gust during lift hours (9–4), high/low. Rain = rain at the base.</p></div>
+    <div class="sh"><h2 data-t>Next 10 days</h2><p class="note"><span data-t>Weather, high / low and rain at the base over the whole day; snowfall and strongest gust at the summit.</span><sup><a class="fn" href="#note5">‖</a></sup></p></div>
     <div class="panel scroll"><table class="grid" id="grid"></table></div>
   </section>
 
   <section id="hourly">
-    <div class="sh"><h2 data-t>Hourly snow and summit wind</h2><p class="note" data-t>Past 2 days (faded, model estimate) and the next 5. Gusts of 45 mph or more often put lifts on wind hold.</p></div>
+    <div class="sh"><h2 data-t>Hourly snow and summit wind</h2><p class="note" id="hourlyNote"></p></div>
     <div class="panel">
       <div class="charts" id="charts"></div>
-      <div class="legend"><span><i class="bar"></i><span data-t>Snowfall (in/hr)</span></span><span><i style="border-color:var(--ink)"></i><span data-t>Summit gust (mph)</span></span><span><i class="dash" style="border-color:var(--bad)"></i>45 mph</span><span data-t>Shaded: night</span><span><i style="border-color:var(--accent)"></i><span data-t>Now</span></span></div>
+      <div class="legend"><span><i class="bar"></i><span id="lgSnow"></span></span><span><i style="border-color:var(--ink)"></i><span id="lgGust"></span></span><span><i class="dash" style="border-color:var(--bad)"></i><span id="lgHold"></span></span><span data-t>Shaded: night</span><span><i style="border-color:var(--accent)"></i><span data-t>Now</span></span></div>
     </div>
   </section>
 
@@ -510,6 +524,10 @@
 </p>
     <ul id="noteRoutes"></ul>
     <p id="note2"><sup aria-hidden="true">‡</sup><span data-t>Resort card temperatures and summit gust are for lift hours, 9am–4pm on the chosen day: high / low at the base and at the summit, and the strongest hourly gust at the summit.</span></p>
+    <p id="note3"><sup aria-hidden="true">§</sup><span data-t>Measured snow is from USDA SNOTEL weather stations near each resort, not the resort's own report. Depth is the snow on the ground at the station now, on open, ungroomed ground, so it usually reads lower than the base depth a resort reports. Stations:</span></p>
+    <ul id="noteStations"></ul>
+    <p id="note4"><sup aria-hidden="true">¶</sup><span data-t>Model at summit is the forecast model's estimate of snow at the resort's summit over the last 24 hours, not a measurement. It's a check on the station, which is lower down: when a storm brings more snow up high, the model shows it and the station doesn't.</span></p>
+    <p id="note5"><sup aria-hidden="true">‖</sup><span data-t>In the 10-day grid, the weather icon and the high / low are for the base over the whole day, midnight to midnight, like weather apps show, so they read close to them; a day of clear and cloudy hours shows as partly cloudy, and any rain or snow shows. Snowfall is the summit's whole day. The gust is the strongest at the summit during lift hours, 9am–4pm, since that's what decides whether lifts run. Resort cards are for lift hours: the icon at the summit, and temperatures at the base and the summit (‡).</span></p>
   </section>
   <p data-t>Weather forecast: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with summit and base elevations downscaled from the model. Forecast text and alerts: <a href="https://www.weather.gov/rev/" target="_blank" rel="noopener">National Weather Service</a> (in English).</p>
   <p data-t>Measured snow depth: <a href="https://www.nrcs.usda.gov/resources/data-and-reports/snow-and-climate-monitoring" target="_blank" rel="noopener">USDA NRCS SNOTEL</a> (provisional data). Chain controls, message signs, lane closures and cameras: <a href="https://cwwp2.dot.ca.gov/" target="_blank" rel="noopener">Caltrans</a>. Map and route shapes: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (routes via OSRM).</p>
@@ -661,7 +679,11 @@ const CHAIN_LABEL = ['R0', 'R1', 'R2', 'R3', 'Closed'];
 const CHAIN_TEXT = ['No chain controls', 'R1: chains or snow tires', 'R2: chains unless 4WD/AWD with snow tires', 'R3: chains on all vehicles', 'Road closed'];
 
 // ---------- prefs ----------
-const state = { day: null, route: 'northstar', theme: 'auto', lang: 'auto', pass: 'any', parkSort: 'near', temp: undefined };
+// Units: each one is its own choice (a Tesla shows miles and °C, for example). The default is US units for everyone,
+// Chinese pages included: the resorts, road signs, Caltrans and the resorts' own reports are all in US units.
+const UNITS = { temp: ['F', 'C'], len: ['in', 'cm'], wind: ['mph', 'km/h'], elev: ['ft', 'm'], dist: ['mi', 'km'] };
+const US_UNITS = Object.fromEntries(Object.entries(UNITS).map(([k, v]) => [k, v[0]]));
+const state = { day: null, route: 'northstar', theme: 'auto', lang: 'auto', pass: 'any', parkSort: 'near', units: { ...US_UNITS } };
 try {
   const p = JSON.parse(localStorage.getItem(PREFS)) || {};
   if (['auto', 'light', 'dark'].includes(p.theme)) state.theme = p.theme;
@@ -670,7 +692,8 @@ try {
   if (typeof p.route === 'string') state.route = p.route;  // checked against routes.json once it loads
   if (p.parkSort === 'easy') state.parkSort = 'easy';
   if (['google', 'apple', 'waze'].includes(p.mapApp)) state.mapApp = p.mapApp;
-  if (p.temp === 'F' || p.temp === 'C') state.temp = p.temp;
+  for (const [k, v] of Object.entries(p.units || {})) if (UNITS[k]?.includes(v)) state.units[k] = v;
+  if (p.temp === 'C' && !p.units) state.units.temp = 'C';  // saved before units were split: it was °F / °C only
 } catch {}
 // Shared links carry the view: ?day=YYYY-MM-DD&pass=…&route=…. The day is checked against the forecast later,
 // so an old link falls back to today; pass and route are validated here and against routes.json.
@@ -692,7 +715,7 @@ function writeUrl() {
 }
 const shareUrl = () => `https://epic.ahtang.com/${location.search}`;
 const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify({ theme: state.theme, route: state.route,
-  lang: state.lang === 'auto' ? undefined : state.lang, pass: state.pass, parkSort: state.parkSort, mapApp: state.mapApp, temp: state.temp })); } catch {} };
+  lang: state.lang === 'auto' ? undefined : state.lang, pass: state.pass, parkSort: state.parkSort, mapApp: state.mapApp, units: state.units })); } catch {} };
 
 // ---------- language ----------
 // Strings are keyed by their English text (like simapnea): t('Refresh') looks it up in i18n-zh.js and falls back
@@ -714,6 +737,7 @@ function applyStatic() {
   document.documentElement.lang = lang() === 'zh' ? 'zh-CN' : 'en';
   document.title = t('Epic Tahoe Conditions');
   document.getElementById('fbClose').setAttribute('aria-label', t('Close'));
+  document.querySelector('#prefs .pclose').setAttribute('aria-label', t('Close'));
   document.getElementById('fbFrame').title = t('Feedback form');
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang());
   for (const b of document.querySelectorAll('[data-theme-pick]')) { const l = { auto: t('Auto'), light: t('Light'), dark: t('Dark') }[b.dataset.themePick]; b.title = l; b.setAttribute('aria-label', l); }
@@ -751,12 +775,24 @@ const isSaturday = key => noon(key).getUTCDay() === 6;
 const round = (v, d = 0) => v == null || isNaN(v) ? null : +v.toFixed(d);
 // Temperatures arrive in °F (Open-Meteo is asked for fahrenheit) and are converted only for display. The unit is
 // the saved pick, else °F for US English browsers (and plain "en") and °C for everyone else.
-const tempUnit = () => state.temp || (/^en(-US)?$/i.test(navigator.languages?.[0] || navigator.language || '') ? 'F' : 'C');
+const tempUnit = () => state.units.temp;
 const tnum = f => Math.round(tempUnit() === 'C' ? (f - 32) * 5 / 9 : f);
 const deg = f => f == null ? '–' : `${tnum(f)}°${tempUnit()}`;
 // A missing value shows as "–", never as 0°F / -18°C.
 const degPair = (a, b) => a == null || b == null ? `${deg(a)} / ${deg(b)}` : `${tnum(a)}° / ${tnum(b)}°${tempUnit()}`;
-const inch = v => v == null ? '–' : v < 0.05 ? '0' : v < 10 ? v.toFixed(1) : Math.round(v) + '';
+// The other units, each chosen in Preferences (state.units). The data stays in US units (Open-Meteo is asked for them;
+// SNOTEL, Caltrans and routes.json use them) and is converted only for display, so thresholds such as 45 mph and
+// 26–34°F are still checked in US units.
+const cm = () => state.units.len === 'cm', kmh = () => state.units.wind === 'km/h', meters = () => state.units.elev === 'm', km = () => state.units.dist === 'km';
+const inch = v => { if (v == null) return '–'; if (v < 0.05) return '0'; const n = cm() ? v * 2.54 : v; return n < 10 ? n.toFixed(1) : Math.round(n) + ''; };
+const lenU = () => cm() ? t('cm') : t('in');
+const snow = v => `${inch(v)} ${lenU()}`;                       // snow or rain amount with its unit
+const lenShort = () => cm() ? ' cm' : '″';                  // for the narrow 10-day grid
+const whole = v => v == null ? null : Math.round(cm() ? v * 2.54 : v);  // SNOTEL depths, whole inches
+const spd = mph => mph == null ? '–' : Math.round(kmh() ? mph * 1.609344 : mph);
+const spdU = () => kmh() ? 'km/h' : 'mph';
+const elev = ft => `${Math.round(meters() ? ft * 0.3048 : ft).toLocaleString()} ${meters() ? t('m') : t('ft')}`;
+const miles = n => `${Math.round(km() ? n * 1.609344 : n)} ${km() ? t('km') : t('mi')}`;
 const DIRS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 const compass = d => d == null ? '' : t(DIRS[Math.round(d / 22.5) % 16]);
 const riskOf = g => g == null ? null : Math.round(g) >= GUST_HOLD ? 'high' : Math.round(g) >= GUST_WINDY ? 'mod' : 'low';
@@ -1040,7 +1076,7 @@ function matchRoads() {
 function closureItem(x) {
   const cl = x.c.closure, ts = cl.closureTimestamp, now = cl.code1097?.isCode1097 === 'true';
   const when = now ? `<b>${esc(t('in place now'))}</b>` : `${wdFmt.format(+ts.closureStartEpoch * 1000)} ${timeFmt.format(+ts.closureStartEpoch * 1000)}–${timeFmt.format(+ts.closureEndEpoch * 1000)}`;
-  return `<li><b class="${/full/i.test(cl.typeOfClosure) ? 'risk-high' : 'risk-mod'}">${esc(t(cl.typeOfClosure))}</b> ${esc(t('near'))} ${esc(x.c.location.begin.beginLocationName)} (${esc(t('mi {n}', { n: mi(x.p.along) }))}, ${esc(t(x.c.location.travelFlowDirection))}): ${esc(cl.typeOfWork)} · ${when}</li>`;
+  return `<li><b class="${/full/i.test(cl.typeOfClosure) ? 'risk-high' : 'risk-mod'}">${esc(t(cl.typeOfClosure))}</b> ${esc(t('near'))} ${esc(x.c.location.begin.beginLocationName)} (${esc(milepost(x.p.along))}, ${esc(t(x.c.location.travelFlowDirection))}): ${esc(cl.typeOfWork)} · ${when}</li>`;
 }
 function segments(r, cps, home) {
   if (!cps.length) return [{ a: 0, b: r.len, s: null }];
@@ -1114,7 +1150,8 @@ function cmsText(c) {
     .map(s => (s || '').trim()).filter(s => s && !/^not reported$/i.test(s));
   return lines.join(' / ');
 }
-const mi = m => Math.round(m / 1609.34);
+const mi = m => Math.round(m / (km() ? 1000 : 1609.34));   // distance along a route, in the chosen unit
+const milepost = m => km() ? t('km {n}', { n: mi(m) }) : t('mi {n}', { n: mi(m) });
 const badge = s => s == null ? `<span class="badge sx">${esc(t('no data'))}</span>` : `<span class="badge s${s}" title="${esc(t(CHAIN_TEXT[s]))}">${esc(t(CHAIN_LABEL[s]))}</span>`;
 
 // ---------- derived weather numbers ----------
@@ -1129,10 +1166,11 @@ function dailyOf(series) {
   return d.time.map((tm, i) => ({ key: dayKey(tm * 1000), code: d.weather_code[i], hi: d.temperature_2m_max[i], lo: d.temperature_2m_min[i],
     snow: d.snowfall_sum[i], rain: d.rain_sum[i], gust: d.wind_gusts_10m_max[i], dir: d.wind_direction_10m_dominant[i] }));
 }
-// The day's weather icon from the lift hours, not Open-Meteo's daily code, which is the worst hour of all 24 (a clear
-// morning followed by an overcast evening showed as ☁️ all day). Any rain or snow from 9 to 4 wins, the heaviest code;
-// fog counts if it lasts half the hours, otherwise as overcast; a mix of clear and overcast hours is partly cloudy.
-function liftCode(hours) {
+// A weather icon for a stretch of hours: the summit's lift hours on the cards, the base's whole day in the 10-day grid.
+// Not Open-Meteo's daily code, which is the worst hour of all 24 (a clear morning followed by an overcast evening showed
+// as ☁️ all day). Any rain or snow wins, the heaviest code; fog counts if it lasts half the hours, otherwise as overcast;
+// a mix of clear and overcast hours is partly cloudy.
+function skyCode(hours) {
   const codes = hours.map(h => h.code).filter(c => c != null);
   if (!codes.length) return null;
   const top = Math.max(...codes);
@@ -1169,7 +1207,8 @@ function dayStats(id, key) {
     baseRain: baseDay.reduce((s, h) => s + h.rain, 0),
     daily: dailyOf(w.summit).find(d => d.key === key), baseDaily: dailyOf(w.base).find(d => d.key === key),
   };
-  out.code = liftCode(lifts) ?? out.daily?.code;
+  out.code = skyCode(lifts) ?? out.daily?.code;
+  out.baseCode = skyCode(bh.filter(h => dayKey(h.t) === key)) ?? out.baseDaily?.code;
   statsCache.set(ck, out);
   return out;
 }
@@ -1229,22 +1268,22 @@ function renderCards() {
     const periods = (data.nws[r.id] || []).filter(p => state.day && p.startTime.slice(0, 10) === state.day).slice(0, 2);
     const [icon, words] = wx(s?.code);
     return `<article class="panel card" style="--rc:var(--${r.id})">
-      <h3>${markHtml(r.id)}${esc(r.name)} <small>${esc(t('summit {s} ft · base {b} ft', { s: r.summit.ft.toLocaleString(), b: r.base.ft.toLocaleString() }))}</small></h3>
+      <h3>${markHtml(r.id)}${esc(r.name)} <small>${esc(t('summit {s} · base {b}', { s: elev(r.summit.ft), b: elev(r.base.ft) }))}</small></h3>
       ${state.day ? passFlag(r, state.day) : ''}
-      ${risk === 'high' ? `<div class="flag bad">💨 ${t('Wind holds <em>likely</em> {day}', { day: esc(dn) })}<small>${esc(t('Summit gusts to {g} mph from the {d} between 9am and 4pm. Upper lifts often stop above 45 mph.', { g: Math.round(s.gust), d: compass(s.gustDir) }))}</small></div>` : ''}
+      ${risk === 'high' ? `<div class="flag bad">💨 ${t('Wind holds <em>likely</em> {day}', { day: esc(dn) })}<small>${esc(t('Summit gusts to {g} from the {d} between 9am and 4pm. Upper lifts often stop above {h}.', { g: `${spd(s.gust)} ${spdU()}`, d: compass(s.gustDir), h: `${spd(GUST_HOLD)} ${spdU()}` }))}</small></div>` : ''}
       <div class="statwrap"><div class="stats">
-        <div class="stat"><div class="k">${esc(t('Measured snow, last 24h'))}</div>
-          <div class="v">${c24 ? signed(c24.delta) : '–'}<small> in</small>${c24?.delta < 0 && !(w24?.delta > 0) ? ` <small class="nw">${esc(t('settling, no new snow'))}</small>` : ''}</div>
-          <div class="s">${c72 ? esc(t('72h {d} in · depth {n} in', { d: signed(c72.delta), n: c72.now })) : esc(data.snotelState === 'loading' ? t('Loading…') : data.snotelState === 'error' ? t('SNOTEL not responding') : t('no reading'))}${stale ? ' · ' + esc(t('stale')) : ''}</div>
-          <div class="s src"><span class="nw" title="${esc(t('SNOTEL {name} ({ft} ft, {mi} mi away)', { name: r.snotel.name, ft: r.snotel.ft.toLocaleString(), mi: r.snotel.mi }) + (w24 ? t(', {n} in water 24h', { n: signed(round(w24.delta, 1)) }) : ''))}">${esc(t('{name} station, {mi} mi away', { name: r.snotel.name, mi: r.snotel.mi }))}</span> · <span class="nw">${esc(t('model at summit: {n} in', { n: inch(m24) }))}</span></div></div>
+        <div class="stat"><div class="k">${esc(t('Measured snow, last 24h'))}${snowFn()}</div>
+          <div class="v">${c24 ? signed(whole(c24.delta)) : '–'}<small> ${esc(lenU())}</small>${c24?.delta < 0 && !(w24?.delta > 0) ? ` <small class="nw">${esc(t('settling, no new snow'))}</small>` : ''}</div>
+          <div class="s" title="${esc(t('SNOTEL {name} ({ft}, {mi} away)', { name: r.snotel.name, ft: elev(r.snotel.ft), mi: miles(r.snotel.mi) }) + (w24 ? t(', {n} water 24h', { n: `${signed(round(cm() ? w24.delta * 2.54 : w24.delta, 1))} ${lenU()}` }) : ''))}">${c72 ? esc(t('72h {d} · depth {n}', { d: `${signed(whole(c72.delta))} ${lenU()}`, n: `${whole(c72.now)} ${lenU()}` })) : esc(data.snotelState === 'loading' ? t('Loading…') : data.snotelState === 'error' ? t('SNOTEL not responding') : t('no reading'))}${stale ? ' · ' + esc(t('stale')) : ''}</div>
+          <div class="s src">${esc(t('model at summit: {n}', { n: snow(m24) }))}${modelFn()}</div></div>
         <div class="stat"><div class="k">${esc(t('Fresh snow {day}', { day: dn }))}</div>
-          <div class="v">${s ? inch(fr) : '–'}<small> in</small></div>
+          <div class="v">${s ? inch(fr) : '–'}<small> ${esc(lenU())}</small></div>
           ${s && inch(fr) !== '0' ? `<div class="s" title="${esc(t('Overnight is 4pm the day before until 9am; day is 9am–4pm, while the lifts run.'))}">${esc(t('{a} overnight + {b} day', { a: inch(s.overnight), b: inch(s.during) }))}</div>` : ''}</div>
         <div class="stat"><div class="k">${esc(t('Summit gust'))}${liftFn()}</div>
-          <div class="v ${risk ? 'risk-' + risk : ''}">${s?.gust != null ? Math.round(s.gust) : '–'}<small> mph</small></div>
+          <div class="v ${risk ? 'risk-' + risk : ''}">${s?.gust != null ? spd(s.gust) : '–'}<small> ${spdU()}</small></div>
           <div class="s">${risk ? `${t(RISK_TEXT[risk])} · ${esc(compass(s.gustDir))}` : ''}</div></div>
       </div></div>
-      <div class="row"><span class="lbl">${esc(t('Weather'))}</span><span><span class="wxi" role="img" title="${esc(words)}" aria-label="${esc(words)}">${icon}</span>${s?.hi != null ? ` <span class="wxt">${esc(t('Base'))} <b>${degPair(s.hi, s.lo)}</b> · ${esc(t('Summit'))} <b>${degPair(s.summitHi, s.summitLo)}</b>${liftFn()}</span>` : ''}${s?.baseRain >= 0.05 ? ` <b class="risk-mod">${esc(t('rain at base {n} in', { n: inch(s.baseRain) }))}</b>` : ''}
+      <div class="row"><span class="lbl">${esc(t('Weather'))}</span><span><span class="wxi" role="img" title="${esc(words)}" aria-label="${esc(words)}">${icon}</span>${s?.hi != null ? ` <span class="wxt">${esc(t('Base'))} <b>${degPair(s.hi, s.lo)}</b> · ${esc(t('Summit'))} <b>${degPair(s.summitHi, s.summitLo)}</b>${liftFn()}</span>` : ''}${s?.baseRain >= 0.05 ? ` <b class="risk-mod">${esc(t('rain at base {n}', { n: snow(s.baseRain) }))}</b>` : ''}
         ${alerts.map(a => `<div><a class="chip alert" href="https://forecast.weather.gov/MapClick.php?lat=${r.summit.lat}&lon=${r.summit.lon}" target="_blank" rel="noopener" title="${esc(alertPart(a, 'IMPACTS'))}">⚠ ${esc(t(a.event))}</a> <small>${esc(alertWhen(a))}</small>${alertPart(a, 'WHAT') ? `<div class="nws" lang="en">${esc(nwsText(alertPart(a, 'WHAT')))}</div>` : ''}</div>`).join('')}
         ${periods.length ? `<div class="nws" lang="en">${periods.map(p => `<b>${esc(p.name)}:</b> ${esc(nwsText(p.detailedForecast))}`).join('<br>')}</div>` : ''}</span></div>
       ${parkingHtml(r.id)}
@@ -1258,18 +1297,18 @@ function renderCards() {
 function renderGrid() {
   const days = availableDays();
   if (!days.length) return;
-  let html = `<thead><tr><th scope="col">${esc(t('Summit'))}</th>${days.map(k => `<th scope="col" data-day="${k}" class="${k === state.day ? 'sel' : ''}">${esc(dayName(k))}<br><span class="num">${mdFmt.format(noon(k))}</span></th>`).join('')}</tr></thead><tbody>`;
+  let html = `<thead><tr><th scope="col">${esc(t('Resort'))}</th>${days.map(k => `<th scope="col" data-day="${k}" class="${k === state.day ? 'sel' : ''}">${esc(dayName(k))}<br><span class="num">${mdFmt.format(noon(k))}</span></th>`).join('')}</tr></thead><tbody>`;
   for (const r of RESORTS) {
     html += `<tr style="--rc:var(--${r.id})"><td>${markHtml(r.id)}<b>${esc(r.name)}</b></td>` + days.map(k => {
       const s = dayStats(r.id, k), d = s?.daily, b = s?.baseDaily;
       if (!d) return '<td></td>';
       const risk = riskOf(s.gust);
       const blocked = blockedPasses(r.id, k);
-      return `<td data-day="${k}" class="${k === state.day ? 'sel' : ''} ${blocked.length && selPass() ? 'blk' : ''}"${blocked.length ? ` title="${esc(t('Blackout for:') + ' ' + blocked.map(p => t(p.name)).join(t(', ')))}"` : ''}><span class="ic" title="${esc(wx(s.code)[1])}">${wx(s.code)[0]}</span><br>
-        <span class="sn ${d.snow >= 6 ? 'big' : ''}">${inch(d.snow)}″</span>
-        ${s.gust != null ? `<span class="gu risk-${risk}">${Math.round(s.gust)} mph</span>` : ''}
-        <span class="tp">${degPair(d.hi, d.lo)}</span>
-        ${b && b.rain >= 0.05 ? `<span class="rn">${esc(t('rain {n}″', { n: inch(b.rain) }))}</span>` : ''}
+      return `<td data-day="${k}" class="${k === state.day ? 'sel' : ''} ${blocked.length && selPass() ? 'blk' : ''}"${blocked.length ? ` title="${esc(t('Blackout for:') + ' ' + blocked.map(p => t(p.name)).join(t(', ')))}"` : ''}><span class="ic" title="${esc(wx(s.baseCode)[1])}">${wx(s.baseCode)[0]}</span><br>
+        <span class="sn ${d.snow >= 6 ? 'big' : ''}">${inch(d.snow)}${lenShort()}</span>
+        ${s.gust != null ? `<span class="gu risk-${risk}">${spd(s.gust)} ${spdU()}</span>` : ''}
+        <span class="tp">${b ? degPair(b.hi, b.lo) : ''}</span>
+        ${b && b.rain >= 0.05 ? `<span class="rn">${esc(t('rain {n}', { n: inch(b.rain) + lenShort() }))}</span>` : ''}
         ${blocked.length ? `<span class="bo">⛔ ${esc(selPass() ? t('blackout') : t('{n} passes', { n: blocked.length }))}</span>` : ''}</td>`;
     }).join('') + '</tr>';
   }
@@ -1277,6 +1316,14 @@ function renderGrid() {
 }
 
 // ---------- rendering: hourly charts ----------
+// The picked day's summit gusts during lift hours, weakest to strongest hour ("Thu gusts 12–46 mph‡"): a steady 40–46
+// means a windy day, 12–46 one windy hour. The strongest is colored like the card's Summit gust tile.
+function gustRange(id) {
+  const g = state.day ? hoursOf(data.wx[id].summit).filter(h => dayKey(h.t) === state.day && hourOf(h.t) >= 9 && hourOf(h.t) < 16 && h.gust != null).map(h => h.gust) : [];
+  if (!g.length) return '';
+  const lo = Math.min(...g), hi = Math.max(...g);
+  return ` · ${esc(t('{day} gusts', { day: dayName(state.day) }))} <span class="risk-${riskOf(hi)}">${spd(lo)}–${spd(hi)} ${spdU()}</span>${liftFn()}`;
+}
 function renderCharts() {
   // The past 2 days (Open-Meteo's past_days, a model estimate) come before the next 5; past hours are faded,
   // like past days in the blackout calendar, with a line at the current hour.
@@ -1305,14 +1352,14 @@ function renderCharts() {
     const sel = selA >= start && selA < end ? `<rect x="${x(selA + 9 * 3.6e6)}" y="${top}" width="${x(selA + 16 * 3.6e6) - x(selA + 9 * 3.6e6)}" height="${H - top - bottom}" fill="none" stroke="var(--accent)" stroke-dasharray="3 3"/>` : '';
     const sum = list => list.reduce((s, h) => s + h.snow, 0);
     const fut = hs.filter(h => h.t >= now);
-    return `<div class="chart" data-id="${r.id}" style="width:${W}px"><div class="t">${markHtml(r.id)}${esc(r.name)} <span>${esc(t('{p} in since {day} · {n} in forecast · max gust {g} mph', { p: inch(sum(hs.filter(h => h.t < now))), day: dayLabel(dayKey(start + 12 * 3.6e6)), n: inch(sum(fut)), g: fut.length ? Math.round(Math.max(...fut.map(h => h.gust))) : '–' }))}</span></div>
+    return `<div class="chart" data-id="${r.id}" style="width:${W}px"><div class="t">${markHtml(r.id)}${esc(r.name)} <span>${esc(t('{p} since {day} · {n} more through {end}', { p: snow(sum(hs.filter(h => h.t < now))), day: dayLabel(dayKey(start + 12 * 3.6e6)), n: snow(sum(fut)), end: dayLabel(dayKey(end - 12 * 3.6e6)) }))}${gustRange(r.id)}</span></div>
       <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${night}${days}${bars}
         <line x1="0" x2="${W}" y1="${yG(GUST_HOLD)}" y2="${yG(GUST_HOLD)}" stroke="var(--bad)" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>
         <path class="past" d="${path(past)}" fill="none" stroke="var(--${r.id})" stroke-width="2" vector-effect="non-scaling-stroke"/>
         <path d="${path(next)}" fill="none" stroke="var(--${r.id})" stroke-width="2" vector-effect="non-scaling-stroke"/>
         <line x1="${x(now).toFixed(1)}" x2="${x(now).toFixed(1)}" y1="${top}" y2="${H - bottom}" stroke="var(--accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${sel}
         <line class="cross" x1="0" x2="0" y1="${top}" y2="${H - bottom}" stroke="var(--muted)" vector-effect="non-scaling-stroke" visibility="hidden"/>
-        <text class="axis" x="${W - 2}" y="${yG(GUST_HOLD) - 3}" text-anchor="end">45</text></svg>
+        <text class="axis" x="${W - 2}" y="${yG(GUST_HOLD) - 3}" text-anchor="end">${spd(GUST_HOLD)}</text></svg>
       <div class="tip"></div></div>`;
   }).join('');
   // When it scrolls, start with the current hour near the left edge (the forecast matters most), then keep the
@@ -1331,7 +1378,7 @@ function renderCharts() {
       const cross = ch.querySelector('.cross'), tip = ch.querySelector('.tip');
       cross.setAttribute('x1', px * W); cross.setAttribute('x2', px * W); cross.setAttribute('visibility', 'visible');
       if (!h) { tip.style.display = 'none'; continue; }
-      tip.innerHTML = `${wdFmt.format(h.t)} ${timeFmt.format(h.t)} · ${esc(t('gust'))} <b>${Math.round(h.gust)}</b> mph ${esc(compass(h.dir))} · ${esc(t('snow'))} ${inch(h.snow)} in · ${esc(t('summit {s} · base {b}', { s: deg(h.temp), b: deg(b?.temp) }))}`;
+      tip.innerHTML = `${wdFmt.format(h.t)} ${timeFmt.format(h.t)} · ${esc(t('gust'))} <b>${spd(h.gust)}</b> ${spdU()} ${esc(compass(h.dir))} · ${esc(t('snow'))} ${esc(snow(h.snow))} · ${esc(t('summit {s} · base {b}', { s: deg(h.temp), b: deg(b?.temp) }))}`;
       tip.style.display = 'block';
       const left = px * ch.clientWidth;
       tip.style.left = Math.min(Math.max(0, left - tip.offsetWidth / 2), ch.clientWidth - tip.offsetWidth) + 'px';
@@ -1432,9 +1479,27 @@ function parkingHtml(id) {
       <span class="note">${esc(t(l.access))}</span> · <a href="${navUrl(l.q)}" target="_blank" rel="noopener" title="${esc(mapAppName())}">${esc(t('Navigate'))} ↗</a></li>`).join('')}</ul></details>`;
 }
 $('cards').addEventListener('click', e => { const b = e.target.closest('[data-psort]'); if (b) { state.parkSort = b.dataset.psort; savePrefs(); renderCards(); } });
-// °F / °C, in the header with the other preferences.
-function renderUnitPick() { for (const b of document.querySelectorAll('[data-unit]')) b.setAttribute('aria-pressed', b.dataset.unit === tempUnit()); }
-$('unitPick').addEventListener('click', e => { const b = e.target.closest('[data-unit]'); if (b) { state.temp = b.dataset.unit; savePrefs(); renderUnitPick(); renderAll(); } });
+// Units in the Preferences menu: one choice per kind, plus "All US units" / "All metric".
+function renderUnitPick() { for (const b of document.querySelectorAll('#unitPick [data-unit]')) b.setAttribute('aria-pressed', state.units[b.dataset.kind] === b.dataset.unit); }
+$('unitPick').addEventListener('click', e => {
+  const b = e.target.closest('[data-unit], [data-all]');
+  if (!b) return;
+  if (b.dataset.all) state.units = Object.fromEntries(Object.entries(UNITS).map(([k, v]) => [k, v[b.dataset.all === 'metric' ? 1 : 0]]));
+  else state.units[b.dataset.kind] = b.dataset.unit;
+  savePrefs(); renderUnitPick(); renderAll();
+});
+// The menu opens under its button. Browsers without popovers (Safari before 17) get a plain show / hide.
+const prefsBox = $('prefs');
+function placePrefs() {  // right-aligned with the button, kept 16px inside the screen
+  const b = $('prefsBtn').getBoundingClientRect(), w = Math.min(320, innerWidth - 32);
+  prefsBox.style.top = `${b.bottom + 6}px`;
+  prefsBox.style.left = `${Math.min(Math.max(16, b.right - w), innerWidth - w - 16)}px`;
+}
+if ('popover' in HTMLElement.prototype) prefsBox.addEventListener('beforetoggle', e => { if (e.newState === 'open') placePrefs(); });
+else {
+  prefsBox.hidden = true;
+  for (const b of document.querySelectorAll('[popovertarget="prefs"]')) b.addEventListener('click', () => { placePrefs(); prefsBox.hidden = b.classList.contains('pclose') || !prefsBox.hidden; });
+}
 
 // The one navigation-app preference, in the header next to theme and language.
 const mapAppName = () => mapApp() === 'system' ? t("Phone's choice") : MAP_APPS[mapApp()];
@@ -1462,6 +1527,8 @@ function runsOf(cps) {
 }
 // Footnote † after each drive time (links to the notes at the bottom): where the "going up" and "coming home" numbers start and end.
 // ‡ on the resort cards' lift-hour numbers (temperatures, summit gust), linking to the footer note.
+const snowFn = () => `<sup><a class="fn" href="#note3" title="${esc(t('Where and how this is measured'))}">§</a></sup>`;
+const modelFn = () => `<sup><a class="fn" href="#note4" title="${esc(t('A model estimate, not a measurement'))}">¶</a></sup>`;
 const liftFn = () => `<sup><a class="fn" href="#note2" title="${esc(t('During lift hours, 9am–4pm'))}">‡</a></sup>`;
 const fn = () => `<sup><a class="fn" href="#notes" title="${esc(t('Where these are measured from and to'))}">†</a></sup>`;
 const drv = (id, dir) => data.drive?.[id]?.[dir];
@@ -1484,9 +1551,22 @@ function driveHtml(r, dir = 'up', compact = false) {
 // them to the chosen unit and add it, only in sentences about temperature: the others carry mph, %, inches and times.
 // "10 below zero" (or "10 below") is -10°F; the words go, since the converted value carries the sign. Not converted:
 // elevations ("6000 feet", "4,000 ft"), times ("10 AM", "4:30 pm") and numbers that already have a unit ("20°F").
-const nwsText = text => text.split(/(?<=\.)\s+/).map(sen => /\b(highs?|lows?|temperatures?|wind chills?)\b/i.test(sen) && !/mph|%|percent|inch/i.test(sen)
+const nwsTemps = text => text.split(/(?<=\.)\s+/).map(sen => /\b(highs?|lows?|temperatures?|wind chills?)\b/i.test(sen) && !/mph|%|percent|inch/i.test(sen)
   ? sen.replace(/(^|[^\w:.,-])(-?\d+)\b(?![\w%°:]|[.,]\d)(?!\s*(?:feet|ft|foot|am|pm|a\.m|p\.m)\b)( below(?: zero)?\b)?/gi,
     (m, pre, f, below) => pre + deg(below ? -f : +f)) : sen).join(' ');
+// Each metric unit picked converts its part of the text: "15 to 20 mph" → "24 to 32 km/h", "between 1 and 3 inches" →
+// "between 2.5 and 7.6 cm", "around an inch" → "around 2.5 cm", "less than half an inch" → "less than 1.3 cm",
+// "6000 feet" → "1,830 m".
+function nwsUnits(text) {
+  if (kmh()) text = text.replace(/\b(\d+)(?:( to | and |-)(\d+))? mph\b/g, (m, a, w, b) => `${spd(+a)}${b ? w + spd(+b) : ''} km/h`);
+  if (cm()) text = text
+    .replace(/\b(\d+(?:\.\d+)?)(?:( to | and |-)(\d+(?:\.\d+)?))? inch(?:es)?\b/g, (m, a, w, b) => `${inch(+a)}${b ? w + inch(+b) : ''} cm`)
+    .replace(/\b(?:a half|one half|half an) inch\b/g, `${inch(0.5)} cm`)
+    .replace(/\b(?:an|one) inch\b/g, `${inch(1)} cm`);
+  if (meters()) text = text.replace(/\b(\d{1,2},?\d{3}) (?:feet|ft)\b/g, (m, a) => `${(Math.round(+a.replace(',', '') * 0.3048 / 10) * 10).toLocaleString()} m`);
+  return text;
+}
+const nwsText = text => nwsUnits(nwsTemps(text));
 // NWS alerts in effect at some point on a ski day (midnight to midnight, Pacific): a storm that ends the day before
 // doesn't belong on that day's card.
 function alertsFor(id, key) {
@@ -1509,24 +1589,24 @@ function passHtml(id) {
   const p = PASS_POINTS[id], w = passNow(id);
   if (!w) return '';
   const bits = [`${wx(w.code, w.day)[0]} ${deg(w.temp)}`];
-  if (w.snow6 >= 0.1) bits.push(`<b>${esc(t('{n} in snow next 6 h', { n: inch(w.snow6) }))}</b>`);
+  if (w.snow6 >= 0.1) bits.push(`<b>${esc(t('{n} snow next 6 h', { n: snow(w.snow6) }))}</b>`);
   else if (w.rain6 >= 0.05) bits.push(`<b class="risk-mod">${esc(t('rain next 6 h'))}</b>`);
-  if (Math.round(w.gust6) >= GUST_WINDY) bits.push(`<span class="risk-${riskOf(w.gust6)}">${esc(t('gusts {g} mph', { g: Math.round(w.gust6) }))}</span>`);
+  if (Math.round(w.gust6) >= GUST_WINDY) bits.push(`<span class="risk-${riskOf(w.gust6)}">${esc(t('gusts {g}', { g: `${spd(w.gust6)} ${spdU()}` }))}</span>`);
   if (w.temp <= 34 && w.temp >= 26 && (w.snow6 >= 0.1 || w.rain6 >= 0.05)) bits.push(`<b class="risk-high">${esc(t('icy'))}</b>`);
   if (bits.length === 1) return '';  // only a temperature: the chain level and cameras already say more
-  return `<li>${esc(t('At {pass} ({ft} ft):', { pass: p.name, ft: p.ft.toLocaleString() }))} ${bits.join(' · ')}</li>`;
+  return `<li>${esc(t('At {pass} ({ft}):', { pass: p.name, ft: elev(p.ft) }))} ${bits.join(' · ')}</li>`;
 }
 function stripSvg(r, segs, controls) {
   const W = 1000, x = m => m / r.len * W;
   const rects = segs.map(s => `<rect x="${x(s.a).toFixed(1)}" y="8" width="${Math.max(1, x(s.b) - x(s.a)).toFixed(1)}" height="10" fill="${s.s == null ? 'var(--cnone)' : `var(--c${s.s})`}"/>`).join('');
-  const ticks = controls.map(c => `<line x1="${x(c.along)}" x2="${x(c.along)}" y1="5" y2="21" stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke"><title>${esc(c.name)} (${esc(t('mi {n}', { n: mi(c.along) }))}): ${esc(t(CHAIN_LABEL[c.s]))}</title></line>`).join('');
+  const ticks = controls.map(c => `<line x1="${x(c.along)}" x2="${x(c.along)}" y1="5" y2="21" stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke"><title>${esc(c.name)} (${esc(milepost(c.along))}): ${esc(t(CHAIN_LABEL[c.s]))}</title></line>`).join('');
   const cams = r.cams.map(c => `<circle cx="${x(c.p.along)}" cy="27" r="2.5" fill="var(--muted)"><title>${esc(t('Camera {n}', { n: c.n }))}: ${esc(c.c.location.locationName)}</title></circle>`).join('');
   return `<svg viewBox="0 0 ${W} 32" preserveAspectRatio="none">${rects}${ticks}${cams}</svg>`;
 }
 function renderRoads() {
   if (!data.routes) return;
   if (!data.cc) { $('routes').innerHTML = `<p class="note">${esc(t('Loading Caltrans data…'))}</p>`; return; }
-  const at = c => `${esc(c.name)} (${esc(t('mi {n}', { n: mi(c.along) }))})`;
+  const at = c => `${esc(c.name)} (${esc(milepost(c.along))})`;
   const runHtml = (x, home) => `<li>${badge(x.s)} ${x.from === x.to ? `${esc(t('at'))} ${at(x.from)}` : home ? `${at(x.to)} → ${at(x.from)}` : `${at(x.from)} → ${at(x.to)}`}${
     x.since ? ` <span class="note">· ${esc(t('since {when}', { when: `${wdFmt.format(x.since)} ${timeFmt.format(x.since)}` }))}</span>` : ''}</li>`;
   $('routes').innerHTML = [selRoute()].map(r => {
@@ -1535,7 +1615,7 @@ function renderRoads() {
     const hwText = r.highways.flatMap(h => (data.road?.highways?.[h] || []).flatMap(sec => sec.items.map(it => ({ h, it }))));
     const inc = r.incidents || [];
     return `<article class="panel route" style="--rc:var(--${r.resort})">
-      <h3>${markHtml(r.resort)}${badge(r.worst >= 0 ? r.worst : null)} ${esc(t('{resort} via {route}', { resort: res.name, route: r.name }))} <small>${esc(t('from {from}, {n} mi', { from: r.from, n: r.miles }))}</small></h3>
+      <h3>${markHtml(r.resort)}${badge(r.worst >= 0 ? r.worst : null)} ${esc(t('{resort} via {route}', { resort: res.name, route: r.name }))} <small>${esc(t('from {from}, {n}', { from: r.from, n: miles(r.miles) }))}</small></h3>
       <div class="strip">${stripSvg(r, r.segs, r.controls)}</div>
       <div class="note" style="display:flex;justify-content:space-between;margin:0"><span>${esc(r.from)}</span><span>${esc(res.name)}</span></div>
       <div class="rbody"><div><ul>
@@ -1551,7 +1631,7 @@ function renderRoads() {
       ${hwText.length ? `<details><summary>${esc(t('What Caltrans says ({n})', { n: hwText.length }))}</summary><ul lang="en">${hwText.map(x => `<li><b>${esc(x.h)}</b> ${esc(x.it.replace(/^\*\*/, ''))}</li>`).join('')}</ul>${data.road?.highwaysAsOf ? `<p class="note">${esc(t('As of {when}', { when: data.road.highwaysAsOf }))}</p>` : ''}</details>` : ''}
       ${r.signs.length ? `<details><summary>${esc(t('Message signs on this route ({n})', { n: r.signs.length }))}</summary><ul>${r.signs.map(x => {
         const ts = x.c.message?.messageTimestamp, when = ts && pacific(ts.messageDate, ts.messageTime);
-        return `<li><span class="note">${esc(t('mi {n}', { n: mi(x.p.along) }))} · ${esc(t(x.c.location.direction || ''))} · ${esc(x.c.location.locationName.replace(/^\d+\s*-\s*/, ''))}${when ? ` · ${esc(ago(when))}` : ''}</span><br><span class="cms">${esc(x.text)}</span></li>`; }).join('')}</ul></details>` : ''}
+        return `<li><span class="note">${esc(milepost(x.p.along))} · ${esc(t(x.c.location.direction || ''))} · ${esc(x.c.location.locationName.replace(/^\d+\s*-\s*/, ''))}${when ? ` · ${esc(ago(when))}` : ''}</span><br><span class="cms">${esc(x.text)}</span></li>`; }).join('')}</ul></details>` : ''}
       </div></div>
       <div class="note">${esc(t('Caltrans highway conditions:'))} ${r.highways.filter(h => HIGHWAY_LINKS[h]).map(h => `<a href="https://roads.dot.ca.gov/?roadnumber=${HIGHWAY_LINKS[h]}" target="_blank" rel="noopener">${esc(h)}</a>`).join(' · ')} · <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">QuickMap</a> · <a href="${gmaps(r)}" target="_blank" rel="noopener">${esc(t('This route in Google Maps'))}</a></div>
     </article>`;
@@ -1627,7 +1707,7 @@ function renderCams(fit) {
   const bust = Math.floor(loaded.roads / 60000);
   $('cams').innerHTML = (sel.cams || []).length ? sel.cams.map(cam => `<figure class="cam" data-n="${cam.n}">
       <div class="im"><img loading="lazy" alt="${esc(cam.c.location.locationName)}" src="${esc(cam.c.imageData.static.currentImageURL)}?t=${bust}"><span class="n">${cam.n}</span></div>
-      <figcaption><b title="${esc(cam.c.location.locationName)}">${esc(camName(cam.c))}</b><span class="num">${esc(t('mi {n}', { n: mi(cam.p.along) }))} ${badge(cam.s)}</span></figcaption></figure>`).join('')
+      <figcaption><b title="${esc(cam.c.location.locationName)}">${esc(camName(cam.c))}</b><span class="num">${esc(milepost(cam.p.along))} ${badge(cam.s)}</span></figcaption></figure>`).join('')
     : `<p class="note">${esc(data.cctv ? t('No Caltrans cameras along this route. Check the resort cams instead.') : t('Loading cameras…'))}</p>`;
 }
 const camName = c => c.location.locationName.replace(/^Hwy\s*\d+\s*at\s*/i, '').replace(/^\d+\s*-\s*/, '').replace(/_/g, ' ');
@@ -1653,7 +1733,7 @@ function openLightbox(n) {
   const st = cam.c.imageData.static;
   $('lbImg').src = st.currentImageURL + '?t=' + Date.now();
   $('lbImg').alt = cam.c.location.locationName;
-  $('lbCap').innerHTML = `${cam.n}. ${esc(cam.c.location.locationName)} ${badge(cam.s)}<small>${esc(t('{route} {dir} · mile {n} from {from} · {ft} ft', { route: cam.c.location.route, dir: t(cam.c.location.direction || ''), n: mi(cam.p.along), from: selRoute().from, ft: Number(cam.c.location.elevation).toLocaleString() }))}</small>`;
+  $('lbCap').innerHTML = `${cam.n}. ${esc(cam.c.location.locationName)} ${badge(cam.s)}<small>${esc(t('{route} {dir} · {n} from {from} · {ft}', { route: cam.c.location.route, dir: t(cam.c.location.direction || ''), n: `${mi(cam.p.along)} ${km() ? t('km') : t('mi')}`, from: selRoute().from, ft: elev(Number(cam.c.location.elevation)) }))}</small>`;
   $('lbPlay').hidden = !st.referenceImage1UpdateAgoURL;
   $('lightbox').classList.add('open');
   highlight(n, true);
@@ -1757,12 +1837,12 @@ async function buildImage(mode) {
       y += 14; if (real) drawMark(ctx, r.id, P + 20, y + 8, 34);
       const ny = y; text(r.name, P + 64, 34, 750, RESORT_HEX[r.id]); y = Math.max(y, ny);
       const bits = [];
-      if (st) bits.push(`${t('Fresh snow {day}', { day: dn })} ${inch(st.overnight + st.during)} in`);
-      if (c24) bits.push(`${t('Measured snow, last 24h')} ${signed(c24.delta)} in`);
-      if (st?.gust != null) bits.push(`${t('Summit gust 9–4')} ${Math.round(st.gust)} mph`);
+      if (st) bits.push(`${t('Fresh snow {day}', { day: dn })} ${snow(st.overnight + st.during)}`);
+      if (c24) bits.push(`${t('Measured snow, last 24h')} ${signed(whole(c24.delta))} ${lenU()}`);
+      if (st?.gust != null) bits.push(`${t('Summit gust 9–4')} ${spd(st.gust)} ${spdU()}`);
       text(bits.join(' · '), P + 20, 25, 500, '#14202b', W - 2 * P - 40);
       if (risk === 'high') text('💨 ' + t('Wind holds <em>likely</em> {day}', { day: dn }).replace(/<\/?em>/g, ''), P + 20, 25, 700, '#c62828');
-      if (st) text(`${wx(st.code)[0]} ${wx(st.code)[1]} · ${t('base {b} · summit {s} (high / low, 9–4)', { b: degPair(st.hi, st.lo), s: degPair(st.summitHi, st.summitLo) })}${st.baseRain >= 0.05 ? ' · ' + t('rain at base {n} in', { n: inch(st.baseRain) }) : ''}`, P + 20, 23, 400, '#5b6875', W - 2 * P - 40);
+      if (st) text(`${wx(st.code)[0]} ${wx(st.code)[1]} · ${t('base {b} · summit {s} (high / low, 9–4)', { b: degPair(st.hi, st.lo), s: degPair(st.summitHi, st.summitLo) })}${st.baseRain >= 0.05 ? ' · ' + t('rain at base {n}', { n: snow(st.baseRain) }) : ''}`, P + 20, 23, 400, '#5b6875', W - 2 * P - 40);
       const blocked = blockedPasses(r.id, day);
       if (blocked.length) text('⛔ ' + (selPass() ? t('{pass} is not valid here {day}', { pass: t(selPass().name), day: dn }) : `${t('Blackout {day} for:', { day: dn })} ${blocked.map(p => t(p.name)).join(t(', '))}`), P + 20, 22, 600, '#c62828', W - 2 * P - 40);
       for (const x of data.routes.filter(x => x.resort === r.id)) {
@@ -1788,7 +1868,7 @@ async function buildImage(mode) {
     text(t('{resort} via {route}', { resort: BY_ID[route.resort].name, route: route.name }), P + 40, 30, 750);
     for (const id of ROUTE_PASSES[route.id] || []) {
       const w = passNow(id);
-      if (w) text(`${t('At {pass} ({ft} ft):', { pass: PASS_POINTS[id].name, ft: PASS_POINTS[id].ft.toLocaleString() })} ${deg(w.temp)}${w.snow6 >= 0.1 ? ' · ' + t('{n} in snow next 6 h', { n: inch(w.snow6) }) : ''}${Math.round(w.gust6) >= GUST_WINDY ? ' · ' + t('gusts {g} mph', { g: Math.round(w.gust6) }) : ''}`, P, 23);
+      if (w) text(`${t('At {pass} ({ft}):', { pass: PASS_POINTS[id].name, ft: elev(PASS_POINTS[id].ft) })} ${deg(w.temp)}${w.snow6 >= 0.1 ? ' · ' + t('{n} snow next 6 h', { n: snow(w.snow6) }) : ''}${Math.round(w.gust6) >= GUST_WINDY ? ' · ' + t('gusts {g}', { g: `${spd(w.gust6)} ${spdU()}` }) : ''}`, P, 23);
     }
     const runLine = (x, home) => `${t(CHAIN_LABEL[x.s])} ${x.from === x.to ? x.from.name : home ? `${x.to.name} → ${x.from.name}` : `${x.from.name} → ${x.to.name}`}`;
     // Caltrans may still be loading (or have failed) when someone shares; the route then has no controls yet.
@@ -1806,7 +1886,7 @@ async function buildImage(mode) {
         if (real) {
           ctx.drawImage(x.img, cx, cy, cw, ch);
           ctx.font = font(600, 21); ctx.fillStyle = '#14202b';
-          ctx.fillText(`${x.c.n}. ${camName(x.c.c)} · ${t('mi {n}', { n: mi(x.c.p.along) })}`, cx, cy + ch + 28);
+          ctx.fillText(`${x.c.n}. ${camName(x.c.c)} · ${milepost(x.c.p.along)}`, cx, cy + ch + 28);
         }
       });
       y += 10 + Math.ceil(shown.length / 2) * (ch + 46);
@@ -1835,7 +1915,7 @@ function shareText() {
   const dn = dayName(state.day);
   return RESORTS.map(r => {
     const st = dayStats(r.id, state.day), x = data.routes?.find(x => x.resort === r.id);
-    return `${r.name}: ${st ? `${inch(st.overnight + st.during)} in, ${Math.round(st.gust)} mph` : ''}${x && x.worst >= 0 ? `, ${t(CHAIN_LABEL[x.worst])}` : ''}`;
+    return `${r.name}: ${st ? `${snow(st.overnight + st.during)}, ${spd(st.gust)} ${spdU()}` : ''}${x && x.worst >= 0 ? `, ${t(CHAIN_LABEL[x.worst])}` : ''}`;
   }).join(' · ') + ` (${dn})`;
 }
 // The brief image: one phone screen (1080×1350, 4:5) with big type, no cameras.
@@ -1877,23 +1957,23 @@ async function buildBrief() {
     ctx.textAlign = 'left';
     // Big numbers: fresh snow and summit gust.
     let x = x0;
-    x += put(st ? inch(st.overnight + st.during) : '–', x, y + 128, 64, 800) + 6; x += put(t('in snow'), x, y + 128, 28, 500, '#5b6875') + 36;
-    x += put(st?.gust != null ? String(Math.round(st.gust)) : '–', x, y + 128, 64, 800, risk === 'high' ? '#c62828' : risk === 'mod' ? '#b26a00' : '#1e7d46') + 6;
-    put(t('mph gusts'), x, y + 128, 28, 500, '#5b6875');
+    x += put(st ? inch(st.overnight + st.during) : '–', x, y + 128, 64, 800) + 6; x += put(t('{u} snow', { u: lenU() }), x, y + 128, 28, 500, '#5b6875') + 36;
+    x += put(st?.gust != null ? String(spd(st.gust)) : '–', x, y + 128, 64, 800, risk === 'high' ? '#c62828' : risk === 'mod' ? '#b26a00' : '#1e7d46') + 6;
+    put(t('{u} gusts', { u: spdU() }), x, y + 128, 28, 500, '#5b6875');
     // Measured snow and the next 3 days.
     const facts = [];
-    if (c24) facts.push(`${t('Measured snow, last 24h')} ${signed(c24.delta)} in · ${t('depth {n} in', { n: c24.now })}`);
-    if (n3 != null) facts.push(t('{n} in over 3 days', { n: inch(n3) }));
+    if (c24) facts.push(`${t('Measured snow, last 24h')} ${signed(whole(c24.delta))} ${lenU()} · ${t('depth {n}', { n: `${whole(c24.now)} ${lenU()}` })}`);
+    if (n3 != null) facts.push(t('{n} over 3 days', { n: snow(n3) }));
     put(facts.join(' · '), x0, y + 172, 25, 500, '#14202b', W - 2 * P - 60);
     // Warnings: wind holds, blackout, NWS alerts.
     const warn = [];
     if (risk === 'high') warn.push('💨 ' + t('Wind holds <em>likely</em>').replace(/<\/?em>/g, ''));
-    if (st?.baseRain >= 0.05) warn.push('🌧 ' + t('rain at base {n} in', { n: inch(st.baseRain) }));
+    if (st?.baseRain >= 0.05) warn.push('🌧 ' + t('rain at base {n}', { n: snow(st.baseRain) }));
     if (blocked.length) warn.push('⛔ ' + (selPass() ? t('{pass} blackout', { pass: t(selPass().name) }) : t('Blackout: {n} passes', { n: blocked.length })));
     for (const al of alerts.slice(0, 1)) warn.push('⚠ ' + t(al.event));
     // The line under the numbers: warnings when there are any, otherwise the route and its pass weather.
     const rt0 = data.routes.filter(x2 => x2.resort === r.id)[0], pw0 = rt0 && passNow((ROUTE_PASSES[rt0.id] || [])[0]);
-    const routeInfo = rt0 ? [rt0.name, pw0 ? `${PASS_POINTS[ROUTE_PASSES[rt0.id][0]].name} ${deg(pw0.temp)}${pw0.snow6 >= 0.1 ? ' ❄ ' + inch(pw0.snow6) + ' in' : ''}` : ''].filter(Boolean).join(' · ') : '';
+    const routeInfo = rt0 ? [rt0.name, pw0 ? `${PASS_POINTS[ROUTE_PASSES[rt0.id][0]].name} ${deg(pw0.temp)}${pw0.snow6 >= 0.1 ? ' ❄ ' + snow(pw0.snow6) : ''}` : ''].filter(Boolean).join(' · ') : '';
     if (warn.length) put(warn.join('   '), x0, y + 212, 26, 700, '#c62828', W - 2 * P - 60);
     else if (routeInfo) put(routeInfo, x0, y + 212, 25, 500, '#5b6875', W - 2 * P - 60);
     // Roads: first route, both directions, drive time, incidents, and the pass weather.
@@ -2010,6 +2090,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('shareM
 // ---------- orchestration ----------
 function renderAll() {
   if (data.wx) { renderDays(); renderGrid(); renderCharts(); }
+  // The hourly chart's note and legend carry units, so they're set here rather than marked data-t.
+  $('hourlyNote').textContent = t('Past 2 days (faded, model estimate) and the next 5. Gusts of {g} or more often put lifts on wind hold.', { g: `${spd(GUST_HOLD)} ${spdU()}` });
+  $('lgSnow').textContent = t('Snowfall ({u}/hr)', { u: lenU() });
+  $('lgGust').textContent = t('Summit gust ({u})', { u: spdU() });
+  $('lgHold').textContent = `${spd(GUST_HOLD)} ${spdU()}`;
   renderCards();
   renderPasses();
   renderRoads();
@@ -2017,8 +2102,9 @@ function renderAll() {
   renderFeeds();
   writeUrl();
   $('roadsNote').textContent = loaded.roads ? t('Live from Caltrans, checked {time}.', { time: timeFmt.format(loaded.roads) }) : t('Live from Caltrans. Updates every 5 minutes.');
+  $('noteStations').innerHTML = RESORTS.map(r => `<li>${esc(t('{resort}: {name}, {ft}, {mi} away', { resort: r.name, name: r.snotel.name, ft: elev(r.snotel.ft), mi: miles(r.snotel.mi) }))}</li>`).join('');
   if (data.routes) $('noteRoutes').innerHTML = data.routes.map(r => `<li>${esc(t('{resort} via {route}', { resort: BY_ID[r.resort].name, route: r.name }))}: ${
-    esc(t('{from} ⇄ {resort} base area, {n} mi each way', { from: r.from, resort: BY_ID[r.resort].name, n: r.miles }))}</li>`).join('');
+    esc(t('{from} ⇄ {resort} base area, {n} each way', { from: r.from, resort: BY_ID[r.resort].name, n: miles(r.miles) }))}</li>`).join('');
 }
 function renderUpdated() {
   const parts = [];
