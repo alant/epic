@@ -91,7 +91,13 @@
      navigation app and each unit, placed under the button when it opens (see placePrefs()). */
   .top .toggles { grid-column: 2; grid-row: 1; display: flex; gap: 8px; align-items: center; }
   @media (max-width: 480px) { .prefsbtn .plbl { display: none; } }  /* phones: just the gear, so the row fits */
-  .prefsbtn { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); padding: 3px 9px; font-size: 13px; white-space: nowrap; }
+  /* Header controls: 36px tall with a mouse, 44px on touch screens (Apple's minimum tap target; WCAG 2.5.5); the gear is
+     a 20px icon, and on phones the button is a 44px square. */
+  .prefsbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); padding: 0 10px; font-size: 13px; white-space: nowrap; }
+  .prefsbtn .gear { width: 20px; height: 20px; flex: none; }
+  .lang button { min-height: 36px; }
+  @media (pointer: coarse) { .prefsbtn, .lang button { min-height: 44px; } .toggles .lang button { padding: 0 12px; } }
+  @media (max-width: 480px) { .prefsbtn { min-width: 44px; justify-content: center; padding: 0; } }
   .prefs { position: fixed; inset: auto; z-index: 1600; margin: 0; width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - 72px); overflow: auto;
     border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 10px 14px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.25); }
   .prefs[hidden] { display: none; }
@@ -404,7 +410,7 @@
     </div>
     <div class="toggles">
       <div class="lang" id="langPick" role="group" aria-label="Language / 语言"><button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="zh" lang="zh-CN">中文</button></div>
-      <button type="button" id="prefsBtn" class="prefsbtn" popovertarget="prefs" aria-haspopup="dialog"><span aria-hidden="true">⚙︎</span><span class="plbl"> <span data-t>Preferences</span></span></button>
+      <button type="button" id="prefsBtn" class="prefsbtn" popovertarget="prefs" aria-haspopup="dialog"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="plbl"><span data-t>Preferences</span></span></button>
     </div>
     <div id="prefs" class="prefs" popover role="dialog" aria-labelledby="prefsTitle">
       <div class="phead"><h2 id="prefsTitle" data-t>Preferences</h2><button type="button" class="pclose" popovertarget="prefs" popovertargetaction="hide" aria-label="Close">✕</button></div>
@@ -1224,7 +1230,9 @@ function dayStats(id, key) {
   const baseDay = bh.filter(h => inDay(h, 9, 16));
   const g = lifts.reduce((m, h) => h.gust > (m?.gust ?? -Infinity) ? h : m, null);
   const out = {
-    overnight, during, gust: g?.gust ?? null, gustDir: g?.dir ?? null,
+    overnight, during, gust: g?.gust ?? null, gustDir: g?.dir ?? null, gustAt: g ? hourOf(g.t) : null,
+    // Each lift hour's summit gust (hour of day → mph), for when a wind hold is likely (holdWhen()).
+    gusts: lifts.map(h => [hourOf(h.t), h.gust]),
     // High / low during lift hours, at the base and at the summit (what to wear depends on both).
     hi: baseDay.length ? Math.max(...baseDay.map(h => h.temp)) : null, lo: baseDay.length ? Math.min(...baseDay.map(h => h.temp)) : null,
     summitHi: lifts.length ? Math.max(...lifts.map(h => h.temp)) : null, summitLo: lifts.length ? Math.min(...lifts.map(h => h.temp)) : null,
@@ -1235,6 +1243,28 @@ function dayStats(id, key) {
   out.baseCode = skyCode(bh.filter(h => dayKey(h.t) === key)) ?? out.baseDaily?.code;
   statsCache.set(ck, out);
   return out;
+}
+// A clock hour as people say it: "3pm", "下午 3 点".
+const hourName = h => lang() === 'zh' ? `${h < 12 ? '上午' : '下午'} ${h % 12 || 12} 点` : `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
+// When during lift hours (9–4) the summit gust reaches the hold level, since a hold at 3pm is a different day from one
+// at 10am. Hours are named by the forecast's timestamps. `when` is "all day", "from 3pm", "until 11am", "11am–1pm",
+// or two such spans; `calm` is the rest of lift hours when the hold hours are one run at either end (the time to
+// ski), with its strongest gust.
+function holdWhen(st) {
+  const hold = st?.gusts?.filter(([, g]) => Math.round(g) >= GUST_HOLD).map(([h]) => h) ?? [];
+  if (!hold.length) return null;
+  const runs = [];
+  for (const h of hold) runs.at(-1)?.[1] === h ? runs.at(-1)[1] = h + 1 : runs.push([h, h + 1]);
+  const span = ([a, b]) => a <= 9 && b >= 16 ? t('all day') : a <= 9 ? t('until {h}', { h: hourName(b) })
+    : b >= 16 ? t('from {h}', { h: hourName(a) }) : t('{a}–{b}', { a: hourName(a), b: hourName(b) });
+  const when = runs.length <= 2 ? runs.map(span).join(t(', ')) : span([runs[0][0], runs.at(-1)[1]]);
+  let calm = null;
+  if (runs.length === 1 && (runs[0][0] <= 9) !== (runs[0][1] >= 16)) {
+    const [a, b] = runs[0][0] <= 9 ? [runs[0][1], 16] : [9, runs[0][0]];
+    const rest = st.gusts.filter(([h]) => h >= a && h < b).map(([, g]) => g);
+    if (rest.length) calm = { span: t('{a}–{b}', { a: hourName(a), b: hourName(b) }), max: Math.max(...rest) };
+  }
+  return { when, calm };
 }
 // Modeled snowfall in the hours before now at the summit.
 function modelPast(id, hours) {
@@ -1317,6 +1347,13 @@ function resortHtml(r) {
   return `<div class="row resort"><span class="lbl">${esc(t('Resort'))}</span><div class="rep">${lines.join('')}</div>
     ${cam}</div>${areas}`;
 }
+// The wind-hold flag on a resort card: when it's likely in the headline, then the peak gust and the calmer hours.
+function holdFlag(s, dn) {
+  const hw = holdWhen(s), h = `${spd(GUST_HOLD)} ${spdU()}`;
+  const detail = [t('Summit gusts to {g} from the {d} around {t}. Upper lifts often stop above {h}.', { g: `${spd(s.gust)} ${spdU()}`, d: compass(s.gustDir), t: hourName(s.gustAt), h })];
+  if (hw?.calm) detail.push(t('{span}: gusts up to {g}.', { g: `${spd(hw.calm.max)} ${spdU()}`, span: hw.calm.span }));
+  return `<div class="flag bad">💨 ${t('Wind holds <em>likely</em> {day} {when}', { day: esc(dn), when: esc(hw?.when ?? '') })}<small>${esc(detail.join(' '))}</small></div>`;
+}
 function renderCards() {
   const stats = Object.fromEntries(RESORTS.map(r => [r.id, state.day ? dayStats(r.id, state.day) : null]));
   const dn = state.day ? dayName(state.day) : '';
@@ -1334,7 +1371,7 @@ function renderCards() {
     return `<article class="panel card" style="--rc:var(--${r.id})">
       <h3>${markHtml(r.id)}${esc(r.name)} <small>${esc(t('summit {s} · base {b}', { s: elev(r.summit.ft), b: elev(r.base.ft) }))}</small></h3>
       ${state.day ? passFlag(r, state.day) : ''}
-      ${risk === 'high' ? `<div class="flag bad">💨 ${t('Wind holds <em>likely</em> {day}', { day: esc(dn) })}<small>${esc(t('Summit gusts to {g} from the {d} between 9am and 4pm. Upper lifts often stop above {h}.', { g: `${spd(s.gust)} ${spdU()}`, d: compass(s.gustDir), h: `${spd(GUST_HOLD)} ${spdU()}` }))}</small></div>` : ''}
+      ${risk === 'high' ? holdFlag(s, dn) : ''}
       <div class="statwrap"><div class="stats">
         <div class="stat"><div class="k">${esc(t('Measured snow, last 24h'))}${snowFn()}</div>
           <div class="v">${c24 ? signed(whole(c24.delta)) : '–'}<small> ${esc(lenU())}</small>${c24?.delta < 0 && !(w24?.delta > 0) ? ` <small class="nw">${esc(t('settling, no new snow'))}</small>` : ''}</div>
@@ -1930,7 +1967,7 @@ async function buildImage(mode) {
       const ter = data.resorts?.[r.id]?.terrain, facts = [resortFacts(r.id), ter && t('Trails {a}/{b} open', { a: ter.trails[0], b: ter.trails[1] })].filter(Boolean);
       if (facts.length) text(`${t('Resort report')}: ${facts.join(' · ')}`, P + 20, 23, 400, '#14202b', W - 2 * P - 40);
       if (holdsToday(r.id).length) text('🚡 ' + t('On hold: {lifts}', { lifts: holdsToday(r.id).join(t(', ')) }), P + 20, 23, 700, '#c62828', W - 2 * P - 40);
-      if (risk === 'high') text('💨 ' + t('Wind holds <em>likely</em> {day}', { day: dn }).replace(/<\/?em>/g, ''), P + 20, 25, 700, '#c62828');
+      if (risk === 'high') text('💨 ' + t('Wind holds <em>likely</em> {day} {when}', { day: dn, when: holdWhen(st)?.when ?? '' }).replace(/<\/?em>/g, ''), P + 20, 25, 700, '#c62828');
       if (st) text(`${wx(st.code)[0]} ${wx(st.code)[1]} · ${t('base {b} · summit {s} (high / low, 9–4)', { b: degPair(st.hi, st.lo), s: degPair(st.summitHi, st.summitLo) })}${st.baseRain >= 0.05 ? ' · ' + t('rain at base {n}', { n: snow(st.baseRain) }) : ''}`, P + 20, 23, 400, '#5b6875', W - 2 * P - 40);
       const blocked = blockedPasses(r.id, day);
       if (blocked.length) text('⛔ ' + (selPass() ? t('{pass} is not valid here {day}', { pass: t(selPass().name), day: dn }) : `${t('Blackout {day} for:', { day: dn })} ${blocked.map(p => t(p.name)).join(t(', '))}`), P + 20, 22, 600, '#c62828', W - 2 * P - 40);
@@ -2073,7 +2110,7 @@ async function buildBrief() {
     put(facts.join(' · '), x0, y + 172, 25, 500, '#14202b', W - 2 * P - 60);
     // Warnings: wind holds, blackout, NWS alerts.
     const warn = [];
-    if (risk === 'high') warn.push('💨 ' + t('Wind holds <em>likely</em>').replace(/<\/?em>/g, ''));
+    if (risk === 'high') warn.push('💨 ' + t('Wind holds <em>likely</em> {when}', { when: holdWhen(st)?.when ?? '' }).replace(/<\/?em>/g, ''));
     if (holdsToday(r.id).length) warn.push('🚡 ' + (holdsToday(r.id).length === 1 ? t('1 lift on hold') : t('{n} lifts on hold', { n: holdsToday(r.id).length })));
     if (st?.baseRain >= 0.05) warn.push('🌧 ' + t('rain at base {n}', { n: snow(st.baseRain) }));
     if (blocked.length) warn.push('⛔ ' + (selPass() ? t('{pass} blackout', { pass: t(selPass().name) }) : t('Blackout: {n} passes', { n: blocked.length })));
