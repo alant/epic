@@ -243,8 +243,10 @@ function cors(req) {
   const o = req.headers.get('origin');
   return o && ORIGINS.some(r => r.test(o)) ? { 'access-control-allow-origin': o, vary: 'origin' } : {};
 }
-const json = (body, status, req, maxAge) => new Response(JSON.stringify(body), {
-  status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${maxAge || 0}`, ...cors(req) },
+// Browsers get no-store: the ahtang.com zone's Browser Cache TTL raised a 10-minute max-age to 4 hours on the custom
+// domain, so the page kept showing a morning's lift holds (Dec 2026). The Worker's own two cache layers cap upstream use.
+const json = (body, status, req) => new Response(JSON.stringify(body), {
+  status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors(req) },
 });
 
 export default {
@@ -265,7 +267,8 @@ export default {
     // Layer 1: this data center's cache, keyed by path only, so every visitor here shares one answer.
     const cache = caches.default, key = new Request(`https://epic-api.cache/${kind}?shape=${SHAPE}`);  // new shape, new key
     const hit = await cache.match(key);
-    if (hit) { const r = new Response(hit.body, hit); for (const [k, v] of Object.entries(cors(req))) r.headers.set(k, v); r.headers.set('x-cache', 'hit'); return r; }
+    // The stored copy's max-age is for caches.default only; browsers get no-store (see json()).
+    if (hit) { const r = new Response(hit.body, hit); for (const [k, v] of Object.entries(cors(req))) r.headers.set(k, v); r.headers.set('x-cache', 'hit'); r.headers.set('cache-control', 'no-store'); return r; }
     const send = (status, body, ageS, how) => {
       const maxAge = Math.max(5, ttlOf(kind, status) - ageS);
       const res = new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${maxAge}` } });
@@ -273,6 +276,7 @@ export default {
       const out = new Response(res.body, res);
       for (const [k, v] of Object.entries(cors(req))) out.headers.set(k, v);
       out.headers.set('x-cache', how);
+      out.headers.set('cache-control', 'no-store');
       return out;
     };
     // Layer 2: the one Refresher Durable Object, which owns the upstream calls for every data center.

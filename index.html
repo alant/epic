@@ -117,7 +117,7 @@
      still find it. Preferences opens a menu (a popover, so a click outside or Esc closes it) with the theme,
      navigation app and each unit, placed under the button when it opens (see placePrefs()). */
   .top .toggles { grid-column: 2; grid-row: 1; display: flex; gap: 8px; align-items: center; }
-  @media (max-width: 480px) { .prefsbtn .plbl { display: none; } }  /* phones: just the gear, so the row fits */
+  @media (max-width: 480px) { .prefsbtn .plbl { display: none; } }  /* phones: just the icons (gear, share), so the row fits */
   /* Header controls: 36px tall with a mouse, 44px on touch screens (Apple's minimum tap target; WCAG 2.5.5); the gear is
      a 20px icon, and on phones the button is a 44px square. */
   .prefsbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); padding: 0 10px; font-size: 13px; white-space: nowrap; }
@@ -125,6 +125,18 @@
   .lang button { min-height: 36px; }
   @media (pointer: coarse) { .prefsbtn, .lang button { min-height: 44px; } .toggles .lang button { padding: 0 12px; } }
   @media (max-width: 480px) { .prefsbtn { min-width: 44px; justify-content: center; padding: 0; } }
+  /* Phones: so the title fits on one line, the language switch is one 44px button, the size of Share and the gear,
+     holding "EN | 中" split down the middle (the current one highlighted, the other muted, as on desktop); a tap
+     anywhere on it switches to the other language (the click handler), since a 22px half is too small to aim at. */
+  @media (max-width: 480px) {
+    #langPick .wen { display: none; }
+    /* Heights + the 1px border match Share and the gear: 36px with a mouse, 44px on touch. */
+    #langPick button { width: 21px; min-width: 0; min-height: 34px; padding: 0; font-size: 12px; }
+    .top { column-gap: 8px; }
+    .top .toggles { gap: 6px; }
+    .top h1 { font-size: clamp(16px, 4.5vw, 20px); }
+  }
+  @media (max-width: 480px) and (pointer: coarse) { #langPick button { min-height: 42px; } }
   .prefs { position: fixed; inset: auto; z-index: 1600; margin: 0; width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - 72px); overflow: auto;
     border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 10px 14px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.25); }
   .prefs[hidden] { display: none; }
@@ -146,7 +158,7 @@
   button { cursor: pointer; }
   button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
   button:disabled { opacity: .6; cursor: progress; }
-  .sharewrap { position: relative; }
+  .sharewrap { position: relative; display: inline-flex; }
   .sharemenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 1500; width: min(320px, calc(100vw - 32px)); padding: 6px;
     display: flex; flex-direction: column; gap: 2px; box-shadow: 0 8px 28px rgba(0,0,0,.18); }
   .sharemenu[hidden] { display: none; }
@@ -187,7 +199,16 @@
   .toggles { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; align-items: flex-start; }
   .mappick { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 6px; padding-left: 6px; background: var(--panel); }
   .mappick select { border: 0; font-size: 13px; padding: 3px 4px; background: transparent; max-width: 150px; }
-  .status { color: var(--muted); font-size: 12px; }
+  .status { color: var(--muted); font-size: 12px; border-radius: 4px; transition: background-color .6s, color .6s; }
+  .status.ok { color: var(--ink); background: var(--soft); }
+  .status span { white-space: nowrap; }  /* "roads 12:23 PM" stays together; the line wraps between the parts */
+  /* On phones the times get their own row, so a longer line (a Refresh result) never moves the buttons. */
+  @media (max-width: 600px) { .controls .status { flex-basis: 100%; } }
+  .status.warn { color: var(--ink); background: var(--soft); }
+  #refresh { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
+  #refresh .spin { width: 11px; height: 11px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { #refresh .spin { animation-duration: 2.4s; } }
   section { margin-top: 22px; }
   .sh { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding-bottom: 4px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
   .sh .note { margin: 0; }
@@ -440,7 +461,15 @@
       <p class="sub" data-t>For Bay Area skiers driving up to Northstar, Heavenly or Kirkwood: snow, summit wind, pass blackouts, chain controls and road cams in one place.</p>
     </div>
     <div class="toggles">
-      <div class="lang" id="langPick" role="group" aria-label="Language / 语言"><button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="zh" lang="zh-CN">中文</button></div>
+      <div class="lang" id="langPick" role="group" aria-label="Language / 语言"><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="zh" lang="zh-CN" aria-label="中文">中<span class="wen">文</span></button></div>
+      <span class="sharewrap">
+        <button id="share" type="button" class="prefsbtn" aria-haspopup="menu" aria-expanded="false"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg><span class="plbl"><span data-t>Share</span></span></button>
+        <span class="sharemenu panel" id="shareMenu" role="menu" hidden>
+          <button type="button" role="menuitem" data-mode="link"><b data-t>🔗 Link only</b><small data-t>Send the link to this same view</small></button>
+          <button type="button" role="menuitem" data-mode="brief"><b data-t>📱 Brief image</b><small data-t>One phone screen: the day at a glance</small></button>
+          <button type="button" role="menuitem" data-mode="full"><b data-t>🗺️ Extended image</b><small data-t>Adds the picked route: chain controls both ways, pass weather, CHP incidents and camera shots</small></button>
+        </span>
+      </span>
       <button type="button" id="prefsBtn" class="prefsbtn" popovertarget="prefs" aria-haspopup="dialog"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="plbl"><span data-t>Preferences</span></span></button>
     </div>
     <div id="prefs" class="prefs" popover role="dialog" aria-labelledby="prefsTitle">
@@ -463,16 +492,8 @@
   </div>
   <div class="bar">
     <div class="controls">
-      <span class="status" id="updated"></span>
+      <span class="status" id="updated" role="status" aria-live="polite"></span>
       <button id="refresh" type="button" data-t>Refresh</button>
-      <span class="sharewrap">
-        <button id="share" type="button" class="primary" aria-haspopup="menu" aria-expanded="false" data-t>Share this view</button>
-        <span class="sharemenu panel" id="shareMenu" role="menu" hidden>
-          <button type="button" role="menuitem" data-mode="link"><b data-t>🔗 Link only</b><small data-t>Send the link to this same view</small></button>
-          <button type="button" role="menuitem" data-mode="brief"><b data-t>📱 Brief image</b><small data-t>One phone screen: the day at a glance</small></button>
-          <button type="button" role="menuitem" data-mode="full"><b data-t>🗺️ Extended image</b><small data-t>Adds the picked route: chain controls both ways, pass weather, CHP incidents and camera shots</small></button>
-        </span>
-      </span>
     </div>
   </div>
 </header>
@@ -792,13 +813,16 @@ function applyStatic() {
   document.getElementById('fbClose').setAttribute('aria-label', t('Close'));
   document.querySelector('#prefs .pclose').setAttribute('aria-label', t('Close'));
   $('prefsBtn').setAttribute('aria-label', t('Preferences'));
+  $('share').setAttribute('aria-label', t('Share this view'));
   document.getElementById('fbFrame').title = t('Feedback form');
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang());
   for (const b of document.querySelectorAll('[data-theme-pick]')) { const l = { auto: t('Auto'), light: t('Light'), dark: t('Dark') }[b.dataset.themePick]; b.title = l; b.setAttribute('aria-label', l); }
 }
 document.getElementById('langPick').addEventListener('click', e => {
-  const b = e.target.closest('button[data-lang]');
+  let b = e.target.closest('button[data-lang]');
   if (!b) return;
+  // On phones the two halves form one small button (see the CSS), so a tap anywhere on it switches language.
+  if (matchMedia('(max-width: 480px)').matches) b = document.querySelector(`#langPick [data-lang="${lang() === 'zh' ? 'en' : 'zh'}"]`);
   // An explicit pick always sticks, even when it matches the browser (e.g. English on a Chinese-locale machine
   // stays English if the locale changes later). Only a visitor who never picks follows the browser.
   state.lang = b.dataset.lang;
@@ -900,7 +924,9 @@ class SourceError extends Error { constructor(msg, level) { super(msg); this.lev
 async function fetchJson(url, kind, { retry = true, timeout = 45000 } = {}) {
   let res;
   try {
-    res = await fetch(url, { signal: AbortSignal.timeout(timeout) });  // NRCS sometimes hangs
+    // epic-api answers are never taken from the browser's cache: the Worker caches them itself, and a cached answer
+    // showed hours-old lift holds (the zone's Browser Cache TTL overrode the Worker's max-age).
+    res = await fetch(url, { signal: AbortSignal.timeout(timeout), cache: url.startsWith(API) ? 'no-store' : 'default' });  // NRCS sometimes hangs
   } catch (err) {
     if (retry) { await new Promise(r => setTimeout(r, 2000)); return fetchJson(url, kind, { retry: false, timeout }); }
     throw new SourceError(`${kind}: network error (${err.message}) for ${url}`, 'warning');
@@ -913,7 +939,9 @@ async function fetchJson(url, kind, { retry = true, timeout = 45000 } = {}) {
   }
   try { return await res.json(); } catch { throw new SourceError(`${kind}: response is not JSON from ${url}`, 'error'); }
 }
+let lastFailAt = 0;  // the Refresh button's result says when a source failed during its round
 function fail(kind, err, el) {
+  lastFailAt = Date.now();
   report(kind, err.message, err.level || 'error');
   if (el) el.innerHTML = `<p class="note">${esc(t("Couldn't load {what}:", { what: kind }))} ${esc(err.message)}</p>`;
 }
@@ -932,7 +960,8 @@ const isDark = () => state.theme === 'dark' || (state.theme === 'auto' && matchM
 // ---------- data ----------
 // snotelState: 'loading' | 'ok' | 'error'. The NRCS API is slow (5–30 s), so the cards say so instead of "no reading".
 const data = { wx: null, passWx: {}, nws: {}, alerts: {}, snotel: {}, snotelState: 'loading', road: null, drive: null, resorts: null, routes: null, cc: null, cctv: null, cms: null, lcs: null };
-// Time of the last successful load of each group; `busy` keeps tick() from starting a second round while one runs.
+// Time of the last successful load of each group; `busy` holds the round in progress (a promise), so tick() and the
+// Refresh button join it instead of starting a second one.
 // A failed round leaves the time alone, so the next tick (every minute) retries and "Updated" never shows a failure as fresh.
 const loaded = { wx: 0, roads: 0 }, busy = { wx: false, roads: false };
 
@@ -1355,7 +1384,8 @@ function resortHtml(r) {
     lines.push(line([esc(t('New 24h {n}', { n: n(rep.h24) + u })), esc(t('48h {n}', { n: n(rep.h48) + u })), esc(t('7d {n}', { n: n(rep.d7) + u }))]));
   }
   if (ter) {
-    // terrainAt is set only when the Worker kept an earlier read after a failed one (up to 30 minutes), so holds and
+    // The usual read time is in the status line by the Refresh button ("resorts 12:13 PM", resortsAt()); a card says
+    // "as of" only when the Worker kept an earlier read after a failed one (terrainAt, up to 30 minutes), so holds and
     // counts from then aren't shown as current.
     const live = ter.open + ter.hold.length > 0, asOf = x.terrainAt && t('as of {time}', { time: timeFmt.format(x.terrainAt) });
     lines.push(line([esc(t('Trails {a}/{b} open', { a: ter.trails[0], b: ter.trails[1] })), live && esc(t('Lifts {a}/{b} open', { a: ter.lifts[0], b: ter.lifts[1] })), asOf && esc(asOf)]));
@@ -2283,17 +2313,34 @@ function renderAll() {
   if (data.routes) $('noteRoutes').innerHTML = data.routes.map(r => `<li>${esc(t('{resort} via {route}', { resort: BY_ID[r.resort].name, route: r.name }))}: ${
     esc(t('{from} ⇄ {resort} base area, {n} each way', { from: r.from, resort: BY_ID[r.resort].name, n: miles(r.miles) }))}</li>`).join('');
 }
+// refreshNote: the result of a Refresh click ("✓ Up to date:"), shown before the times for a few seconds, so a click
+// that brings no new data still visibly did something.
+let refreshNote = null;
+// When the Worker last read the resorts' lift status (the oldest of the three), since holds change by the minute and
+// a cached or kept read otherwise looks current.
+function resortsAt() {
+  const at = Object.values(data.resorts || {}).filter(x => x?.terrain).map(x => x.terrainAt || x.at).filter(Boolean);
+  return at.length ? Math.min(...at) : 0;
+}
 function renderUpdated() {
-  const parts = [];
+  const parts = [], res = resortsAt();
   if (loaded.wx) parts.push(t('forecast {time}', { time: timeFmt.format(loaded.wx) }));
   if (loaded.roads) parts.push(t('roads {time}', { time: timeFmt.format(loaded.roads) }));
-  $('updated').textContent = parts.length ? t('Updated:') + ' ' + parts.join(t(', ')) : t('Loading…');
+  if (res) parts.push(t('lifts {time}', { time: timeFmt.format(res) }));
+  const el = $('updated'), times = parts.map(p => `<span>${esc(p)}</span>`).join(esc(t(', ')));
+  const text = parts.length ? `${esc(t('Updated:'))} ${times}` : esc(t('Loading…'));
+  // "✓ Up to date:" takes the place of "Updated:", so the line keeps its length.
+  el.innerHTML = !refreshNote || !parts.length ? text : refreshNote.ok ? `✓ ${esc(t('Up to date:'))} ${times}`
+    : `⚠ ${esc(t("Some sources didn't respond; retrying every minute"))} · ${text}`;
+  el.classList.toggle('ok', !!refreshNote?.ok);
+  el.classList.toggle('warn', !!refreshNote && !refreshNote.ok);
 }
 
 // Each source renders as soon as it arrives, so a slow one (SNOTEL) doesn't hold up the forecast.
-async function refreshWeather() {
-  if (busy.wx) return;
-  busy.wx = true;
+// busy.* holds the round in progress, so a Refresh click during an automatic round waits for that round.
+function refreshWeather() { return busy.wx ||= weatherRound().finally(() => { busy.wx = false; }); }
+function refreshRoads() { return busy.roads ||= roadsRound().finally(() => { busy.roads = false; }); }
+async function weatherRound() {
   const done = () => { renderAll(); renderUpdated(); };
   let forecast = false;
   try {
@@ -2302,12 +2349,10 @@ async function refreshWeather() {
       loadNws().then(done),
       loadSnotel().then(() => { data.snotelState = 'ok'; }, err => { if (data.snotelState !== 'ok') data.snotelState = 'error'; fail('snotel', err); }).then(done),
     ]);
-  } finally { busy.wx = false; }
+  } catch (err) { console.error(err); }
   return forecast;
 }
-async function refreshRoads() {
-  if (busy.roads) return;
-  busy.roads = true;
+async function roadsRound() {
   try {
     if (!data.routes) {
       // A stalled request mustn't hold the busy flag, so this one gives up after 20 s (and the next tick retries).
@@ -2326,7 +2371,6 @@ async function refreshRoads() {
       loadResorts().catch(err => fail('epic-api-resorts', err)).then(done),
     ]);
   } catch (err) { fail('caltrans', err, $('routes')); }
-  finally { busy.roads = false; }
   renderAll(); renderUpdated();
 }
 
@@ -2338,7 +2382,26 @@ function tick() {
 }
 setInterval(tick, 60e3);
 document.addEventListener('visibilitychange', tick);
-$('refresh').addEventListener('click', () => { refreshRoads(); refreshWeather(); });
+// The button spins while the round runs, then the status line says whether everything updated. The data often
+// doesn't change (the Worker and the forecast update every few minutes), so the note is the proof the click worked.
+let noteTimer;
+$('refresh').addEventListener('click', async () => {
+  const btn = $('refresh'), t0 = Date.now();
+  btn.disabled = true;
+  btn.setAttribute('aria-busy', 'true');
+  btn.innerHTML = `<span class="spin" aria-hidden="true"></span>${esc(t('Refreshing…'))}`;
+  clearTimeout(noteTimer);
+  refreshNote = null;
+  await Promise.all([refreshRoads(), refreshWeather()]);
+  // The spinner stays at least half a second, so a fast round still reads as having happened.
+  await new Promise(r => setTimeout(r, Math.max(0, 500 - (Date.now() - t0))));
+  btn.disabled = false;
+  btn.removeAttribute('aria-busy');
+  btn.textContent = t('Refresh');
+  refreshNote = { ok: loaded.wx >= t0 && loaded.roads >= t0 && lastFailAt < t0 };
+  renderUpdated();
+  noteTimer = setTimeout(() => { refreshNote = null; renderUpdated(); }, refreshNote.ok ? 4000 : 10000);
+});
 
 for (const b of document.querySelectorAll('[data-theme-pick]')) b.setAttribute('aria-pressed', b.dataset.themePick === state.theme);
 renderUnitPick();
