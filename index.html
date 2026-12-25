@@ -806,7 +806,8 @@ const locale = () => lang() === 'zh' ? 'zh-CN' : 'en-US';
 function applyStatic() {
   for (const el of document.querySelectorAll('[data-t]')) {
     if (el.dataset.en == null) el.dataset.en = el.innerHTML.trim().replace(/\s+/g, ' ');
-    el.innerHTML = t(el.dataset.en);
+    // A language switch mid-refresh keeps the Refresh button's spinner (translated), not its idle label.
+    el.innerHTML = el.id === 'refresh' && el.getAttribute('aria-busy') === 'true' ? refreshingHtml() : t(el.dataset.en);
   }
   document.documentElement.lang = lang() === 'zh' ? 'zh-CN' : 'en';
   document.title = t('Epic Tahoe Conditions: Northstar, Heavenly, Kirkwood snow, wind and chains');
@@ -913,7 +914,12 @@ $('pass').addEventListener('change', e => { state.pass = e.target.value; savePre
 // into one issue per source. Network failures (usually the visitor's connection or a blocker) are warnings;
 // HTTP errors and unusable bodies (the provider changed something) are errors.
 const reported = new Set();
+// When a source last failed, in whole or in part (an /v1/resorts or /v1/drive answer listing errors, a Caltrans feed,
+// NWS): every failure comes through here, so the Refresh button doesn't call a round "Up to date" when part of it
+// kept older data.
+let lastFailAt = 0;
 function report(kind, message, level = 'error', extra = {}) {
+  lastFailAt = Date.now();
   console.warn(`[${kind}] ${message}`);
   if (!window.Sentry || BOT || reported.has(kind) || !navigator.onLine) return;
   reported.add(kind);
@@ -939,9 +945,7 @@ async function fetchJson(url, kind, { retry = true, timeout = 45000 } = {}) {
   }
   try { return await res.json(); } catch { throw new SourceError(`${kind}: response is not JSON from ${url}`, 'error'); }
 }
-let lastFailAt = 0;  // the Refresh button's result says when a source failed during its round
 function fail(kind, err, el) {
-  lastFailAt = Date.now();
   report(kind, err.message, err.level || 'error');
   if (el) el.innerHTML = `<p class="note">${esc(t("Couldn't load {what}:", { what: kind }))} ${esc(err.message)}</p>`;
 }
@@ -2330,18 +2334,21 @@ function renderUpdated() {
   const el = $('updated'), times = parts.map(p => `<span>${esc(p)}</span>`).join(esc(t(', ')));
   const text = parts.length ? `${esc(t('Updated:'))} ${times}` : esc(t('Loading…'));
   // "✓ Up to date:" takes the place of "Updated:", so the line keeps its length.
-  el.innerHTML = !refreshNote || !parts.length ? text : refreshNote.ok ? `✓ ${esc(t('Up to date:'))} ${times}`
-    : `⚠ ${esc(t("Some sources didn't respond; retrying every minute"))} · ${text}`;
-  el.classList.toggle('ok', !!refreshNote?.ok);
+  el.innerHTML = !refreshNote ? text : refreshNote.ok ? (parts.length ? `✓ ${esc(t('Up to date:'))} ${times}` : text)
+    : `⚠ ${esc(t("Some sources didn't update; showing their last data"))}${parts.length ? ` · ${text}` : ''}`;
+  el.classList.toggle('ok', !!refreshNote?.ok && parts.length > 0);
   el.classList.toggle('warn', !!refreshNote && !refreshNote.ok);
 }
 
 // Each source renders as soon as it arrives, so a slow one (SNOTEL) doesn't hold up the forecast.
-// busy.* holds the round in progress, so a Refresh click during an automatic round waits for that round.
+// busy.* holds the round in progress, so a Refresh click during an automatic round waits for that round. Each round
+// resolves to whether it fully succeeded (its main load worked and nothing failed since it started), which the Refresh
+// button reports: comparing loaded.* with the click time would call a joined round failed when its main load had
+// already finished before the click.
 function refreshWeather() { return busy.wx ||= weatherRound().finally(() => { busy.wx = false; }); }
 function refreshRoads() { return busy.roads ||= roadsRound().finally(() => { busy.roads = false; }); }
 async function weatherRound() {
-  const done = () => { renderAll(); renderUpdated(); };
+  const start = Date.now(), done = () => { renderAll(); renderUpdated(); };
   let forecast = false;
   try {
     await Promise.all([
@@ -2350,14 +2357,16 @@ async function weatherRound() {
       loadSnotel().then(() => { data.snotelState = 'ok'; }, err => { if (data.snotelState !== 'ok') data.snotelState = 'error'; fail('snotel', err); }).then(done),
     ]);
   } catch (err) { console.error(err); }
-  return forecast;
+  return forecast && lastFailAt < start;
 }
 async function roadsRound() {
+  const start = Date.now();
+  let complete = false;
   try {
     if (!data.routes) {
       // A stalled request mustn't hold the busy flag, so this one gives up after 20 s (and the next tick retries).
       const routes = await fetchJson('routes.json', 'routes', { timeout: 20000 }).catch(err => { fail('routes', err, $('routes')); return null; });
-      if (!Array.isArray(routes)) { if (routes) fail('routes', new SourceError('routes: routes.json is not a list', 'error'), $('routes')); return; }
+      if (!Array.isArray(routes)) { if (routes) fail('routes', new SourceError('routes: routes.json is not a list', 'error'), $('routes')); return false; }
       data.routes = routes;
       data.routes.forEach(prepRoute);
       if (!data.routes.some(r => r.id === state.route)) state.route = data.routes[0].id;
@@ -2365,13 +2374,14 @@ async function roadsRound() {
     }
     const done = () => { renderAll(); renderUpdated(); };
     await Promise.all([
-      loadRoads().then(complete => { if (complete) loaded.roads = Date.now(); }).then(done),
+      loadRoads().then(all => { if (all) { complete = true; loaded.roads = Date.now(); } }).then(done),
       loadRoadApi().catch(err => fail('epic-api-road', err)).then(done),
       loadDrive().catch(err => fail('epic-api-drive', err)).then(done),
       loadResorts().catch(err => fail('epic-api-resorts', err)).then(done),
     ]);
   } catch (err) { fail('caltrans', err, $('routes')); }
   renderAll(); renderUpdated();
+  return complete && lastFailAt < start;
 }
 
 const ROADS_EVERY = 5 * 60e3, WX_EVERY = 30 * 60e3;
@@ -2385,20 +2395,21 @@ document.addEventListener('visibilitychange', tick);
 // The button spins while the round runs, then the status line says whether everything updated. The data often
 // doesn't change (the Worker and the forecast update every few minutes), so the note is the proof the click worked.
 let noteTimer;
+const refreshingHtml = () => `<span class="spin" aria-hidden="true"></span>${esc(t('Refreshing…'))}`;
 $('refresh').addEventListener('click', async () => {
   const btn = $('refresh'), t0 = Date.now();
   btn.disabled = true;
   btn.setAttribute('aria-busy', 'true');
-  btn.innerHTML = `<span class="spin" aria-hidden="true"></span>${esc(t('Refreshing…'))}`;
+  btn.innerHTML = refreshingHtml();
   clearTimeout(noteTimer);
   refreshNote = null;
-  await Promise.all([refreshRoads(), refreshWeather()]);
+  const [roadsOk, wxOk] = await Promise.all([refreshRoads(), refreshWeather()]);
   // The spinner stays at least half a second, so a fast round still reads as having happened.
   await new Promise(r => setTimeout(r, Math.max(0, 500 - (Date.now() - t0))));
   btn.disabled = false;
   btn.removeAttribute('aria-busy');
   btn.textContent = t('Refresh');
-  refreshNote = { ok: loaded.wx >= t0 && loaded.roads >= t0 && lastFailAt < t0 };
+  refreshNote = { ok: roadsOk && wxOk };
   renderUpdated();
   noteTimer = setTimeout(() => { refreshNote = null; renderUpdated(); }, refreshNote.ok ? 4000 : 10000);
 });

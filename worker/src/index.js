@@ -114,16 +114,27 @@ async function drive(env) {
   // (Sunday-evening traffic home can be far worse than the drive up). 8 TomTom calls per refresh.
   const routes = {}, errors = [];
   const legs = Object.entries(DRIVES).flatMap(([id, pts]) => [[id, 'up', pts], [id, 'home', [...pts].reverse()]]);
-  // TomTom's free tier allows a few requests a second, so the legs go one at a time (~2-3 s in all).
+  // TomTom answers 429 when requests come too fast (its per-second limit; the daily quota is a 403), and back-to-back
+  // legs still got 429s on the last two (Dec 2026). So the legs go one at a time, 400 ms apart, and a 429 is retried
+  // once after 1.5 s. Everything stays inside a 38 s budget, under the page's 45 s timeout: each fetch gets at most
+  // 4.5 s (less near the end), a retry only happens with 6 s left, and a leg with no time left is skipped (it keeps
+  // its previous time, like any failed leg).
+  const deadline = Date.now() + 38e3, left = () => deadline - Date.now(), sleep = ms => new Promise(r => setTimeout(r, ms));
+  let first = true;
   for (const [id, dir, pts] of legs) await (async () => {
+    if (!first) await sleep(400);
+    first = false;
     const path = pts.map(p => p.join(',')).join(':');
     routes[id] ??= {};
     // Each leg fails on its own (timeout, network, bad body), so the others still come back. Only the error's
     // name is kept: a fetch error message can include the URL, and the URL holds TOMTOM_KEY.
     const fail = msg => { routes[id][dir] = { error: `TomTom: ${msg}` }; errors.push(`${id} ${dir}: TomTom ${msg}`); console.error(`TomTom ${id} ${dir}: ${msg}`); };
+    const url = `https://api.tomtom.com/routing/1/calculateRoute/${path}/json?traffic=true&computeTravelTimeFor=all&routeType=fastest&key=${env.TOMTOM_KEY}`;
+    const get = () => fetch(url, { signal: AbortSignal.timeout(Math.min(4500, left())) });
     try {
-      const res = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${path}/json?traffic=true&computeTravelTimeFor=all&routeType=fastest&key=${env.TOMTOM_KEY}`,
-        { signal: AbortSignal.timeout(5000) });  // 8 legs in a row: at most 40 s, under the page's 45 s timeout
+      if (left() < 1000) return fail('skipped: refresh out of time');
+      let res = await get();
+      if (res.status === 429 && left() > 6000) { await sleep(1500); res = await get(); }
       if (!res.ok) return fail(`HTTP ${res.status}`);
       const s = (await res.json()).routes?.[0]?.summary;
       if (!s) return fail('returned no route');

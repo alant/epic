@@ -141,7 +141,7 @@ window.ZH = {
   'Refresh': '刷新',
   'Refreshing…': '正在刷新…',
   'Up to date:': '已是最新：',
-  "Some sources didn't respond; retrying every minute": '部分数据源无响应，每分钟重试',
+  "Some sources didn't update; showing their last data": '部分数据源未更新，显示的是上次的数据',
   'Resort cams': '雪场摄像头',
   'Road cameras': '路况摄像头',
   'Road closed': '道路封闭',
