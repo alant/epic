@@ -60,6 +60,7 @@ window.ZH = {
   'Epic Military Pass': 'Epic Military Pass（军人）',
   'Epic Pass': 'Epic Pass（全通）',
   'Epic Tahoe Conditions': 'Epic 太浩湖雪况',
+  'Epic Tahoe Conditions: Northstar, Heavenly, Kirkwood snow, wind and chains': 'Epic 太浩湖雪况：Northstar、Heavenly、Kirkwood 雪况、风力与防滑链管制',
   'ESE': '东东南',
   'Fog': '雾',
   'forecast {time}': '预报 {time}',
