@@ -122,7 +122,7 @@ async function drive(env) {
   const deadline = Date.now() + 38e3, left = () => deadline - Date.now(), sleep = ms => new Promise(r => setTimeout(r, ms));
   let first = true;
   for (const [id, dir, pts] of legs) await (async () => {
-    if (!first) await sleep(400);
+    if (!first && left() >= 1400) await sleep(400);  // no pause once no leg could start anyway
     first = false;
     const path = pts.map(p => p.join(',')).join(':');
     routes[id] ??= {};
@@ -134,8 +134,9 @@ async function drive(env) {
     try {
       if (left() < 1000) return fail('skipped: refresh out of time');
       let res = await get();
-      if (res.status === 429 && left() > 6000) { await sleep(1500); res = await get(); }
-      if (!res.ok) return fail(`HTTP ${res.status}`);
+      // An unread body holds its connection, so a 429 or error body is cancelled.
+      if (res.status === 429 && left() > 6000) { await res.body?.cancel(); await sleep(1500); res = await get(); }
+      if (!res.ok) { await res.body?.cancel(); return fail(`HTTP ${res.status}`); }
       const s = (await res.json()).routes?.[0]?.summary;
       if (!s) return fail('returned no route');
       routes[id][dir] = { minutes: Math.round(s.travelTimeInSeconds / 60), noTraffic: Math.round((s.noTrafficTravelTimeInSeconds ?? s.travelTimeInSeconds) / 60),

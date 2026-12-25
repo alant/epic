@@ -817,17 +817,32 @@ function applyStatic() {
   $('share').setAttribute('aria-label', t('Share this view'));
   document.getElementById('fbFrame').title = t('Feedback form');
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang());
+  langA11y();
   for (const b of document.querySelectorAll('[data-theme-pick]')) { const l = { auto: t('Auto'), light: t('Light'), dark: t('Dark') }[b.dataset.themePick]; b.title = l; b.setAttribute('aria-label', l); }
 }
+// On phones the switch looks like one button and a tap anywhere toggles (the CSS and the click handler below), so
+// screen readers and the keyboard get one button too: the current language's half is hidden from them, and the
+// other half, "中文" on the English page, does what its label says.
+const narrowLang = matchMedia('(max-width: 480px)');
+function langA11y() {
+  for (const b of document.querySelectorAll('#langPick [data-lang]')) {
+    const hide = narrowLang.matches && b.dataset.lang === lang();
+    if (hide) { b.setAttribute('aria-hidden', 'true'); b.tabIndex = -1; } else { b.removeAttribute('aria-hidden'); b.removeAttribute('tabindex'); }
+  }
+}
+narrowLang.addEventListener('change', langA11y);
 document.getElementById('langPick').addEventListener('click', e => {
   let b = e.target.closest('button[data-lang]');
   if (!b) return;
   // On phones the two halves form one small button (see the CSS), so a tap anywhere on it switches language.
-  if (matchMedia('(max-width: 480px)').matches) b = document.querySelector(`#langPick [data-lang="${lang() === 'zh' ? 'en' : 'zh'}"]`);
+  if (narrowLang.matches) b = document.querySelector(`#langPick [data-lang="${lang() === 'zh' ? 'en' : 'zh'}"]`);
   // An explicit pick always sticks, even when it matches the browser (e.g. English on a Chinese-locale machine
   // stays English if the locale changes later). Only a visitor who never picks follows the browser.
   state.lang = b.dataset.lang;
+  const hadFocus = document.getElementById('langPick').contains(document.activeElement);
   savePrefs(); makeFormatters(); applyStatic(); renderPassSelect(); renderMapPick(); renderAll(); renderUpdated(); stopPlay();
+  // On phones the half just picked is now hidden from the keyboard, so focus moves to the one still reachable.
+  if (hadFocus && narrowLang.matches) document.querySelector('#langPick [data-lang]:not([tabindex="-1"])')?.focus();
 });
 
 // ---------- small helpers ----------
