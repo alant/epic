@@ -23,20 +23,47 @@
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Epic Tahoe Conditions</title>
+<title>Epic Tahoe Conditions: Northstar, Heavenly, Kirkwood snow, wind and chains</title>
 <meta name="description" content="For Bay Area skiers driving to the Epic resorts at Tahoe: pick between Northstar, Heavenly and Kirkwood with snow, summit wind, weather, pass blackout dates, chain controls, drive times and Caltrans cameras along I-80, US-50 and SR-88 on one page.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#00589c">
+<link rel="canonical" href="https://epic.ahtang.com/">
+<meta name="google-site-verification" content="3Har13dlJEFsz9LICGnLb7E0AVGdduIIV-2SywAJseE">  <!-- Search Console (URL prefix); keep it to stay verified -->
+<meta name="robots" content="max-image-preview:large">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Epic Tahoe Conditions">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:url" content="https://epic.ahtang.com/">
 <meta property="og:title" content="Epic Tahoe Conditions">
 <meta property="og:description" content="For Bay Area skiers driving up to Northstar, Heavenly or Kirkwood: snow, summit wind, pass blackouts, chain controls and road cams in one place.">
 <meta property="og:image" content="https://epic.ahtang.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Epic Tahoe Conditions: snow, wind and chain controls for Northstar, Heavenly and Kirkwood">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Epic Tahoe Conditions",
+  "url": "https://epic.ahtang.com/",
+  "description": "For Bay Area skiers driving to the Epic resorts at Tahoe: snow, summit wind, weather, resort snow reports, pass blackout dates, chain controls, drive times and Caltrans road cameras for Northstar, Heavenly and Kirkwood.",
+  "applicationCategory": "TravelApplication",
+  "operatingSystem": "Any",
+  "inLanguage": ["en", "zh-CN"],
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "image": "https://epic.ahtang.com/og.png",
+  "about": [
+    { "@type": "SkiResort", "name": "Northstar California", "sameAs": "https://www.northstarcalifornia.com/" },
+    { "@type": "SkiResort", "name": "Heavenly Mountain Resort", "sameAs": "https://www.skiheavenly.com/" },
+    { "@type": "SkiResort", "name": "Kirkwood Mountain Resort", "sameAs": "https://www.kirkwood.com/" }
+  ]
+}
+</script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
   integrity="sha512-Zcn6bjR/8RZbLEpLIeOwNtzREBAJnUKESxces60Mpoj+2okopSAcSUIUOseddDm0cxnGQzxIR7vJgsLZbdLE3w==" crossorigin="anonymous">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
@@ -761,7 +788,7 @@ function applyStatic() {
     el.innerHTML = t(el.dataset.en);
   }
   document.documentElement.lang = lang() === 'zh' ? 'zh-CN' : 'en';
-  document.title = t('Epic Tahoe Conditions');
+  document.title = t('Epic Tahoe Conditions: Northstar, Heavenly, Kirkwood snow, wind and chains');
   document.getElementById('fbClose').setAttribute('aria-label', t('Close'));
   document.querySelector('#prefs .pclose').setAttribute('aria-label', t('Close'));
   $('prefsBtn').setAttribute('aria-label', t('Preferences'));

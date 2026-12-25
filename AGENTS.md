@@ -72,6 +72,10 @@ This works the same way as simapnea. `t('English text', { vars })` looks the str
 
 `icon.svg` (favicon and manifest), `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` and `og.png` (1200×630, from `tools/og.html`) were rendered with headless Chrome (DevTools `Page.captureScreenshot` at those sizes). Re-render them if the design changes. `manifest.webmanifest` makes "Add to Home Screen" work.
 
+## SEO
+
+`<title>` carries the resort names and the main things searched for (snow, wind, chains), and `applyStatic()` sets the same string (translated) as `document.title`, so the two must match. `<link rel="canonical">` points at `https://epic.ahtang.com/`, so shared `?day=&pass=&route=` links count as the one page. The JSON-LD block (`WebApplication`, with the three resorts under `about`) repeats the meta description; keep them in step. `robots.txt` allows everything and names `sitemap.xml` (one URL). English and Chinese share one URL (the language is picked in the browser), so there's no `hreflang`. Search Console uses a URL-prefix property for `https://epic.ahtang.com/`, verified by the `google-site-verification` meta tag in `<head>`; removing the tag removes the verification. GTM verification failed (Dec 2026), since the page's shortened GTM snippet isn't recognized.
+
 ## Sources checked and not used (Dec 2026)
 
 - **QuickMap** (`quickmap.dot.ca.gov/data/v2_*.kml`, listed in `/config/layers.json`): has no CORS. Its chain-control, camera, sign and closure layers are the same data as CWWP2, which is used instead. These layers would need a proxy: CHP incidents (`v2_chp-only.kml`, also `media.chp.ca.gov/sa_xml/sa.xml`), Caltrans highway information (`v2_chin.kml`, e.g. "Ebbetts Pass closed") and snow plows (`v2_snow_plow.kml`). `roads.dot.ca.gov` text conditions also have no CORS, so the page links to them.
