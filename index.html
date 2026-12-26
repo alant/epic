@@ -1183,14 +1183,53 @@ function matchRoads() {
       const active = cl.code1097?.isCode1097 === 'true' && cl.code1098?.isCode1098 !== 'true';
       const start = +cl.closureTimestamp.closureStartEpoch, end = cl.closureTimestamp.isClosureEndIndefinite === 'true' ? Infinity : +cl.closureTimestamp.closureEndEpoch;
       return active || (start < now + 12 * 3600 && end > now);
-    }).map(c => ({ c, p: locate(r, +c.location.begin.beginLatitude, +c.location.begin.beginLongitude) }))
-      .filter(x => x.p.off < NEAR).sort((a, b) => a.p.along - b.p.along);
+    }).map(c => {
+      // A closure runs from its begin point to its end point, which can lie past either end of the route (SR-88
+      // closed from Dew Drop to Red Lake Road, past Kirkwood). One end on the route is enough: the span then runs
+      // from it to whichever end of the route heads toward the other point. (The route's nearest point to it can
+      // be on another highway: from the Carson Pass route, Dew Drop is nearest to US-50.)
+      const l = c.location, bp = [+l.begin.beginLatitude, +l.begin.beginLongitude], ep = +l.end?.endLatitude ? [+l.end.endLatitude, +l.end.endLongitude] : bp;
+      const p = locate(r, ...bp), q = locate(r, ...ep), on = p.off < NEAR ? p : q.off < NEAR ? q : null;
+      if (!on) return { c, p, on: false };
+      let other = on === p ? q : p;
+      if (other.off >= NEAR) {
+        const far = on === p ? ep : bp, d = m => { const [y, x] = slice(r, m, m)[0]; return Math.hypot(y - far[0], (x - far[1]) * Math.cos(y * Math.PI / 180)); };
+        other = { along: d(Math.min(r.len, on.along + 2000)) < d(Math.max(0, on.along - 2000)) ? r.len : 0 };
+      }
+      return { c, p: on, a: Math.min(on.along, other.along), b: Math.max(on.along, other.along), on: true };
+    }).filter(x => x.on).sort((a, b) => a.a - b.a);
+    // A full closure in place now closes its span on the strip and map, in the directions it covers ("East / West"
+    // is both), and there's no drive time that way.
+    r.closedUp = r.closedHome = false;
+    for (const x of r.closures) {
+      const cl = x.c.closure;
+      if (!/full/i.test(cl.typeOfClosure) || cl.code1097?.isCode1097 !== 'true' || cl.code1098?.isCode1098 === 'true') continue;
+      const ways = new Set(String(x.c.location.travelFlowDirection).split('/').map(d => wayOf(r, x.a, d.trim())));
+      const both = ways.has(null), b = Math.max(x.b, x.a + 1);
+      if (both || ways.has('up')) { r.segs = overlay(r.segs, x.a, b, 4); r.worst = 4; r.closedUp = true; }
+      if (both || ways.has('home')) { r.homeSegs = overlay(r.homeSegs, x.a, b, 4); r.worstHome = 4; r.closedHome = true; }
+    }
+    for (const c of r.cams) c.s = statusAt(r, c.p.along);
   }
+}
+// Segments with [a, b] replaced by level s.
+function overlay(segs, a, b, s) {
+  const out = [{ a, b, s }];
+  for (const g of segs) {
+    if (g.b <= a || g.a >= b) { out.push(g); continue; }
+    if (g.a < a) out.push({ ...g, b: a });
+    if (g.b > b) out.push({ ...g, a: b });
+  }
+  return out.sort((x, y) => x.a - y.a);
 }
 function closureItem(x) {
   const cl = x.c.closure, ts = cl.closureTimestamp, now = cl.code1097?.isCode1097 === 'true';
   const when = now ? `<b>${esc(t('in place now'))}</b>` : `${wdFmt.format(+ts.closureStartEpoch * 1000)} ${timeFmt.format(+ts.closureStartEpoch * 1000)}–${timeFmt.format(+ts.closureEndEpoch * 1000)}`;
-  return `<li><b class="${/full/i.test(cl.typeOfClosure) ? 'risk-high' : 'risk-mod'}">${esc(t(cl.typeOfClosure))}</b> ${esc(t('near'))} ${esc(x.c.location.begin.beginLocationName)} (${esc(milepost(x.p.along))}, ${esc(t(x.c.location.travelFlowDirection))}): ${esc(cl.typeOfWork)} · ${when}</li>`;
+  // Begin → end as Caltrans names them, with the part of the route it covers ("mi 24–57").
+  const l = x.c.location, to = l.end?.endLocationName && l.end.endLocationName !== l.begin.beginLocationName ? l.end.endLocationName : '';
+  const where = to ? `${esc(l.begin.beginLocationName)} → ${esc(to)}` : `${esc(t('near'))} ${esc(l.begin.beginLocationName)}`;
+  const mp = x.b - x.a > 400 ? `${milepost(x.a)}–${mi(x.b)}` : milepost(x.p.along);
+  return `<li><b class="${/full/i.test(cl.typeOfClosure) ? 'risk-high' : 'risk-mod'}">${esc(t(cl.typeOfClosure))}</b> ${where} (${esc(mp)}, ${esc(t(l.travelFlowDirection))}): ${esc(cl.typeOfWork)} · ${when}</li>`;
 }
 function segments(r, cps, home) {
   if (!cps.length) return [{ a: 0, b: r.len, s: null }];
@@ -1426,8 +1465,8 @@ function resortHtml(r) {
   // none is. Partly closed terrain is normal, so it isn't shown as a warning; red stays for wind holds and alerts.
   const area = a => { const lvl = !a.open ? 'shut' : a.open / a.total < 0.5 ? 'thin' : '';
     return `<span class="${lvl}"${lvl ? ` title="${esc(a.open ? t('Under half of its trails are open') : t('Closed'))}"` : ''}>${esc(a.name.replace(/ at Northstar$/, ''))} ${a.open}/${a.total}</span>`; };
-  // The Areas row starts with the trail and lift counts and any holds, the same things the Details page (the resort's
-  // lift-status page) shows together. The usual read time is in the status line by the Refresh button ("lifts 12:13
+  // The Areas row has the lift count and any holds, then the trail count followed by trails per area (which break it
+  // down), the same things the Details page (the resort's lift-status page) shows together. The usual read time is in the status line by the Refresh button ("lifts 12:13
   // PM", resortsAt()); a card says "as of" only when the Worker kept an earlier read after a failed one (terrainAt, up
   // to 30 minutes), so holds and counts from then aren't shown as current.
   let areas = '';
@@ -1436,8 +1475,8 @@ function resortHtml(r) {
     const hold = ter.hold.length ? `<div><b class="risk-high">${esc(t('On hold: {lifts}', { lifts: ter.hold.join(t(', ')) }))}</b></div>` : '';
     const details = `<a href="${esc(r.links['Lifts & terrain'])}" target="_blank" rel="noopener" title="${esc(t('Every trail and lift, on the resort\'s site'))}">${esc(t('Details'))} ↗</a>`;
     areas = `<div class="row"><span class="lbl">${esc(t('Areas'))}</span><div class="areas">
-      ${line([esc(t('Trails {a}/{b} open', { a: ter.trails[0], b: ter.trails[1] })), live && esc(t('Lifts {a}/{b} open', { a: ter.lifts[0], b: ter.lifts[1] })), asOf && esc(asOf)])}${hold}
-      <div>${[...(ter.areas || []).map(area), details].join(' · ')}</div></div></div>`;
+      ${live || asOf ? line([live && esc(t('Lifts {a}/{b} open', { a: ter.lifts[0], b: ter.lifts[1] })), asOf && esc(asOf)]) : ''}${hold}
+      <div><span>${esc(t('Trails {a}/{b} open', { a: ter.trails[0], b: ter.trails[1] }))}</span>${ter.areas?.length ? esc(t(': ')) : ' · '}${[...(ter.areas || []).map(area), details].join(' · ')}</div></div></div>`;
   }
   return `<div class="row resort"><span class="lbl">${esc(t('Resort'))}</span><div class="rep">${lines.join('')}</div>
     ${cam}</div>${areas}`;
@@ -1736,7 +1775,8 @@ const snowFn = () => `<sup><a class="fn" href="#note3" title="${esc(t('Where and
 const modelFn = () => `<sup><a class="fn" href="#note4" title="${esc(t('A model estimate, not a measurement'))}">¶</a></sup>`;
 const liftFn = () => `<sup><a class="fn" href="#note2" title="${esc(t('During lift hours, 9am–4pm'))}">‡</a></sup>`;
 const fn = () => `<sup><a class="fn" href="#notes" title="${esc(t('Where these are measured from and to'))}">†</a></sup>`;
-const drv = (id, dir) => data.drive?.[id]?.[dir];
+// A route closed that way has no drive time (TomTom's last time is from before the closure, or it finds no route).
+const drv = (id, dir) => data.routes?.find(r => r.id === id)?.[dir === 'up' ? 'closedUp' : 'closedHome'] ? { closed: true } : data.drive?.[id]?.[dir];
 // One direction of one route: chain-control level and live drive time.
 function dirHtml(r, dir) {
   const lvl = dir === 'up' ? r.worst : r.worstHome;
@@ -1744,6 +1784,9 @@ function dirHtml(r, dir) {
 }
 function driveHtml(r, dir = 'up', compact = false) {
   const d = drv(r.id, dir);
+  // The Closed badge before it says why, so just the sign; the words are its tooltip.
+  if (d?.closed) return ` <span class="drive" title="${esc(t('Road closed: no drive time'))}" role="img" aria-label="${esc(t('Road closed: no drive time'))}">🚧</span>`;
+  if (d?.noRoute) return ` <span class="drive" title="${esc(t('TomTom finds no open road for this drive'))}" role="img" aria-label="${esc(t('TomTom finds no open road for this drive'))}">🚧</span>`;
   if (d?.error) return ` <span class="drive note" title="${esc(d.error)}">🚗 ${esc(t('drive time unavailable'))}${fn()}</span>`;
   if (!d || d.minutes == null) return '';
   const slow = slowBy(d), extra = delayText(d);

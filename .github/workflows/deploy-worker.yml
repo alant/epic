@@ -1,0 +1,48 @@
+name: Deploy epic-api Worker
+
+# The page deploys through GitHub Pages; the Worker in worker/ doesn't, so this deploys it when a push to main
+# changes it. Needs the repo secrets CLOUDFLARE_API_TOKEN (Workers Scripts: Edit on the account, Workers Routes:
+# Edit on the ahtang.com zone for the custom domain) and CLOUDFLARE_ACCOUNT_ID. TOMTOM_KEY stays a Worker secret.
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', '.github/workflows/deploy-worker.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: worker
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      # Fail early, naming the setting, when a secret is missing or the token isn't valid.
+      - name: Check the Cloudflare secrets
+        run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::Repo secret CLOUDFLARE_API_TOKEN is not set"; exit 1; }
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::Repo secret CLOUDFLARE_ACCOUNT_ID is not set"; exit 1; }
+          curl -sf -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify" | grep -q '"status":"active"' \
+          || curl -sf -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | grep -q '"status":"active"' \
+          || { echo "::error::CLOUDFLARE_API_TOKEN is not an active Cloudflare API token"; exit 1; }
+      - run: npm ci
+      - run: npx wrangler deploy
+      # The deployed Worker answers (through workers.dev: Bot Fight Mode challenges GitHub's runners on ahtang.com).
+      - name: Check the deployed Worker
+        run: curl -sf -o /dev/null -w '%{http_code}\n' https://epic-api.whatup.workers.dev/v1/road

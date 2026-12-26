@@ -136,6 +136,13 @@ async function drive(env) {
       let res = await get();
       // An unread body holds its connection, so a 429 or error body is cancelled.
       if (res.status === 429 && left() > 6000) { await res.body?.cancel(); await sleep(1500); res = await get(); }
+      // A 400 saying NO_ROUTE_FOUND means TomTom knows of no open road (SR-88 closed past Kirkwood, Dec 2026):
+      // that leg has no time, and keepGoodLegs mustn't bring back the one from before the closure.
+      if (res.status === 400) {
+        const why = await res.text().catch(() => '');
+        if (/NO_ROUTE_FOUND/i.test(why)) { fail('no route found (road closed?)'); routes[id][dir].noRoute = true; return; }
+        return fail('HTTP 400');
+      }
       if (!res.ok) { await res.body?.cancel(); return fail(`HTTP ${res.status}`); }
       const s = (await res.json()).routes?.[0]?.summary;
       if (!s) return fail('returned no route');
@@ -323,6 +330,7 @@ async function produce(kind, env) {
 
 // A drive leg that failed this time keeps its previous time if that's under 30 minutes old, marked with when it was
 // measured (`asOf`), so a TomTom hiccup shows a slightly older time rather than none. The error stays listed.
+// A leg TomTom found no route for (`noRoute`) isn't a hiccup, so it keeps nothing.
 // This also covers every leg failing at once (a 502): recovered legs make it a 200 again. A 503 for a missing key
 // has no `routes`, so it passes through unchanged.
 function keepGoodLegs(v, prev) {
@@ -330,7 +338,7 @@ function keepGoodLegs(v, prev) {
   let anyOk = false;
   for (const [id, legs] of Object.entries(v.body.routes)) for (const dir of ['up', 'home']) {
     const old = prev.body.routes[id]?.[dir], asOf = old?.asOf ?? prev.at;
-    if (legs[dir]?.error && old?.minutes != null && Date.now() - asOf < 30 * 60e3) legs[dir] = { ...old, asOf };
+    if (legs[dir]?.error && !legs[dir].noRoute && old?.minutes != null && Date.now() - asOf < 30 * 60e3) legs[dir] = { ...old, asOf };
     if (legs[dir]?.minutes != null) anyOk = true;
   }
   if (anyOk) v.status = 200;

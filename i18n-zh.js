@@ -3,6 +3,7 @@
 // `node tools/i18n-keys.mjs --check` lists missing keys and placeholder mismatches.
 window.ZH = {
   ', ': '、',
+  ': ': '：',
   ', {n} water 24h': '，24 小时雪水当量 {n}',
   '{a} overnight + {b} day': '夜间 {a} + 白天 {b}',
   'Overnight is 4pm the day before until 9am; day is 9am–4pm, while the lifts run.': '夜间指前一天下午 4 点到早上 9 点；白天指早上 9 点到下午 4 点，即缆车运行时段。',
@@ -274,6 +275,8 @@ window.ZH = {
   "depth {n}": "积雪 {n}",
   "{n} over 3 days": "3 天共 {n}",
   "drive time unavailable": "暂无行车时间",
+  "Road closed: no drive time": "道路封闭：无行车时间",
+  "TomTom finds no open road for this drive": "TomTom 找不到可通行的道路",
   "Snow report unavailable": "暂无雪况报告",
   "{pass} blackout": "{pass} 禁用",
   "Blackout: {n} passes": "禁用：{n} 种季卡",
