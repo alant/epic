@@ -20,7 +20,7 @@ import { DurableObject } from 'cloudflare:workers';
 const ORIGINS = [/^https:\/\/epic\.ahtang\.com$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 const UA = 'epic.ahtang.com (+https://epic.ahtang.com; conditions page)';
 // Bump SHAPE when an answer's JSON shape changes, so the Refresher drops stored answers from the old code at once.
-const SHAPE = 7;
+const SHAPE = 8;
 // How long an answer counts as fresh: the full TTL for any 200, even a partial one (retrying every minute because one
 // TomTom leg keeps failing would multiply TomTom calls ~10x and use up the daily quota), 60 s for a full failure.
 const ttlOf = (kind, status) => status === 200 ? TTL[kind] : 60;
@@ -140,7 +140,8 @@ async function drive(env) {
       // that leg has no time, and keepGoodLegs mustn't bring back the one from before the closure.
       if (res.status === 400) {
         const why = await res.text().catch(() => '');
-        if (/NO_ROUTE_FOUND/i.test(why)) { fail('no route found (road closed?)'); routes[id][dir].noRoute = true; return; }
+        // An answer, not a failure: not listed in `errors`, which the page reports to Sentry.
+        if (/NO_ROUTE_FOUND/i.test(why)) { routes[id][dir] = { error: 'TomTom: no route found (road closed?)', noRoute: true }; console.log(`TomTom ${id} ${dir}: no route found`); return; }
         return fail('HTTP 400');
       }
       if (!res.ok) { await res.body?.cancel(); return fail(`HTTP ${res.status}`); }
@@ -152,8 +153,8 @@ async function drive(env) {
     } catch (err) { fail(err.name || 'request failed'); }
   })();
   // Some legs failing is still a 200 with `errors` listed, so the page can show which ones are missing;
-  // all of them failing is a 502.
-  const ok = Object.values(routes).some(r => r.up?.minutes != null || r.home?.minutes != null);
+  // all of them failing is a 502. A no-route leg counts as an answer, so every road closed is still a 200.
+  const ok = Object.values(routes).some(r => [r.up, r.home].some(l => l?.minutes != null || l?.noRoute));
   return { status: ok ? 200 : 502, body: { routes, errors } };
 }
 
@@ -339,7 +340,7 @@ function keepGoodLegs(v, prev) {
   for (const [id, legs] of Object.entries(v.body.routes)) for (const dir of ['up', 'home']) {
     const old = prev.body.routes[id]?.[dir], asOf = old?.asOf ?? prev.at;
     if (legs[dir]?.error && !legs[dir].noRoute && old?.minutes != null && Date.now() - asOf < 30 * 60e3) legs[dir] = { ...old, asOf };
-    if (legs[dir]?.minutes != null) anyOk = true;
+    if (legs[dir]?.minutes != null || legs[dir]?.noRoute) anyOk = true;
   }
   if (anyOk) v.status = 200;
   return v;

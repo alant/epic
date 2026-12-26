@@ -1144,13 +1144,16 @@ function matchRoads() {
       if (s == null || c.inService !== 'true' || !onRoute(r, l)) continue;
       const p = locate(r, +l.latitude, +l.longitude);
       if (p.off > NEAR) continue;
-      const key = l.locationName.replace(/\s*\(.*?\)\s*/g, ' ').trim().toUpperCase() + '|' + Math.round(p.along / 400);
-      const pt = pts.get(key) || { name: l.locationName, along: p.along, up: null, home: null, since: null };
+      // Stations at one spot are one control point, whatever their names: Caltrans lists "RED LAKE CREEK" (R2)
+      // and "RED LAKE CREEK - CARSON PASS" (closed) at the same place, and the worse level wins.
+      const key = Math.round(p.along / 400);
+      const pt = pts.get(key) || { name: l.locationName, along: p.along, up: null, home: null, since: null, sinceS: null };
       const way = wayOf(r, p.along, l.direction);
       if (way !== 'home') pt.up = Math.max(pt.up ?? -1, s);
       if (way !== 'up') pt.home = Math.max(pt.home ?? -1, s);
       const ts = c.statusData?.statusTimestamp, since = ts && pacific(ts.statusDate, ts.statusTime);
-      if (s > 0 && since && (!pt.since || since < pt.since)) pt.since = since;
+      // "Since" is when the worst level there was set (the earliest, if several stations have it).
+      if (s > 0 && since && (s > (pt.sinceS ?? 0) || (s === pt.sinceS && since < pt.since))) { pt.since = since; pt.sinceS = s; }
       pts.set(key, pt);
     }
     const all = [...pts.values()].sort((a, b) => a.along - b.along);
@@ -1188,7 +1191,7 @@ function matchRoads() {
       // closed from Dew Drop to Red Lake Road, past Kirkwood). One end on the route is enough: the span then runs
       // from it to whichever end of the route heads toward the other point. (The route's nearest point to it can
       // be on another highway: from the Carson Pass route, Dew Drop is nearest to US-50.)
-      const l = c.location, bp = [+l.begin.beginLatitude, +l.begin.beginLongitude], ep = +l.end?.endLatitude ? [+l.end.endLatitude, +l.end.endLongitude] : bp;
+      const l = c.location, bp = [+l.begin.beginLatitude, +l.begin.beginLongitude], ep = +l.end?.endLatitude && +l.end?.endLongitude ? [+l.end.endLatitude, +l.end.endLongitude] : bp;
       const p = locate(r, ...bp), q = locate(r, ...ep), on = p.off < NEAR ? p : q.off < NEAR ? q : null;
       if (!on) return { c, p, on: false };
       let other = on === p ? q : p;
@@ -1196,7 +1199,11 @@ function matchRoads() {
         const far = on === p ? ep : bp, d = m => { const [y, x] = slice(r, m, m)[0]; return Math.hypot(y - far[0], (x - far[1]) * Math.cos(y * Math.PI / 180)); };
         other = { along: d(Math.min(r.len, on.along + 2000)) < d(Math.max(0, on.along - 2000)) ? r.len : 0 };
       }
-      return { c, p: on, a: Math.min(on.along, other.along), b: Math.max(on.along, other.along), on: true };
+      // Each end's name, for the chain list: a clipped end is named for that end of the route.
+      const bn = l.begin.beginLocationName, en = l.end?.endLocationName || bn;
+      const ends = [{ x: on, n: on === p ? bn : en }, { x: other, n: on === p ? en : bn }].sort((m, n) => m.x.along - n.x.along)
+        .map(e => e.x.off == null ? (e.x.along ? BY_ID[r.resort].name : r.from) : e.n);
+      return { c, p: on, a: Math.min(on.along, other.along), b: Math.max(on.along, other.along), names: ends, on: true };
     }).filter(x => x.on).sort((a, b) => a.a - b.a);
     // A full closure in place now closes its span on the strip and map, in the directions it covers ("East / West"
     // is both), and there's no drive time that way.
@@ -1206,8 +1213,15 @@ function matchRoads() {
       if (!/full/i.test(cl.typeOfClosure) || cl.code1097?.isCode1097 !== 'true' || cl.code1098?.isCode1098 === 'true') continue;
       const ways = new Set(String(x.c.location.travelFlowDirection).split('/').map(d => wayOf(r, x.a, d.trim())));
       const both = ways.has(null), b = Math.max(x.b, x.a + 1);
-      if (both || ways.has('up')) { r.segs = overlay(r.segs, x.a, b, 4); r.worst = 4; r.closedUp = true; }
-      if (both || ways.has('home')) { r.homeSegs = overlay(r.homeSegs, x.a, b, 4); r.worstHome = 4; r.closedHome = true; }
+      // Chain stations inside it go (their levels are left over from before it closed, and nobody can drive
+      // there); its two ends stand in for them, so the chain list says "Closed Dew Drop → Kirkwood".
+      const ts = cl.code1097?.code1097Timestamp, since = pacific(ts?.code1097Date, ts?.code1097Time) || +cl.closureTimestamp.closureStartEpoch * 1000;
+      const ends = [{ name: x.names[0], along: x.a, s: 4, since }, { name: x.names[1], along: b, s: 4, since }];
+      const cut = cps => [...cps.filter(c => c.along < x.a - 300 || c.along > b + 300), ...ends].sort((m, n) => m.along - n.along);
+      if (both || ways.has('up')) { r.segs = overlay(r.segs, x.a, b, 4); r.controls = cut(r.controls); r.worst = 4; r.closedUp = true; }
+      if (both || ways.has('home')) { r.homeSegs = overlay(r.homeSegs, x.a, b, 4); r.homeControls = cut(r.homeControls); r.worstHome = 4; r.closedHome = true; }
+      // The strip and map draw the going-up levels, but a road closed only coming home is still drawn closed.
+      if (!both && !ways.has('up')) r.segs = overlay(r.segs, x.a, b, 4);
     }
     for (const c of r.cams) c.s = statusAt(r, c.p.along);
   }
