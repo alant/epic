@@ -84,24 +84,25 @@
     --bg: #f5f7fa; --panel: #ffffff; --ink: #14202b; --muted: #5b6875; --line: #dde2e7; --accent: #00589c;
     --soft: #eef2f6; --night: rgba(20, 32, 43, .06);
     --northstar: #bd7f32; --heavenly: #ea2d2e; --kirkwood: #231f20;  /* the resorts' own favicon colors; see RESORT_LOGOS */
+    --detour: #1d5fd1;  /* TomTom's detour on the map: blue, which no chain level uses */
     --northstar-bg: #fff; --northstar-ink: #bd7f32;  /* Northstar's badge: gold star on white */
     --northstar-text: #8a5a1f;  /* the gold darkened for small text on white (5.9:1; #bd7f32 is 3.4:1), used by the map pin */
     --heavenly-pinbg: #c62828;  /* the red darkened behind the pin's white 11px label (5.6:1; #ea2d2e is 4.3:1) */
     --snowbar: #9aaabb;  /* snowfall bars: neutral, so they don't read as a resort's color */
-    --c0: #3d8b5a; --c1: #c99400; --c2: #e06c00; --c3: #d32f2f; --c4: #6b21a8; --cnone: #9aa5b1;
+    --c0: #3d8b5a; --c1: #c99400; --c2: #e06c00; --c3: #d32f2f; --c4: #a3195b; --c5: #6b21a8; --cnone: #9aa5b1;
     --good: #1e7d46; --warn: #b26a00; --bad: #c62828; --badbg: #fdecec; --warnbg: #fff4e0;
     color-scheme: light;
   }
   /* Dark follows the system unless the Theme control picked Light or Dark (data-theme on <html>). */
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) { --bg: #0f151b; --panel: #18212a; --ink: #e6edf3; --muted: #9aa7b3; --line: #2a3642; --accent: #6cb6ff;
-      --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #bd7f32; --heavenly: #ea2d2e; --kirkwood: #e9e6e3; --kirkwood-ink: #231f20; --snowbar: #5d6d7e;
-      --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c4: #c084fc; --cnone: #64717e;
+      --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #bd7f32; --heavenly: #ea2d2e; --kirkwood: #e9e6e3; --kirkwood-ink: #231f20; --snowbar: #5d6d7e; --detour: #6ea8ff;
+      --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c4: #f472b6; --c5: #c084fc; --cnone: #64717e;
       --good: #5fd08f; --warn: #f2b33d; --bad: #ff6b6b; --badbg: #3a1d20; --warnbg: #3a2c12; color-scheme: dark; }
   }
   :root[data-theme="dark"] { --bg: #0f151b; --panel: #18212a; --ink: #e6edf3; --muted: #9aa7b3; --line: #2a3642; --accent: #6cb6ff;
-    --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #bd7f32; --heavenly: #ea2d2e; --kirkwood: #e9e6e3; --kirkwood-ink: #231f20; --snowbar: #5d6d7e;
-    --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c4: #c084fc; --cnone: #64717e;
+    --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #bd7f32; --heavenly: #ea2d2e; --kirkwood: #e9e6e3; --kirkwood-ink: #231f20; --snowbar: #5d6d7e; --detour: #6ea8ff;
+    --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c4: #f472b6; --c5: #c084fc; --cnone: #64717e;
     --good: #5fd08f; --warn: #f2b33d; --bad: #ff6b6b; --badbg: #3a1d20; --warnbg: #3a2c12; color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
@@ -272,7 +273,7 @@
   .row .chip { white-space: normal; flex-wrap: wrap; border-radius: 10px; }
   .chip.alert { border-color: var(--bad); color: var(--bad); }
   .badge { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; }
-  .s0 { background: var(--c0); } .s1 { background: var(--c1); color: #1b1b1b; } .s2 { background: var(--c2); } .s3 { background: var(--c3); } .s4 { background: var(--c4); } .sx { background: var(--cnone); }
+  .s0 { background: var(--c0); } .s1 { background: var(--c1); color: #1b1b1b; } .s2 { background: var(--c2); } .s3 { background: var(--c3); } .s4 { background: var(--c4); } .s5 { background: var(--c5); } .sx { background: var(--cnone); }
   .risk-low { color: var(--good); } .risk-mod { color: var(--warn); } .risk-high { color: var(--bad); }
   .links { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 13px; border-top: 1px solid var(--line); padding-top: 8px; }
   .xlink { white-space: nowrap; }
@@ -542,7 +543,8 @@
       <span><span class="badge s1">R1</span> <span data-t>chains or snow tires</span></span>
       <span><span class="badge s2">R2</span> <span data-t>chains, except 4WD/AWD with snow tires</span></span>
       <span><span class="badge s3">R3</span> <span data-t>chains on all vehicles</span></span>
-      <span><span class="badge s4" data-t>Closed</span></span>
+      <span><span class="badge s4" data-t>Held</span> <span data-t>traffic held at the checkpoint</span></span>
+      <span><span class="badge s5" data-t>Closed</span></span>
     </div>
     <div class="routes" id="routes"></div>
   </section>
@@ -753,9 +755,13 @@ const PARKING = {
 const SEASON = ['2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04'];
 
 // Caltrans chain-control levels. Truck-only and screening entries (MAX, MIN, TS, TTA) are left out.
-const CHAIN = { 'R-0': 0, 'R-1': 1, 'R-2': 2, 'R-3': 3, 'ROAD CLOSED': 4 };
-const CHAIN_LABEL = ['R0', 'R1', 'R2', 'R3', 'Closed'];
-const CHAIN_TEXT = ['No chain controls', 'R1: chains or snow tires', 'R2: chains unless 4WD/AWD with snow tires', 'R3: chains on all vehicles', 'Road closed'];
+// Caltrans' statuses: R-0 to R-3, HT (all traffic held at the checkpoint, for spinouts or weather: US-50 at Meyers
+// and SR-267 on 2026-12-26) and closed, which district 3 writes RC and district 10 ROAD CLOSED. Held sits between
+// R3 and Closed, so the worst level still wins. MAX, MIN, TS, TTA and TTSD are truck rules and are ignored.
+const CHAIN = { 'R-0': 0, 'R-1': 1, 'R-2': 2, 'R-3': 3, 'HT': 4, 'RC': 5, 'ROAD CLOSED': 5 };
+const CLOSED = 5;
+const CHAIN_LABEL = ['R0', 'R1', 'R2', 'R3', 'Held', 'Closed'];
+const CHAIN_TEXT = ['No chain controls', 'R1: chains or snow tires', 'R2: chains unless 4WD/AWD with snow tires', 'R3: chains on all vehicles', 'Traffic held at the checkpoint', 'Road closed'];
 
 // ---------- prefs ----------
 // Units: each one is its own choice (a Tesla shows miles and °C, for example). The default is US units for everyone,
@@ -1087,6 +1093,7 @@ async function loadRoadApi() {
 async function loadDrive() {
   const j = await fetchJson(`${API}/v1/drive`, 'epic-api-drive');
   data.drive = j.routes || {};
+  data.driveAt = j.fetched || Date.now();  // redraws the map's detour lines when a new answer arrives
   if (j.errors?.length) report('epic-api-drive', `epic-api /v1/drive: some routes failed: ${j.errors.join('; ')}`, 'warning');
 }
 
@@ -1162,6 +1169,18 @@ function matchRoads() {
     // Segments: going up, each station's level holds until the next station; coming home, until the previous one.
     r.segs = segments(r, r.controls, false);
     r.homeSegs = segments(r, r.homeControls, true);
+    // Caltrans holds or closes a stretch at a pair of checkpoints: going up at one end, coming home at the other
+    // (US-50 held from Sand Flat east to Meyers west, I-80 closed from Colfax east to Truckee west, 2026-12-26).
+    // So a held or closed station going up and the next one of that level coming home make the stretch between them
+    // held or closed both ways, and the stations inside it (still R2 from the morning) give way to its two ends.
+    for (const L of [4, CLOSED]) for (const a of r.controls.filter(c => c.s === L)) {
+      const b = r.homeControls.find(c => c.s === L && c.along > a.along + 400);
+      if (!b) continue;
+      const since = Math.min(a.since || Infinity, b.since || Infinity), ends = [{ ...a, since }, { ...b, since }];
+      const cut = cps => [...cps.filter(c => c.along < a.along - 300 || c.along > b.along + 300), ...ends].sort((m, n) => m.along - n.along);
+      r.segs = overlay(r.segs, a.along, b.along, L); r.homeSegs = overlay(r.homeSegs, a.along, b.along, L);
+      r.controls = cut(r.controls); r.homeControls = cut(r.homeControls);
+    }
     r.worst = r.controls.reduce((m, c) => Math.max(m, c.s), r.controls.length ? 0 : -1);
     r.worstHome = r.homeControls.reduce((m, c) => Math.max(m, c.s), r.homeControls.length ? 0 : -1);
     r.newest = data.cc.reduce((m, c) => Math.max(m, +(c.recordTimestamp?.recordEpoch || 0) * 1000), 0)
@@ -1207,7 +1226,7 @@ function matchRoads() {
     }).filter(x => x.on).sort((a, b) => a.a - b.a);
     // A full closure in place now closes its span on the strip and map, in the directions it covers ("East / West"
     // is both), and there's no drive time that way.
-    r.closedUp = r.closedHome = false;
+    r.closedUp = r.closedHome = r.heldUp = r.heldHome = false;
     for (const x of r.closures) {
       const cl = x.c.closure;
       if (!/full/i.test(cl.typeOfClosure) || cl.code1097?.isCode1097 !== 'true' || cl.code1098?.isCode1098 === 'true') continue;
@@ -1216,13 +1235,18 @@ function matchRoads() {
       // Chain stations inside it go (their levels are left over from before it closed, and nobody can drive
       // there); its two ends stand in for them, so the chain list says "Closed Dew Drop → Kirkwood".
       const ts = cl.code1097?.code1097Timestamp, since = pacific(ts?.code1097Date, ts?.code1097Time) || +cl.closureTimestamp.closureStartEpoch * 1000;
-      const ends = [{ name: x.names[0], along: x.a, s: 4, since }, { name: x.names[1], along: b, s: 4, since }];
+      const ends = [{ name: x.names[0], along: x.a, s: CLOSED, since }, { name: x.names[1], along: b, s: CLOSED, since }];
       const cut = cps => [...cps.filter(c => c.along < x.a - 300 || c.along > b + 300), ...ends].sort((m, n) => m.along - n.along);
-      if (both || ways.has('up')) { r.segs = overlay(r.segs, x.a, b, 4); r.controls = cut(r.controls); r.worst = 4; r.closedUp = true; }
-      if (both || ways.has('home')) { r.homeSegs = overlay(r.homeSegs, x.a, b, 4); r.homeControls = cut(r.homeControls); r.worstHome = 4; r.closedHome = true; }
+      if (both || ways.has('up')) { r.segs = overlay(r.segs, x.a, b, CLOSED); r.controls = cut(r.controls); r.worst = CLOSED; r.closedUp = true; }
+      if (both || ways.has('home')) { r.homeSegs = overlay(r.homeSegs, x.a, b, CLOSED); r.homeControls = cut(r.homeControls); r.worstHome = CLOSED; r.closedHome = true; }
       // The strip and map draw the going-up levels, but a road closed only coming home is still drawn closed.
-      if (!both && !ways.has('up')) r.segs = overlay(r.segs, x.a, b, 4);
+      if (!both && !ways.has('up')) r.segs = overlay(r.segs, x.a, b, CLOSED);
     }
+    // A chain station Caltrans has closed (RC / ROAD CLOSED) closes that direction too: I-80 east at Colfax, 2026-12-26.
+    // Held does the same for the drive time: TomTom's time then guesses at the hold (US-50 coming home said 3 h 47 min
+    // while going up it found no way at all), so both directions just show the sign until the hold is lifted.
+    if (r.worst >= 4) { r.closedUp = true; r.heldUp = r.worst === 4; }
+    if (r.worstHome >= 4) { r.closedHome = true; r.heldHome = r.worstHome === 4; }
     for (const c of r.cams) c.s = statusAt(r, c.p.along);
   }
 }
@@ -1293,7 +1317,7 @@ const ago = tm => { const m = Math.round((Date.now() - tm) / 60000); return m < 
 const fmtMin = m => m >= 60 ? t('{h} h {m} min', { h: Math.floor(m / 60), m: m % 60 }) : t('{m} min', { m });
 // Minutes slower than usual for a drive leg, shown Google Maps style ("+12 min traffic") only from 5 minutes up,
 // the same point where the time turns amber; near-usual or faster times show nothing extra.
-const slowBy = d => d.typical ? d.minutes - d.typical : d.delay || 0;
+const slowBy = d => d.detour ? 0 : d.typical ? d.minutes - d.typical : d.delay || 0;  // a detour's usual time is the detour's own
 const delayText = d => slowBy(d) >= 5 ? t('+{t} traffic', { t: fmtMin(slowBy(d)) }) : '';
 // The share images can't link to the notes, so they spell out the † themselves.
 const driveNote = () => t('† Drive times: mountain part only, from {starts}.', { starts: [...new Set((data.routes || []).map(r => r.from))].join(t(', ')) });
@@ -1790,7 +1814,65 @@ const modelFn = () => `<sup><a class="fn" href="#note4" title="${esc(t('A model 
 const liftFn = () => `<sup><a class="fn" href="#note2" title="${esc(t('During lift hours, 9am–4pm'))}">‡</a></sup>`;
 const fn = () => `<sup><a class="fn" href="#notes" title="${esc(t('Where these are measured from and to'))}">†</a></sup>`;
 // A route closed that way has no drive time (TomTom's last time is from before the closure, or it finds no route).
-const drv = (id, dir) => data.routes?.find(r => r.id === id)?.[dir === 'up' ? 'closedUp' : 'closedHome'] ? { closed: true } : data.drive?.[id]?.[dir];
+// TomTom's miles match the route's own on a normal day; well over them means its fastest way left this route, around
+// a closure or a jam (Heavenly 153 mi against 71, Dec 2026). Then the time shown is still this route's, from the
+// Worker's second look along it (`usual`), and the detour is offered after it; only when that look failed is the
+// detour's own time shown, marked as one.
+const drv = (id, dir) => {
+  const r = data.routes?.find(r => r.id === id), d = data.drive?.[id]?.[dir];
+  if (r?.[dir === 'up' ? 'closedUp' : 'closedHome']) return { closed: true, held: !!r[dir === 'up' ? 'heldUp' : 'heldHome'] };
+  return d?.miles && r?.miles && d.miles > r.miles * 1.1 + 3 ? { ...d, detour: true, hits: detourHits(d) } : d;
+};
+// The time to show for a leg: this route's, or the detour's when that's all there is (`only`).
+const shownMin = d => !d.detour ? { m: d.minutes } : d.usual?.minutes != null ? { m: d.usual.minutes } : detourBlocked(d) ? { m: null } : { m: d.minutes, only: true };
+// Caltrans' held and closed checkpoints along a detour, in its direction of travel: TomTom doesn't know them, and on
+// 2026-12-26 sent Northstar over SR-20, closed at Nevada City. Worked out once per answer and Caltrans load.
+const hitMemo = new WeakMap();
+function detourHits(d) {
+  if (!d.shape?.length || !data.cc) return [];
+  const m = hitMemo.get(d);
+  if (m?.at === loaded.roads) return m.hits;
+  const line = { line: d.shape }; prepRoute(line);
+  const hits = [], seen = [];
+  let worst = -1;
+  for (const c of data.cc) {
+    const l = c.location, s = CHAIN[c.statusData?.status];
+    if (s == null || c.inService !== 'true') continue;
+    const p = locate(line, +l.latitude, +l.longitude);
+    if (p.off >= 300 || wayOf(line, p.along, l.direction) === 'home') continue;
+    seen.push({ road: l.route, along: p.along });
+    if (s < 4) worst = Math.max(worst, s);
+    else if (!hits.some(h => h.name === l.locationName && h.s === s)) hits.push({ name: l.locationName, road: l.route, s, along: p.along });
+  }
+  hits.sort((a, b) => a.along - b.along);
+  hits.worst = worst;
+  // TomTom names a road only at a turn, so a highway the route just continues onto is missing (SR-49 becomes SR-20
+  // at Grass Valley): the roads of Caltrans' stations along the detour fill those in, each after the road before it.
+  const roads = [...(d.roads || [])];
+  for (const x of seen.sort((a, b) => a.along - b.along)) {
+    if (roads.includes(x.road)) continue;
+    const before = seen.filter(y => y.along < x.along && roads.includes(y.road)).at(-1);
+    roads.splice(before ? roads.indexOf(before.road) + 1 : 0, 0, x.road);
+  }
+  hits.roads = roads;
+  hitMemo.set(d, { at: loaded.roads, hits });
+  return hits;
+}
+// The detour, offered after this route's time: its roads, miles and time, what it saves, and any Caltrans hold or
+// closure on it. "Saves" and "about the same" name the detour's own time, so it can't read as this route's.
+function detourText(d) {
+  const v = { roads: detourRoads(d), n: miles(d.miles), t: fmtMin(d.minutes) }, u = d.usual;
+  const base = u?.minutes == null ? t('detour via {roads} ({n}): {t}', v)
+    : u.minutes - d.minutes >= 5 ? t('detour via {roads} ({n}): {t}, saves {s}', { ...v, s: fmtMin(u.minutes - d.minutes) })
+    : t('detour via {roads} ({n}): {t}, about the same', v);
+  // Its chain level (Nevada roads have no Caltrans stations, so the SR-28 and US-50 ends of a north-shore detour go
+  // unchecked).
+  return base + (d.hits?.worst > 0 ? ' · ' + t('{lvl} on the detour', { lvl: t(CHAIN_LABEL[d.hits.worst]) }) : '');
+}
+const detourRoads = d => { const list = d.hits?.roads?.length ? d.hits.roads : d.roads; return list?.length ? list.join(' → ') : t('other roads'); };
+// A detour through a Caltrans hold or closure isn't shown at all, in words or on the map: listing a way that's
+// closed too only confused (Dec 2026). The route's own held or closed stretch already shows the block.
+const detourBlocked = d => d.detour && d.hits?.length > 0;
 // One direction of one route: chain-control level and live drive time.
 function dirHtml(r, dir) {
   const lvl = dir === 'up' ? r.worst : r.worstHome;
@@ -1799,15 +1881,27 @@ function dirHtml(r, dir) {
 function driveHtml(r, dir = 'up', compact = false) {
   const d = drv(r.id, dir);
   // The Closed badge before it says why, so just the sign; the words are its tooltip.
-  if (d?.closed) return ` <span class="drive" title="${esc(t('Road closed: no drive time'))}" role="img" aria-label="${esc(t('Road closed: no drive time'))}">🚧</span>`;
+  if (d?.closed) { const why = d.held ? t("Traffic held at the checkpoint: no drive time until it's released") : t('Road closed: no drive time');
+    return ` <span class="drive" title="${esc(why)}" role="img" aria-label="${esc(why)}">🚧</span>`; }
   if (d?.noRoute) return ` <span class="drive" title="${esc(t('TomTom finds no open road for this drive'))}" role="img" aria-label="${esc(t('TomTom finds no open road for this drive'))}">🚧</span>`;
   if (d?.error) return ` <span class="drive note" title="${esc(d.error)}">🚗 ${esc(t('drive time unavailable'))}${fn()}</span>`;
   if (!d || d.minutes == null) return '';
-  const slow = slowBy(d), extra = delayText(d);
   const old = d.asOf ? t('as of {time}', { time: timeFmt.format(d.asOf) }) : '';  // an older time kept after a TomTom failure
-  const meta = [extra, old].filter(Boolean).join(' · ');
-  return ` <span class="drive ${slow >= 15 ? 'risk-high' : slow >= 5 ? 'risk-mod' : ''}" title="${esc(t('Live traffic (TomTom)') + (d.typical ? ' · ' + t('usually {t}', { t: fmtMin(d.typical) }) : ''))}">🚗 ${esc(fmtMin(d.minutes))}${fn()}${
-    meta ? ` <small>${compact ? `(${esc(meta)})` : esc(meta)}</small>` : ''}</span>`;
+  if (!d.detour) {
+    const slow = slowBy(d), meta = [delayText(d), old].filter(Boolean).join(' · ');
+    return ` <span class="drive ${slow >= 15 ? 'risk-high' : slow >= 5 ? 'risk-mod' : ''}" title="${esc(t('Live traffic (TomTom)') + (d.typical ? ' · ' + t('usually {t}', { t: fmtMin(d.typical) }) : ''))}">🚗 ${esc(fmtMin(d.minutes))}${fn()}${
+      meta ? ` <small>${compact ? `(${esc(meta)})` : esc(meta)}</small>` : ''}</span>`;
+  }
+  // A detour: this route's time first (or "looks blocked"), then the detour as an option. The resort cards and
+  // tabs (compact) keep just the first part.
+  // A blocked detour is left out.
+  const u = d.usual, blocked = u?.blocked, sh = shownMin(d), dBlocked = detourBlocked(d);
+  const head = blocked ? esc(t('this way looks blocked')) : sh.m == null ? esc(t('drive time unavailable'))
+    : `${esc(fmtMin(sh.m))}${fn()}${sh.only ? ` <small>(${esc(t('detour'))})</small>` : ''}`;
+  const tip = t("TomTom's fastest way today leaves this route ({n}), likely around a closure or a jam", { n: miles(r.miles) });
+  const opt = dBlocked ? '' : detourText(d);
+  const more = compact ? '' : [opt, old].filter(Boolean).join(' · ');
+  return ` <span class="drive ${blocked || (dBlocked && u?.minutes == null) ? 'risk-high' : 'risk-mod'}" title="${esc(tip)}">🚗 ${head}${more ? ` <small>· ${esc(more)}</small>` : ''}</span>`;
 }
 // NWS forecast text gives temperatures as bare °F numbers ("high near 34", "wind chill values as low as -5"). Convert
 // them to the chosen unit and add it, only in sentences about temperature: the others carry mph, %, inches and times.
@@ -1943,7 +2037,10 @@ function renderCams(fit) {
   initMap();
   renderTabs();
   const sel = selRoute();
-  const mapKey = `${sel.id}|${loaded.roads}|${isDark()}|${lang()}`;
+  const mapKey = `${sel.id}|${loaded.roads}|${data.driveAt || 0}|${isDark()}|${lang()}|${state.units.dist}`;
+  // TomTom's detours for the picked route (none when Caltrans has it closed that way: TomTom can route through a
+  // closure it doesn't know about).
+  const detours = ['up', 'home'].map(dir => ({ dir, d: drv(sel.id, dir) })).filter(x => x.d?.detour && !detourBlocked(x.d) && x.d.shape?.length > 1);
   if (map && map._epicKey !== mapKey) {
     map._epicKey = mapKey;
     routeLayer.clearLayers();
@@ -1956,6 +2053,9 @@ function renderCams(fit) {
           .bindTooltip(`${t('{resort} via {route}', { resort: BY_ID[r.resort].name, route: r.name })}: ${s.s == null ? t('no chain-control data') : t(CHAIN_TEXT[s.s])}`, { sticky: true });
       }
     }
+    // Dashed blue, under the camera pins.
+    for (const { dir, d } of detours) L.polyline(d.shape, { color: css('--detour'), weight: 4, opacity: .9, dashArray: '8 8' }).addTo(routeLayer)
+      .bindTooltip(`${dir === 'up' ? t('↑ Going up') : t('↓ Coming home')}: ${detourText(d)}`, { sticky: true });
     camLayer.clearLayers(); markers.clear();
     for (const cam of sel.cams || []) {
       const m = L.marker([+cam.c.location.latitude, +cam.c.location.longitude], {
@@ -1965,7 +2065,12 @@ function renderCams(fit) {
       markers.set(cam.n, m);
     }
   }
-  if (map && fit) map.fitBounds(L.latLngBounds(sel.line), { padding: [20, 20] });
+  // The view takes in the route and its detours: on a route pick, and once when a new detour shows up.
+  const fitKey = `${sel.id}|${detours.map(x => x.dir + x.d.miles).join()}`;
+  if (map && (fit || (detours.length && map._fitKey !== fitKey))) {
+    map.fitBounds(L.latLngBounds([...sel.line, ...detours.flatMap(x => x.d.shape)]), { padding: [20, 20] });
+    map._fitKey = fitKey;
+  }
   // Rebuild the strip only when the route, language or the camera data changed, so images in flight aren't cancelled.
   const key = `${sel.id}|${loaded.roads}|${!!data.cctv}|${lang()}|${state.units.dist}`;  // captions carry mileposts
   if ($('cams').dataset.key === key) return;
@@ -2071,7 +2176,7 @@ function toast(msg) {
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 4000);
 }
-const CHAIN_HEX = ['#3d8b5a', '#c99400', '#e06c00', '#d32f2f', '#6b21a8'], RESORT_HEX = { northstar: '#bd7f32', heavenly: '#ea2d2e', kirkwood: '#231f20' };
+const CHAIN_HEX = ['#3d8b5a', '#c99400', '#e06c00', '#d32f2f', '#a3195b', '#6b21a8'], RESORT_HEX = { northstar: '#bd7f32', heavenly: '#ea2d2e', kirkwood: '#231f20' };
 // The resort's own numbers for the share images: "Base depth 41 in · Season 111 in", and its lifts on hold (only when
 // the ski day is today, since holds are live).
 function resortFacts(id) {
@@ -2131,8 +2236,9 @@ async function buildImage(mode) {
           if (real) { ctx.font = font(500, 22); ctx.fillStyle = '#14202b'; ctx.fillText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home')), xx, y); }
           ctx.font = font(500, 22); xx += ctx.measureText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home'))).width + 10;
           if (lvl >= 0) xx += pill(t(CHAIN_LABEL[lvl]), xx, y, CHAIN_HEX[lvl]) + 10;
-          if (real && d?.minutes) { ctx.font = font(600, 22); ctx.fillStyle = slowBy(d) >= 15 ? '#c62828' : '#14202b';
-            ctx.fillText(`🚗 ${fmtMin(d.minutes)}†${delayText(d) ? ' (' + delayText(d) + ')' : ''}`, xx, y); }
+          if (real && d?.minutes) { const sh = shownMin(d); ctx.font = font(600, 22); ctx.fillStyle = slowBy(d) >= 15 || d.usual?.blocked ? '#c62828' : '#14202b';
+            ctx.fillText(d.usual?.blocked ? `🚗 ${t('this way looks blocked')}${detourBlocked(d) ? '' : ` · ${t('detour')} ${fmtMin(d.minutes)}†`}` : sh.m == null ? `🚗 ${t('drive time unavailable')}`
+              : `🚗 ${fmtMin(sh.m)}†${sh.only ? ' (' + t('detour') + ')' : d.detour && !detourBlocked(d) ? ' (' + t('faster detour: {t}', { t: fmtMin(d.minutes) }) + ')' : delayText(d) ? ' (' + delayText(d) + ')' : ''}`, xx, y); }
         }
         y += 8;
       }
@@ -2282,7 +2388,7 @@ async function buildBrief() {
         const lvl = dir === 'up' ? rt.worst : rt.worstHome, d = drv(rt.id, dir);
         rx += put(dir === 'up' ? '↑' : '↓', rx, ry, 30, 700, '#5b6875') + 6;
         if (lvl >= 0) rx += pill(t(CHAIN_LABEL[lvl]), rx, ry, CHAIN_HEX[lvl]) + 8;
-        if (d?.minutes) rx += put(fmtMin(d.minutes) + '†', rx, ry, 26, 700, slowBy(d) >= 15 ? '#c62828' : '#14202b') + 22;
+        if (d?.minutes) { const sh = shownMin(d); rx += put(d.usual?.blocked || sh.m == null ? t('blocked') : fmtMin(sh.m) + '†' + (sh.only ? ' ' + t('detour') : ''), rx, ry, 26, 700, slowBy(d) >= 15 || d.usual?.blocked ? '#c62828' : sh.only ? '#b45309' : '#14202b') + 22; }
       }
       // Incidents always; the route and pass weather too when the line above held warnings instead.
       const bits = [rt.incidents?.length ? '⚠ ' + (rt.incidents.length === 1 ? t('1 incident') : t('{n} incidents', { n: rt.incidents.length })) : '', warn.length ? routeInfo : ''].filter(Boolean);
