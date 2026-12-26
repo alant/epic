@@ -258,7 +258,7 @@
   .row .lbl { color: var(--muted); min-width: 52px; font-size: 12px; padding-top: 1px; }
   .row.resort .rep { flex: 1; min-width: 0; line-height: 1.45; }
   .row.resort .rep span { white-space: nowrap; }
-  .row .areas { min-width: 0; }
+  .row .areas { min-width: 0; line-height: 1.45; }
   .row .areas span { white-space: nowrap; }
   .row .areas .thin, .row .areas .shut { color: var(--muted); }
   .row .areas .shut { text-decoration: line-through; }
@@ -613,9 +613,14 @@
 const TZ = 'America/Los_Angeles';
 const PREFS = 'epic.prefs';
 const GUST_HOLD = 45, GUST_WINDY = 30;  // mph at the summit, compared after rounding to what's shown
+// A resort's own hold level where its lifts ride out more wind (RESORTS[].hold); otherwise GUST_HOLD.
+const holdAt = id => RESORTS.find(r => r.id === id)?.hold ?? GUST_HOLD;
 
 const RESORTS = [
-  { id: 'northstar', name: 'Northstar', base: { lat: 39.2747, lon: -120.1206, ft: 6330 }, summit: { lat: 39.2635, lon: -120.1330, ft: 8610 },
+  // Northstar's lifts run in gusts that hold Heavenly's and Kirkwood's: its summit is lower and wooded. It ran 12 of 19
+  // lifts (its usual) on 2026-02-24 at a forecast 45–64 mph and held none on 2026-12-26 at 51–61, while the other two
+  // held 4–17 lifts, so its level is 60.
+  { id: 'northstar', name: 'Northstar', hold: 60, base: { lat: 39.2747, lon: -120.1206, ft: 6330 }, summit: { lat: 39.2635, lon: -120.1330, ft: 8610 },
     nws: 'REV/32,96', snotel: { id: '834:CA:SNTL', name: 'Truckee #2', ft: 6500, mi: 4 }, x: 'Northstar_CA',
     links: { 'Snow report': 'https://www.northstarcalifornia.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx',
       'Lifts & terrain': 'https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx',
@@ -889,7 +894,7 @@ const elev = ft => `${Math.round(meters() ? ft * 0.3048 : ft).toLocaleString()} 
 const miles = n => `${Math.round(km() ? n * 1.609344 : n)} ${km() ? t('km') : t('mi')}`;
 const DIRS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 const compass = d => d == null ? '' : t(DIRS[Math.round(d / 22.5) % 16]);
-const riskOf = g => g == null ? null : Math.round(g) >= GUST_HOLD ? 'high' : Math.round(g) >= GUST_WINDY ? 'mod' : 'low';
+const riskOf = (g, hold = GUST_HOLD) => g == null ? null : Math.round(g) >= hold ? 'high' : Math.round(g) >= GUST_WINDY ? 'mod' : 'low';
 const RISK_TEXT = { high: 'Wind holds <em>likely</em>', mod: 'Breezy', low: 'Calm' };  // keys may hold markup
 
 // WMO weather codes → emoji + words.
@@ -1309,7 +1314,7 @@ function dayStats(id, key) {
   const baseDay = bh.filter(h => inDay(h, 9, 16));
   const g = lifts.reduce((m, h) => h.gust > (m?.gust ?? -Infinity) ? h : m, null);
   const out = {
-    overnight, during, gust: g?.gust ?? null, gustDir: g?.dir ?? null, gustAt: g ? hourOf(g.t) : null,
+    hold: holdAt(id), overnight, during, gust: g?.gust ?? null, gustDir: g?.dir ?? null, gustAt: g ? hourOf(g.t) : null,
     // Each lift hour's summit gust (hour of day → mph), for when a wind hold is likely (holdWhen()).
     gusts: lifts.map(h => [hourOf(h.t), h.gust]),
     // High / low during lift hours, at the base and at the summit (what to wear depends on both).
@@ -1330,7 +1335,7 @@ const hourName = h => lang() === 'zh' ? `${h < 12 ? '上午' : '下午'} ${h % 1
 // two such spans, or "on and off 9am–2pm" for more; `calm` is the rest of lift hours when the hold hours are one run at either end (the time to
 // ski), with its strongest gust.
 function holdWhen(st) {
-  const hold = st?.gusts?.filter(([, g]) => Math.round(g) >= GUST_HOLD).map(([h]) => h) ?? [];
+  const hold = st?.gusts?.filter(([, g]) => Math.round(g) >= st.hold).map(([h]) => h) ?? [];
   if (!hold.length) return null;
   const runs = [];
   for (const h of hold) runs.at(-1)?.[1] === h ? runs.at(-1)[1] = h + 1 : runs.push([h, h + 1]);
@@ -1389,8 +1394,9 @@ function passFlag(r, key) {
   return `<div class="flag warn">⛔ ${esc(t('Blackout {day} for:', { day: dayName(key) }))}<small>${blocked.map(p => `${esc(t(p.name))} (${esc(why(p))})`).join(t(', '))}</small></div>`;
 }
 // The resort's own numbers, as of now (not the picked day): base depth, season total and new snow from its snow
-// report, trails and lifts open from its terrain page, any lifts on hold (wind holds, mostly), and its snow-stake
-// camera. Lifts show only while some are running or on hold, since "0 of 19 lifts open" at night says nothing.
+// report and its snow-stake camera; then an Areas row with trails and lifts open from its terrain page, any lifts on
+// hold (wind holds, mostly) and trails open per area. Lifts show only while some are running or on hold, since "0 of
+// 19 lifts open" at night says nothing.
 function resortHtml(r) {
   const x = data.resorts?.[r.id];
   if (!x || !(x.report || x.terrain)) return '';
@@ -1401,14 +1407,6 @@ function resortHtml(r) {
   if (rep) {
     lines.push(line([`${esc(t('Base depth'))} <b>${n(rep.base)}${esc(u)}</b>`, `${esc(t('Season'))} <b>${n(rep.season)}${esc(u)}</b>`]));
     lines.push(line([esc(t('New 24h {n}', { n: n(rep.h24) + u })), esc(t('48h {n}', { n: n(rep.h48) + u })), esc(t('7d {n}', { n: n(rep.d7) + u }))]));
-  }
-  if (ter) {
-    // The usual read time is in the status line by the Refresh button ("resorts 12:13 PM", resortsAt()); a card says
-    // "as of" only when the Worker kept an earlier read after a failed one (terrainAt, up to 30 minutes), so holds and
-    // counts from then aren't shown as current.
-    const live = ter.open + ter.hold.length > 0, asOf = x.terrainAt && t('as of {time}', { time: timeFmt.format(x.terrainAt) });
-    lines.push(line([esc(t('Trails {a}/{b} open', { a: ter.trails[0], b: ter.trails[1] })), live && esc(t('Lifts {a}/{b} open', { a: ter.lifts[0], b: ter.lifts[1] })), asOf && esc(asOf)]));
-    if (ter.hold.length) lines.push(`<div><b class="risk-high">${esc(t('On hold: {lifts}', { lifts: ter.hold.join(t(', ')) }))}</b></div>`);
   }
   const when = rep?.updated ? `${wdFmt.format(rep.updated)} ${timeFmt.format(rep.updated)}` : '';
   const stale = rep?.updated && Date.now() - rep.updated > 36 * 3.6e6;
@@ -1424,14 +1422,25 @@ function resortHtml(r) {
   // none is. Partly closed terrain is normal, so it isn't shown as a warning; red stays for wind holds and alerts.
   const area = a => { const lvl = !a.open ? 'shut' : a.open / a.total < 0.5 ? 'thin' : '';
     return `<span class="${lvl}"${lvl ? ` title="${esc(a.open ? t('Under half of its trails are open') : t('Closed'))}"` : ''}>${esc(a.name.replace(/ at Northstar$/, ''))} ${a.open}/${a.total}</span>`; };
-  const areas = ter?.areas?.length ? `<div class="row"><span class="lbl">${esc(t('Areas'))}</span><div class="areas">${ter.areas.map(area).join(' · ')}
-    · <a href="${esc(r.links['Lifts & terrain'])}" target="_blank" rel="noopener" title="${esc(t('Every trail and lift, on the resort\'s site'))}">${esc(t('Details'))} ↗</a></div></div>` : '';
+  // The Areas row starts with the trail and lift counts and any holds, the same things the Details page (the resort's
+  // lift-status page) shows together. The usual read time is in the status line by the Refresh button ("lifts 12:13
+  // PM", resortsAt()); a card says "as of" only when the Worker kept an earlier read after a failed one (terrainAt, up
+  // to 30 minutes), so holds and counts from then aren't shown as current.
+  let areas = '';
+  if (ter) {
+    const live = ter.open + ter.hold.length > 0, asOf = x.terrainAt && t('as of {time}', { time: timeFmt.format(x.terrainAt) });
+    const hold = ter.hold.length ? `<div><b class="risk-high">${esc(t('On hold: {lifts}', { lifts: ter.hold.join(t(', ')) }))}</b></div>` : '';
+    const details = `<a href="${esc(r.links['Lifts & terrain'])}" target="_blank" rel="noopener" title="${esc(t('Every trail and lift, on the resort\'s site'))}">${esc(t('Details'))} ↗</a>`;
+    areas = `<div class="row"><span class="lbl">${esc(t('Areas'))}</span><div class="areas">
+      ${line([esc(t('Trails {a}/{b} open', { a: ter.trails[0], b: ter.trails[1] })), live && esc(t('Lifts {a}/{b} open', { a: ter.lifts[0], b: ter.lifts[1] })), asOf && esc(asOf)])}${hold}
+      <div>${[...(ter.areas || []).map(area), details].join(' · ')}</div></div></div>`;
+  }
   return `<div class="row resort"><span class="lbl">${esc(t('Resort'))}</span><div class="rep">${lines.join('')}</div>
     ${cam}</div>${areas}`;
 }
 // The wind-hold flag on a resort card: when it's likely in the headline, then the peak gust and the calmer hours.
 function holdFlag(s, dn) {
-  const hw = holdWhen(s), h = `${spd(GUST_HOLD)} ${spdU()}`;
+  const hw = holdWhen(s), h = `${spd(s.hold)} ${spdU()}`;
   const detail = [t('Summit gusts to {g} from the {d} around {t}. Upper lifts often stop above {h}.', { g: `${spd(s.gust)} ${spdU()}`, d: compass(s.gustDir), t: hourName(s.gustAt), h })];
   if (hw?.calm) detail.push(t('{span}: gusts up to {g}.', { g: `${spd(hw.calm.max)} ${spdU()}`, span: hw.calm.span }));
   return `<div class="flag bad">💨 ${t('Wind holds <em>likely</em> {day} {when}', { day: esc(dn), when: esc(hw?.when ?? '') })}<small>${esc(detail.join(' '))}</small></div>`;
@@ -1446,7 +1455,7 @@ function renderCards() {
     const stale = c24 && Date.now() - c24.at > 6 * 3.6e6;
     const m24 = modelPast(r.id, 24);
     const fr = s ? s.overnight + s.during : null;
-    const risk = riskOf(s?.gust);
+    const risk = riskOf(s?.gust, s?.hold);
     const alerts = alertsFor(r.id, state.day);
     const periods = (data.nws[r.id] || []).filter(p => state.day && p.startTime.slice(0, 10) === state.day).slice(0, 2);
     const [icon, words] = wx(s?.code);
@@ -1486,7 +1495,7 @@ function renderGrid() {
     html += `<tr style="--rc:var(--${r.id})"><td>${markHtml(r.id)}<b>${esc(r.name)}</b></td>` + days.map(k => {
       const s = dayStats(r.id, k), d = s?.daily, b = s?.baseDaily;
       if (!d) return '<td></td>';
-      const risk = riskOf(s.gust);
+      const risk = riskOf(s.gust, s.hold);
       const blocked = blockedPasses(r.id, k);
       return `<td data-day="${k}" class="${k === state.day ? 'sel' : ''} ${blocked.length && selPass() ? 'blk' : ''}"${blocked.length ? ` title="${esc(t('Blackout for:') + ' ' + blocked.map(p => t(p.name)).join(t(', ')))}"` : ''}><span class="ic" title="${esc(wx(s.baseCode)[1])}">${wx(s.baseCode)[0]}</span><br>
         <span class="sn ${d.snow >= 6 ? 'big' : ''}">${inch(d.snow)}${lenShort()}</span>
@@ -1506,7 +1515,7 @@ function gustRange(id) {
   const g = state.day ? hoursOf(data.wx[id].summit).filter(h => dayKey(h.t) === state.day && hourOf(h.t) >= 9 && hourOf(h.t) < 16 && h.gust != null).map(h => h.gust) : [];
   if (!g.length) return '';
   const lo = Math.min(...g), hi = Math.max(...g);
-  return ` · ${esc(t('{day} gusts', { day: dayName(state.day) }))} <span class="risk-${riskOf(hi)}">${spd(lo)}–${spd(hi)} ${spdU()}</span>${liftFn()}`;
+  return ` · ${esc(t('{day} gusts', { day: dayName(state.day) }))} <span class="risk-${riskOf(hi, holdAt(id))}">${spd(lo)}–${spd(hi)} ${spdU()}</span>${liftFn()}`;
 }
 function renderCharts() {
   // The past 2 days (Open-Meteo's past_days, a model estimate) come before the next 5; past hours are faded,
@@ -1538,12 +1547,12 @@ function renderCharts() {
     const fut = hs.filter(h => h.t >= now);
     return `<div class="chart" data-id="${r.id}" style="width:${W}px"><div class="t">${markHtml(r.id)}${esc(r.name)} <span>${esc(t('{p} since {day} · {n} more through {end}', { p: snow(sum(hs.filter(h => h.t < now))), day: dayLabel(dayKey(start + 12 * 3.6e6)), n: snow(sum(fut)), end: dayLabel(dayKey(end - 12 * 3.6e6)) }))}${gustRange(r.id)}</span></div>
       <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${night}${days}${bars}
-        <line x1="0" x2="${W}" y1="${yG(GUST_HOLD)}" y2="${yG(GUST_HOLD)}" stroke="var(--bad)" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>
+        <line x1="0" x2="${W}" y1="${yG(holdAt(r.id))}" y2="${yG(holdAt(r.id))}" stroke="var(--bad)" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>
         <path class="past" d="${path(past)}" fill="none" stroke="var(--${r.id})" stroke-width="2" vector-effect="non-scaling-stroke"/>
         <path d="${path(next)}" fill="none" stroke="var(--${r.id})" stroke-width="2" vector-effect="non-scaling-stroke"/>
         <line x1="${x(now).toFixed(1)}" x2="${x(now).toFixed(1)}" y1="${top}" y2="${H - bottom}" stroke="var(--accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${sel}
         <line class="cross" x1="0" x2="0" y1="${top}" y2="${H - bottom}" stroke="var(--muted)" vector-effect="non-scaling-stroke" visibility="hidden"/>
-        <text class="axis" x="${W - 2}" y="${yG(GUST_HOLD) - 3}" text-anchor="end">${spd(GUST_HOLD)}</text></svg>
+        <text class="axis" x="${W - 2}" y="${yG(holdAt(r.id)) - 3}" text-anchor="end">${spd(holdAt(r.id))}</text></svg>
       <div class="tip"></div></div>`;
   }).join('');
   // When it scrolls, start with the current hour near the left edge (the forecast matters most), then keep the
@@ -2037,7 +2046,7 @@ async function buildImage(mode) {
     text(t('As of {when}', { when: `${wdFmt.format(Date.now())} ${timeFmt.format(Date.now())}` }), P, 22, 400, '#dbe9f6');
     y = 160;
     for (const r of RESORTS) {
-      const st = dayStats(r.id, day), c24 = snowChange(data.snotel[r.id]?.SNWD, 24), risk = riskOf(st?.gust);
+      const st = dayStats(r.id, day), c24 = snowChange(data.snotel[r.id]?.SNWD, 24), risk = riskOf(st?.gust, st?.hold);
       const top = y + 8;
       y += 14; if (real) drawMark(ctx, r.id, P + 20, y + 8, 34);
       const ny = y; text(r.name, P + 64, 34, 750, RESORT_HEX[r.id]); y = Math.max(y, ny);
@@ -2162,7 +2171,7 @@ async function buildBrief() {
   let y = 192;
   const rowH = 288;
   for (const r of RESORTS) {
-    const st = dayStats(r.id, day), risk = riskOf(st?.gust), blocked = blockedPasses(r.id, day);
+    const st = dayStats(r.id, day), risk = riskOf(st?.gust, st?.hold), blocked = blockedPasses(r.id, day);
     const c24 = snowChange(data.snotel[r.id]?.SNWD, 24), alerts = alertsFor(r.id, day), n3 = next3(r.id);
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(P, y, W - 2 * P, rowH - 14, 14); ctx.fill();
     ctx.fillStyle = RESORT_HEX[r.id]; ctx.fillRect(P, y, 10, rowH - 14);
@@ -2317,10 +2326,13 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('shareM
 function renderAll() {
   if (data.wx) { renderDays(); renderGrid(); renderCharts(); }
   // The hourly chart's note and legend carry units, so they're set here rather than marked data-t.
-  $('hourlyNote').textContent = t('Past 2 days (faded, model estimate) and the next 5. Gusts of {g} or more often put lifts on wind hold.', { g: `${spd(GUST_HOLD)} ${spdU()}` });
+  // Resorts with their own hold level (RESORTS[].hold) are named after the usual one.
+  const own = RESORTS.filter(r => r.hold).map(r => t('{resort} {g}', { resort: r.name, g: `${spd(r.hold)} ${spdU()}` })).join(t(', '));
+  $('hourlyNote').textContent = own ? t('Past 2 days (faded, model estimate) and the next 5. Gusts of {g} ({own}) or more often put lifts on wind hold.', { g: `${spd(GUST_HOLD)} ${spdU()}`, own })
+    : t('Past 2 days (faded, model estimate) and the next 5. Gusts of {g} or more often put lifts on wind hold.', { g: `${spd(GUST_HOLD)} ${spdU()}` });
   $('lgSnow').textContent = t('Snowfall ({u}/hr)', { u: lenU() });
   $('lgGust').textContent = t('Summit gust ({u})', { u: spdU() });
-  $('lgHold').textContent = `${spd(GUST_HOLD)} ${spdU()}`;
+  $('lgHold').textContent = [`${spd(GUST_HOLD)} ${spdU()}`, own].filter(Boolean).join(' · ');
   renderCards();
   renderPasses();
   renderRoads();

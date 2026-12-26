@@ -103,6 +103,8 @@ window.ZH = {
   'near': '靠近',
   'Next 10 days': '未来 10 天',
   'Past 2 days (faded, model estimate) and the next 5. Gusts of {g} or more often put lifts on wind hold.': '过去 2 天（淡色，模型估算）和未来 5 天。阵风达到 {g} 或以上时缆车常因大风暂停。',
+  'Past 2 days (faded, model estimate) and the next 5. Gusts of {g} ({own}) or more often put lifts on wind hold.': '过去 2 天（淡色，模型估算）和未来 5 天。阵风达到 {g}（{own}）或以上时缆车常因大风暂停。',
+  '{resort} {g}': '{resort} {g}',
   'Now': '现在',
   'Next cam →': '下一个摄像头 →',
   'NNE': '北东北',
