@@ -1407,10 +1407,14 @@ function resortHtml(r) {
   if (rep) {
     lines.push(line([`${esc(t('Base depth'))} <b>${n(rep.base)}${esc(u)}</b>`, `${esc(t('Season'))} <b>${n(rep.season)}${esc(u)}</b>`]));
     lines.push(line([esc(t('New 24h {n}', { n: n(rep.h24) + u })), esc(t('48h {n}', { n: n(rep.h48) + u })), esc(t('7d {n}', { n: n(rep.d7) + u }))]));
+    const when = rep.updated ? `${wdFmt.format(rep.updated)} ${timeFmt.format(rep.updated)}` : '';
+    const stale = rep.updated && Date.now() - rep.updated > 36 * 3.6e6;
+    lines.push(line([rep.conditions && esc(t(rep.conditions)), esc(when ? t('resort report {when}', { when }) : t('resort report')), stale && esc(t('stale'))], 'src'));
+  } else {
+    // Only the terrain read came back (the Worker keeps a failed snow report for 6 hours, then drops it): say so, rather
+    // than leave the stake camera beside an empty row.
+    lines.push(line([esc(t('Snow report unavailable'))], 'src'));
   }
-  const when = rep?.updated ? `${wdFmt.format(rep.updated)} ${timeFmt.format(rep.updated)}` : '';
-  const stale = rep?.updated && Date.now() - rep.updated > 36 * 3.6e6;
-  lines.push(line([rep?.conditions && esc(t(rep.conditions)), esc(when ? t('resort report {when}', { when }) : t('resort report')), stale && esc(t('stale'))], 'src'));
   // A 10-minute bucket in the URL: re-renders reuse the image, and it's fetched again after the Worker's next check.
   const img = x.stake && `${x.stake}?t=${Math.floor(Date.now() / 600e3)}`;
   // Without a live image, a same-size box says why (the resort has no stake camera, it's scheduled offline, or it

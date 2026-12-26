@@ -274,6 +274,7 @@ window.ZH = {
   "depth {n}": "积雪 {n}",
   "{n} over 3 days": "3 天共 {n}",
   "drive time unavailable": "暂无行车时间",
+  "Snow report unavailable": "暂无雪况报告",
   "{pass} blackout": "{pass} 禁用",
   "Blackout: {n} passes": "禁用：{n} 种季卡",
   "Roads now:": "当前路况：",
