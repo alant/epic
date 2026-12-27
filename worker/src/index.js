@@ -20,12 +20,12 @@ import { DurableObject } from 'cloudflare:workers';
 const ORIGINS = [/^https:\/\/epic\.ahtang\.com$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 const UA = 'epic.ahtang.com (+https://epic.ahtang.com; conditions page)';
 // Bump SHAPE when an answer's JSON shape changes, so the Refresher drops stored answers from the old code at once.
-const SHAPE = 7;
+const SHAPE = 12;
 // How long an answer counts as fresh: the full TTL for any 200, even a partial one (retrying every minute because one
 // TomTom leg keeps failing would multiply TomTom calls ~10x and use up the daily quota), 60 s for a full failure.
 const ttlOf = (kind, status) => status === 200 ? TTL[kind] : 60;
 // resorts: 9 requests to the resort sites per refresh (2 pages and a camera check each), ~1,300 a day in all.
-const TTL = { road: 300, drive: 600, resorts: 600 };  // seconds; drive: 8 TomTom calls per refresh, ~1,150 a day (free tier 2,500)
+const TTL = { road: 300, drive: 600, resorts: 600 };  // seconds; drive: 8 TomTom calls per refresh, ~1,150 a day (free tier 2,500); a detour leg adds one, so 16 at most (~2,300)
 
 // ---------- CHP incidents ----------
 // media.chp.ca.gov/sa_xml/sa.xml lists every open incident in the state. These are the CHP areas the drives cross.
@@ -104,6 +104,50 @@ const DRIVES = {
   kirkwood: [[38.3488, -120.7740], [38.6847, -120.0667]],
   'kirkwood-east': [[38.6650, -120.9300], [38.7879, -119.9397], [38.6847, -120.0667]],
 };
+// Each route's own length (`miles` in routes.json). A leg well over it left the route, around a closure or a jam
+// (Heavenly via I-80 and the north shore with US-50 closed, 153 mi against 71, Dec 2026): that leg also gets its
+// main roads and a simplified shape, so the page can say which way it goes and draw it. The page uses the same test.
+const ROUTE_MILES = { northstar: 76, heavenly: 71, kirkwood: 57, 'kirkwood-east': 89 };
+const isDetour = (id, miles) => miles > ROUTE_MILES[id] * 1.1 + 3;
+// For a detour leg, one more call: the usual way, held to the route by points on it (20, 40, 60 and 80% along the
+// routes.json line, going up; reversed coming home), with `routeRepresentation=summaryOnly` (a few hundred bytes).
+// It gives the usual way's time, so the page can say what the detour saves, or shows the usual way is blocked: no
+// route, or one well over the route's miles (TomTom left the route between two points). The margin is wider than
+// isDetour's, as a point on a divided highway can snap to the far side and cost a turnaround.
+const USUAL_VIA = {
+  northstar: [[39.0863, -120.9557], [39.2227, -120.7685], [39.3155, -120.5565], [39.3291, -120.3027]],
+  heavenly: [[38.7387, -120.7284], [38.7666, -120.4929], [38.7775, -120.2622], [38.8253, -120.0486]],
+  kirkwood: [[38.4087, -120.6198], [38.5066, -120.4910], [38.5455, -120.3116], [38.6335, -120.1789]],
+  'kirkwood-east': [[38.7357, -120.6670], [38.7670, -120.3798], [38.8052, -120.1010], [38.7932, -119.9292]],
+};
+// The numbered highways in TomTom's turn instructions, in order, once each: "CA-49,CA-193" → SR-49, "US-50 W" →
+// US-50, and CA-28 → NV-28 is one road. Unnamed and local roads are left out: a 5 km rule for named roads picked up
+// Latrobe Rd and Blue Lakes Rd rather than the detour that mattered (Dec 2026).
+function mainRoads(instructions) {
+  const out = [];
+  for (const i of instructions || []) {
+    const n = i.roadNumbers?.[0]?.replace(/\s+[NSEW]$/, '').replace(/^CA-/, 'SR-');
+    if (n && /^(I|US|SR|NV)-\d+$/.test(n) && out.at(-1)?.replace(/\D/g, '') !== n.replace(/\D/g, '')) out.push(n);
+  }
+  return out;
+}
+// Douglas-Peucker to about 150 m, coordinates to 4 decimals (~10 m): a 150-mile detour is ~100-200 points.
+function simplify(pts, tol = 0.0015) {
+  if (pts.length < 3) return pts;
+  const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+  const stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop(), [y1, x1] = pts[a], [y2, x2] = pts[b], k = Math.cos(y1 * Math.PI / 180);
+    let max = 0, at = -1;
+    for (let i = a + 1; i < b; i++) {
+      const [y, x] = pts[i], dx = (x2 - x1) * k, dy = y2 - y1, len = Math.hypot(dx, dy) || 1e-12;
+      const d = Math.abs(dy * (x - x1) * k - dx * (y - y1)) / len;
+      if (d > max) { max = d; at = i; }
+    }
+    if (max > tol) { keep[at] = 1; stack.push([a, at], [at, b]); }
+  }
+  return pts.filter((_, i) => keep[i]).map(([y, x]) => [+y.toFixed(4), +x.toFixed(4)]);
+}
 async function drive(env) {
   if (!env.TOMTOM_KEY) {
     const msg = 'Drive times are off: TOMTOM_KEY is not set on the epic-api Worker (wrangler secret put TOMTOM_KEY)';
@@ -111,7 +155,7 @@ async function drive(env) {
     return { status: 503, body: { error: msg } };
   }
   // Both directions per route: "up" from the start of the mountain drive to the resort, "home" the reverse
-  // (Sunday-evening traffic home can be far worse than the drive up). 8 TomTom calls per refresh.
+  // (Sunday-evening traffic home can be far worse than the drive up). 8 TomTom calls per refresh, plus one per detour leg.
   const routes = {}, errors = [];
   const legs = Object.entries(DRIVES).flatMap(([id, pts]) => [[id, 'up', pts], [id, 'home', [...pts].reverse()]]);
   // TomTom answers 429 when requests come too fast (its per-second limit; the daily quota is a 403), and back-to-back
@@ -121,6 +165,27 @@ async function drive(env) {
   // its previous time, like any failed leg).
   const deadline = Date.now() + 38e3, left = () => deadline - Date.now(), sleep = ms => new Promise(r => setTimeout(r, ms));
   let first = true;
+  // The usual way for a detour leg (see USUAL_VIA): { minutes, miles }, { blocked: true }, or null when the call
+  // failed or there's no time left for it, in which case the page just doesn't compare.
+  const usualWay = async (id, dir, pts) => {
+    if (left() < 2500) return null;
+    await sleep(400);
+    const via = dir === 'up' ? USUAL_VIA[id] : [...USUAL_VIA[id]].reverse();
+    const path = [pts[0], ...via, pts.at(-1)].map(p => p.join(',')).join(':');
+    try {
+      const res = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${path}/json?traffic=true&routeType=fastest&routeRepresentation=summaryOnly&key=${env.TOMTOM_KEY}`,
+        { signal: AbortSignal.timeout(Math.min(4500, left())) });
+      if (res.status === 400) {  // the body is read here, so it isn't cancelled below
+        if (/NO_ROUTE_FOUND/i.test(await res.text().catch(() => ''))) return { blocked: true };
+        console.error(`TomTom ${id} ${dir} usual way: HTTP 400`); return null;
+      }
+      if (!res.ok) { await res.body?.cancel(); console.error(`TomTom ${id} ${dir} usual way: HTTP ${res.status}`); return null; }
+      const s = (await res.json()).routes?.[0]?.summary;
+      if (!s) return null;
+      const miles = Math.round(s.lengthInMeters / 1609.34);
+      return miles > ROUTE_MILES[id] * 1.25 + 5 ? { blocked: true } : { minutes: Math.round(s.travelTimeInSeconds / 60), miles };
+    } catch (err) { console.error(`TomTom ${id} ${dir} usual way: ${err.name}`); return null; }
+  };
   for (const [id, dir, pts] of legs) await (async () => {
     if (!first && left() >= 1400) await sleep(400);  // no pause once no leg could start anyway
     first = false;
@@ -129,24 +194,38 @@ async function drive(env) {
     // Each leg fails on its own (timeout, network, bad body), so the others still come back. Only the error's
     // name is kept: a fetch error message can include the URL, and the URL holds TOMTOM_KEY.
     const fail = msg => { routes[id][dir] = { error: `TomTom: ${msg}` }; errors.push(`${id} ${dir}: TomTom ${msg}`); console.error(`TomTom ${id} ${dir}: ${msg}`); };
-    const url = `https://api.tomtom.com/routing/1/calculateRoute/${path}/json?traffic=true&computeTravelTimeFor=all&routeType=fastest&key=${env.TOMTOM_KEY}`;
+    const url = `https://api.tomtom.com/routing/1/calculateRoute/${path}/json?traffic=true&computeTravelTimeFor=all&routeType=fastest&instructionsType=text&language=en-US&key=${env.TOMTOM_KEY}`;
     const get = () => fetch(url, { signal: AbortSignal.timeout(Math.min(4500, left())) });
     try {
       if (left() < 1000) return fail('skipped: refresh out of time');
       let res = await get();
       // An unread body holds its connection, so a 429 or error body is cancelled.
       if (res.status === 429 && left() > 6000) { await res.body?.cancel(); await sleep(1500); res = await get(); }
+      // A 400 saying NO_ROUTE_FOUND means TomTom knows of no open road (SR-88 closed past Kirkwood, Dec 2026):
+      // that leg has no time, and keepGoodLegs mustn't bring back the one from before the closure.
+      if (res.status === 400) {
+        const why = await res.text().catch(() => '');
+        // An answer, not a failure: not listed in `errors`, which the page reports to Sentry.
+        if (/NO_ROUTE_FOUND/i.test(why)) { routes[id][dir] = { error: 'TomTom: no route found (road closed?)', noRoute: true }; console.log(`TomTom ${id} ${dir}: no route found`); return; }
+        return fail('HTTP 400');
+      }
       if (!res.ok) { await res.body?.cancel(); return fail(`HTTP ${res.status}`); }
-      const s = (await res.json()).routes?.[0]?.summary;
+      const route = (await res.json()).routes?.[0], s = route?.summary;
       if (!s) return fail('returned no route');
+      const miles = Math.round(s.lengthInMeters / 1609.34);
       routes[id][dir] = { minutes: Math.round(s.travelTimeInSeconds / 60), noTraffic: Math.round((s.noTrafficTravelTimeInSeconds ?? s.travelTimeInSeconds) / 60),
         typical: s.historicTrafficTravelTimeInSeconds ? Math.round(s.historicTrafficTravelTimeInSeconds / 60) : null,
-        delay: Math.round((s.trafficDelayInSeconds || 0) / 60), miles: Math.round(s.lengthInMeters / 1609.34) };
+        delay: Math.round((s.trafficDelayInSeconds || 0) / 60), miles };
+      if (isDetour(id, miles)) {
+        Object.assign(routes[id][dir], { roads: mainRoads(route.guidance?.instructions),
+          shape: simplify((route.legs || []).flatMap(l => l.points || []).map(p => [p.latitude, p.longitude])) });
+        routes[id][dir].usual = await usualWay(id, dir, pts);
+      }
     } catch (err) { fail(err.name || 'request failed'); }
   })();
   // Some legs failing is still a 200 with `errors` listed, so the page can show which ones are missing;
-  // all of them failing is a 502.
-  const ok = Object.values(routes).some(r => r.up?.minutes != null || r.home?.minutes != null);
+  // all of them failing is a 502. A no-route leg counts as an answer, so every road closed is still a 200.
+  const ok = Object.values(routes).some(r => [r.up, r.home].some(l => l?.minutes != null || l?.noRoute));
   return { status: ok ? 200 : 502, body: { routes, errors } };
 }
 
@@ -323,6 +402,7 @@ async function produce(kind, env) {
 
 // A drive leg that failed this time keeps its previous time if that's under 30 minutes old, marked with when it was
 // measured (`asOf`), so a TomTom hiccup shows a slightly older time rather than none. The error stays listed.
+// A leg TomTom found no route for (`noRoute`) isn't a hiccup, so it keeps nothing.
 // This also covers every leg failing at once (a 502): recovered legs make it a 200 again. A 503 for a missing key
 // has no `routes`, so it passes through unchanged.
 function keepGoodLegs(v, prev) {
@@ -330,8 +410,8 @@ function keepGoodLegs(v, prev) {
   let anyOk = false;
   for (const [id, legs] of Object.entries(v.body.routes)) for (const dir of ['up', 'home']) {
     const old = prev.body.routes[id]?.[dir], asOf = old?.asOf ?? prev.at;
-    if (legs[dir]?.error && old?.minutes != null && Date.now() - asOf < 30 * 60e3) legs[dir] = { ...old, asOf };
-    if (legs[dir]?.minutes != null) anyOk = true;
+    if (legs[dir]?.error && !legs[dir].noRoute && old?.minutes != null && Date.now() - asOf < 30 * 60e3) legs[dir] = { ...old, asOf };
+    if (legs[dir]?.minutes != null || legs[dir]?.noRoute) anyOk = true;
   }
   if (anyOk) v.status = 200;
   return v;
