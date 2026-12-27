@@ -1177,6 +1177,8 @@ function matchRoads() {
       if (!r.controls.includes(a)) continue;  // inside a stretch an earlier pair already made
       const b = r.homeControls.find(c => c.s === L && c.along > a.along + 400);
       if (!b) continue;
+      // A held pair doesn't swallow a closed station between its ends.
+      if ([...r.controls, ...r.homeControls].some(c => c.s > L && c.along >= a.along - 300 && c.along <= b.along + 300)) continue;
       const t0 = Math.min(a.since || Infinity, b.since || Infinity), since = Number.isFinite(t0) ? t0 : null, ends = [{ ...a, since }, { ...b, since }];
       const cut = cps => [...cps.filter(c => c.along < a.along - 300 || c.along > b.along + 300), ...ends].sort((m, n) => m.along - n.along);
       r.segs = overlay(r.segs, a.along, b.along, L); r.homeSegs = overlay(r.homeSegs, a.along, b.along, L);
@@ -1827,12 +1829,14 @@ const drv = (id, dir) => {
 // The time to show for a leg: this route's, or the detour's when that's all there is (`only`).
 const shownMin = d => !d.detour ? { m: d.minutes } : d.usual?.minutes != null ? { m: d.usual.minutes } : detourBlocked(d) ? { m: null } : { m: d.minutes, only: true };
 // Caltrans' held and closed checkpoints along a detour, in its direction of travel: TomTom doesn't know them, and on
-// 2026-12-26 sent Northstar over SR-20, closed at Nevada City. Worked out once per answer and Caltrans load.
+// 2026-12-26 sent Northstar over SR-20, closed at Nevada City. Worked out once per answer and chain-control load.
 const hitMemo = new WeakMap();
 function detourHits(d) {
   if (!d.shape?.length || !data.cc) return [];
+  // Keyed on the chain-control list itself, a new array after every Caltrans load (loaded.roads only moves when
+  // all 8 feeds load, so a partial refresh would keep stale holds).
   const m = hitMemo.get(d);
-  if (m?.at === loaded.roads) return m.hits;
+  if (m?.cc === data.cc) return m.hits;
   const line = { line: d.shape }; prepRoute(line);
   const hits = [], seen = [];
   let worst = -1;
@@ -1856,7 +1860,7 @@ function detourHits(d) {
     roads.splice(before ? roads.indexOf(before.road) + 1 : 0, 0, x.road);
   }
   hits.roads = roads;
-  hitMemo.set(d, { at: loaded.roads, hits });
+  hitMemo.set(d, { cc: data.cc, hits });
   return hits;
 }
 // The detour, offered after this route's time: its roads, miles and time, what it saves, and any Caltrans hold or
