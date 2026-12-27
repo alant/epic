@@ -20,7 +20,7 @@ import { DurableObject } from 'cloudflare:workers';
 const ORIGINS = [/^https:\/\/epic\.ahtang\.com$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 const UA = 'epic.ahtang.com (+https://epic.ahtang.com; conditions page)';
 // Bump SHAPE when an answer's JSON shape changes, so the Refresher drops stored answers from the old code at once.
-const SHAPE = 12;
+const SHAPE = 13;
 // How long an answer counts as fresh: the full TTL for any 200, even a partial one (retrying every minute because one
 // TomTom leg keeps failing would multiply TomTom calls ~10x and use up the daily quota), 60 s for a full failure.
 const ttlOf = (kind, status) => status === 200 ? TTL[kind] : 60;
@@ -165,7 +165,7 @@ async function drive(env) {
   // its previous time, like any failed leg).
   const deadline = Date.now() + 38e3, left = () => deadline - Date.now(), sleep = ms => new Promise(r => setTimeout(r, ms));
   let first = true;
-  // The usual way for a detour leg (see USUAL_VIA): { minutes, miles }, { blocked: true }, or null when the call
+  // The usual way for a detour leg (see USUAL_VIA): { minutes, miles, typical, delay }, { blocked: true }, or null when the call
   // failed or there's no time left for it, in which case the page just doesn't compare.
   const usualWay = async (id, dir, pts) => {
     if (left() < 2500) return null;
@@ -173,7 +173,7 @@ async function drive(env) {
     const via = dir === 'up' ? USUAL_VIA[id] : [...USUAL_VIA[id]].reverse();
     const path = [pts[0], ...via, pts.at(-1)].map(p => p.join(',')).join(':');
     try {
-      const res = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${path}/json?traffic=true&routeType=fastest&routeRepresentation=summaryOnly&key=${env.TOMTOM_KEY}`,
+      const res = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${path}/json?traffic=true&computeTravelTimeFor=all&routeType=fastest&routeRepresentation=summaryOnly&key=${env.TOMTOM_KEY}`,
         { signal: AbortSignal.timeout(Math.min(4500, left())) });
       if (res.status === 400) {  // the body is read here, so it isn't cancelled below
         if (/NO_ROUTE_FOUND/i.test(await res.text().catch(() => ''))) return { blocked: true };
@@ -183,7 +183,10 @@ async function drive(env) {
       const s = (await res.json()).routes?.[0]?.summary;
       if (!s) return null;
       const miles = Math.round(s.lengthInMeters / 1609.34);
-      return miles > ROUTE_MILES[id] * 1.25 + 5 ? { blocked: true } : { minutes: Math.round(s.travelTimeInSeconds / 60), miles };
+      // typical and delay as on a leg, so the page can say how slow the usual way is (it showed a bare 3 h 47 min).
+      return miles > ROUTE_MILES[id] * 1.25 + 5 ? { blocked: true } : { minutes: Math.round(s.travelTimeInSeconds / 60), miles,
+        typical: s.historicTrafficTravelTimeInSeconds ? Math.round(s.historicTrafficTravelTimeInSeconds / 60) : null,
+        delay: Math.round((s.trafficDelayInSeconds || 0) / 60) };
     } catch (err) { console.error(`TomTom ${id} ${dir} usual way: ${err.name}`); return null; }
   };
   for (const [id, dir, pts] of legs) await (async () => {
