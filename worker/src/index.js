@@ -175,7 +175,10 @@ async function drive(env) {
     try {
       const res = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${path}/json?traffic=true&routeType=fastest&routeRepresentation=summaryOnly&key=${env.TOMTOM_KEY}`,
         { signal: AbortSignal.timeout(Math.min(4500, left())) });
-      if (res.status === 400 && /NO_ROUTE_FOUND/i.test(await res.text().catch(() => ''))) return { blocked: true };
+      if (res.status === 400) {  // the body is read here, so it isn't cancelled below
+        if (/NO_ROUTE_FOUND/i.test(await res.text().catch(() => ''))) return { blocked: true };
+        console.error(`TomTom ${id} ${dir} usual way: HTTP 400`); return null;
+      }
       if (!res.ok) { await res.body?.cancel(); console.error(`TomTom ${id} ${dir} usual way: HTTP ${res.status}`); return null; }
       const s = (await res.json()).routes?.[0]?.summary;
       if (!s) return null;

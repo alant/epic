@@ -1174,9 +1174,10 @@ function matchRoads() {
     // So a held or closed station going up and the next one of that level coming home make the stretch between them
     // held or closed both ways, and the stations inside it (still R2 from the morning) give way to its two ends.
     for (const L of [4, CLOSED]) for (const a of r.controls.filter(c => c.s === L)) {
+      if (!r.controls.includes(a)) continue;  // inside a stretch an earlier pair already made
       const b = r.homeControls.find(c => c.s === L && c.along > a.along + 400);
       if (!b) continue;
-      const since = Math.min(a.since || Infinity, b.since || Infinity), ends = [{ ...a, since }, { ...b, since }];
+      const t0 = Math.min(a.since || Infinity, b.since || Infinity), since = Number.isFinite(t0) ? t0 : null, ends = [{ ...a, since }, { ...b, since }];
       const cut = cps => [...cps.filter(c => c.along < a.along - 300 || c.along > b.along + 300), ...ends].sort((m, n) => m.along - n.along);
       r.segs = overlay(r.segs, a.along, b.along, L); r.homeSegs = overlay(r.homeSegs, a.along, b.along, L);
       r.controls = cut(r.controls); r.homeControls = cut(r.homeControls);
@@ -2236,7 +2237,8 @@ async function buildImage(mode) {
           if (real) { ctx.font = font(500, 22); ctx.fillStyle = '#14202b'; ctx.fillText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home')), xx, y); }
           ctx.font = font(500, 22); xx += ctx.measureText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home'))).width + 10;
           if (lvl >= 0) xx += pill(t(CHAIN_LABEL[lvl]), xx, y, CHAIN_HEX[lvl]) + 10;
-          if (real && d?.minutes) { const sh = shownMin(d); ctx.font = font(600, 22); ctx.fillStyle = slowBy(d) >= 15 || d.usual?.blocked ? '#c62828' : '#14202b';
+          if (real && (d?.closed || d?.noRoute)) { ctx.font = font(600, 22); ctx.fillText('🚧', xx, y); }  // like the page
+          else if (real && d?.minutes) { const sh = shownMin(d); ctx.font = font(600, 22); ctx.fillStyle = slowBy(d) >= 15 || d.usual?.blocked ? '#c62828' : '#14202b';
             ctx.fillText(d.usual?.blocked ? `🚗 ${t('this way looks blocked')}${detourBlocked(d) ? '' : ` · ${t('detour')} ${fmtMin(d.minutes)}†`}` : sh.m == null ? `🚗 ${t('drive time unavailable')}`
               : `🚗 ${fmtMin(sh.m)}†${sh.only ? ' (' + t('detour') + ')' : d.detour && !detourBlocked(d) ? ' (' + t('faster detour: {t}', { t: fmtMin(d.minutes) }) + ')' : delayText(d) ? ' (' + delayText(d) + ')' : ''}`, xx, y); }
         }
@@ -2388,7 +2390,8 @@ async function buildBrief() {
         const lvl = dir === 'up' ? rt.worst : rt.worstHome, d = drv(rt.id, dir);
         rx += put(dir === 'up' ? '↑' : '↓', rx, ry, 30, 700, '#5b6875') + 6;
         if (lvl >= 0) rx += pill(t(CHAIN_LABEL[lvl]), rx, ry, CHAIN_HEX[lvl]) + 8;
-        if (d?.minutes) { const sh = shownMin(d); rx += put(d.usual?.blocked || sh.m == null ? t('blocked') : fmtMin(sh.m) + '†' + (sh.only ? ' ' + t('detour') : ''), rx, ry, 26, 700, slowBy(d) >= 15 || d.usual?.blocked ? '#c62828' : sh.only ? '#b45309' : '#14202b') + 22; }
+        if (d?.closed || d?.noRoute) rx += put('🚧', rx, ry, 26, 700, '#c62828') + 22;
+        else if (d?.minutes) { const sh = shownMin(d); rx += put(d.usual?.blocked ? t('blocked') : sh.m == null ? '—' : fmtMin(sh.m) + '†' + (sh.only ? ' ' + t('detour') : ''), rx, ry, 26, 700, slowBy(d) >= 15 || d.usual?.blocked ? '#c62828' : sh.only ? '#b45309' : '#14202b') + 22; }
       }
       // Incidents always; the route and pass weather too when the line above held warnings instead.
       const bits = [rt.incidents?.length ? '⚠ ' + (rt.incidents.length === 1 ? t('1 incident') : t('{n} incidents', { n: rt.incidents.length })) : '', warn.length ? routeInfo : ''].filter(Boolean);
