@@ -1154,18 +1154,20 @@ function matchRoads() {
       // Stations at one spot are one control point, whatever their names: Caltrans lists "RED LAKE CREEK" (R2)
       // and "RED LAKE CREEK - CARSON PASS" (closed) at the same place, and the worse level wins.
       const key = Math.round(p.along / 400);
-      const pt = pts.get(key) || { name: l.locationName, along: p.along, up: null, home: null, since: null, sinceS: null };
+      const pt = pts.get(key) || { name: l.locationName, along: p.along, up: null, home: null, upSince: null, upS: 0, homeSince: null, homeS: 0 };
       const way = wayOf(r, p.along, l.direction);
       if (way !== 'home') pt.up = Math.max(pt.up ?? -1, s);
       if (way !== 'up') pt.home = Math.max(pt.home ?? -1, s);
       const ts = c.statusData?.statusTimestamp, since = ts && pacific(ts.statusDate, ts.statusTime);
-      // "Since" is when the worst level there was set (the earliest, if several stations have it).
-      if (s > 0 && since && (s > (pt.sinceS ?? 0) || (s === pt.sinceS && since < pt.since))) { pt.since = since; pt.sinceS = s; }
+      // "Since" is when the worst level there was set (the earliest, if several stations have it), for each
+      // direction on its own: an eastbound R2 from the morning keeps its time beside a westbound closure.
+      for (const w of ['up', 'home']) if (way !== (w === 'up' ? 'home' : 'up') && s > 0 && since
+        && (s > pt[w + 'S'] || (s === pt[w + 'S'] && since < pt[w + 'Since']))) { pt[w + 'Since'] = since; pt[w + 'S'] = s; }
       pts.set(key, pt);
     }
     const all = [...pts.values()].sort((a, b) => a.along - b.along);
-    r.controls = all.filter(c => c.up != null).map(c => ({ ...c, s: c.up }));
-    r.homeControls = all.filter(c => c.home != null).map(c => ({ ...c, s: c.home }));
+    r.controls = all.filter(c => c.up != null).map(c => ({ ...c, s: c.up, since: c.upSince }));
+    r.homeControls = all.filter(c => c.home != null).map(c => ({ ...c, s: c.home, since: c.homeSince }));
     // Segments: going up, each station's level holds until the next station; coming home, until the previous one.
     r.segs = segments(r, r.controls, false);
     r.homeSegs = segments(r, r.homeControls, true);
@@ -2042,10 +2044,12 @@ function renderCams(fit) {
   initMap();
   renderTabs();
   const sel = selRoute();
-  const mapKey = `${sel.id}|${loaded.roads}|${data.driveAt || 0}|${isDark()}|${lang()}|${state.units.dist}`;
   // TomTom's detours for the picked route (none when Caltrans has it closed that way: TomTom can route through a
-  // closure it doesn't know about).
+  // closure it doesn't know about). They're in the key, since a partial Caltrans refresh can block or clear one
+  // without moving loaded.roads.
   const detours = ['up', 'home'].map(dir => ({ dir, d: drv(sel.id, dir) })).filter(x => x.d?.detour && !detourBlocked(x.d) && x.d.shape?.length > 1);
+  const detourKey = detours.map(x => `${x.dir}:${x.d.miles}:${x.d.hits?.worst ?? ''}`).join();
+  const mapKey = `${sel.id}|${loaded.roads}|${data.driveAt || 0}|${detourKey}|${isDark()}|${lang()}|${state.units.dist}`;
   if (map && map._epicKey !== mapKey) {
     map._epicKey = mapKey;
     routeLayer.clearLayers();
@@ -2242,9 +2246,9 @@ async function buildImage(mode) {
           ctx.font = font(500, 22); xx += ctx.measureText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home'))).width + 10;
           if (lvl >= 0) xx += pill(t(CHAIN_LABEL[lvl]), xx, y, CHAIN_HEX[lvl]) + 10;
           if (real && (d?.closed || d?.noRoute)) { ctx.font = font(600, 22); ctx.fillText('🚧', xx, y); }  // like the page
-          else if (real && d?.minutes) { const sh = shownMin(d); ctx.font = font(600, 22); ctx.fillStyle = slowBy(d) >= 15 || d.usual?.blocked ? '#c62828' : '#14202b';
+          else if (real && d?.minutes) { const sh = shownMin(d), faster = sh.m - d.minutes >= 5; ctx.font = font(600, 22); ctx.fillStyle = slowBy(d) >= 15 || d.usual?.blocked ? '#c62828' : '#14202b';
             ctx.fillText(d.usual?.blocked ? `🚗 ${t('this way looks blocked')}${detourBlocked(d) ? '' : ` · ${t('detour')} ${fmtMin(d.minutes)}†`}` : sh.m == null ? `🚗 ${t('drive time unavailable')}`
-              : `🚗 ${fmtMin(sh.m)}†${sh.only ? ' (' + t('detour') + ')' : d.detour && !detourBlocked(d) ? ' (' + t('faster detour: {t}', { t: fmtMin(d.minutes) }) + ')' : delayText(d) ? ' (' + delayText(d) + ')' : ''}`, xx, y); }
+              : `🚗 ${fmtMin(sh.m)}†${sh.only ? ' (' + t('detour') + ')' : d.detour && !detourBlocked(d) ? ` (${faster ? t('faster detour: {t}', { t: fmtMin(d.minutes) }) : `${t('detour')}: ${fmtMin(d.minutes)}`})` : delayText(d) ? ' (' + delayText(d) + ')' : ''}`, xx, y); }
         }
         y += 8;
       }
