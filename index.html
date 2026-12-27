@@ -1233,6 +1233,7 @@ function matchRoads() {
     // A full closure in place now closes its span on the strip and map, in the directions it covers ("East / West"
     // is both), and there's no drive time that way.
     r.closedUp = r.closedHome = r.heldUp = r.heldHome = false;
+    r.drawnOnly = [];  // spans in r.segs for the strip and map only (closed coming home, open going up)
     for (const x of r.closures) {
       const cl = x.c.closure;
       if (!/full/i.test(cl.typeOfClosure) || cl.code1097?.isCode1097 !== 'true' || cl.code1098?.isCode1098 === 'true') continue;
@@ -1246,7 +1247,7 @@ function matchRoads() {
       if (both || ways.has('up')) { r.segs = overlay(r.segs, x.a, b, CLOSED); r.controls = cut(r.controls); r.worst = CLOSED; r.closedUp = true; }
       if (both || ways.has('home')) { r.homeSegs = overlay(r.homeSegs, x.a, b, CLOSED); r.homeControls = cut(r.homeControls); r.worstHome = CLOSED; r.closedHome = true; }
       // The strip and map draw the going-up levels, but a road closed only coming home is still drawn closed.
-      if (!both && !ways.has('up')) r.segs = overlay(r.segs, x.a, b, CLOSED);
+      if (!both && !ways.has('up')) { r.segs = overlay(r.segs, x.a, b, CLOSED); r.drawnOnly.push({ a: x.a, b }); }
     }
     // A chain station Caltrans has closed (RC / ROAD CLOSED) closes that direction too: I-80 east at Colfax, 2026-12-26.
     // Held does the same for the drive time: TomTom's time then guesses at the hold (US-50 coming home said 3 h 47 min
@@ -1856,13 +1857,14 @@ function detourHits(d) {
   // other way: on 2026-12-26 Heavenly's went up Mormon Emigrant Trail onto SR-88 at Iron Mountain Rd, inside the
   // Dew Drop → Red Lake Road closure, and out past Red Lake Creek (closed westbound). So the stretches the routes
   // already show held or closed (station pairs and full closures) count too, when the detour runs along one for a
-  // kilometer in that direction (not just crossing or touching it).
+  // kilometer in that direction (not just crossing or touching it). A span drawn in r.segs only for the map (closed
+  // coming home, open going up) doesn't count going up.
   for (const r of data.routes || []) for (const [segs, home] of [[r.segs, false], [r.homeSegs, true]]) for (const g of segs || []) {
     if (g.s < 4 || g.b - g.a < 1000) continue;
     let run = 0, prev = null;
     for (let m = g.a; m <= g.b; m += 250) {
       const [y, x] = slice(r, m, m)[0], q = locate(line, y, x);
-      if (q.off >= 300) { run = 0; prev = null; continue; }
+      if (q.off >= 300 || (!home && r.drawnOnly?.some(o => m >= o.a && m <= o.b))) { run = 0; prev = null; continue; }
       run = prev != null && (q.along > prev) === !home ? run + 1 : 0;
       prev = q.along;
       if (run >= 4) { hits.push({ name: r.id, road: r.highways[0], s: g.s, along: q.along }); break; }
