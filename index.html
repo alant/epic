@@ -398,6 +398,10 @@
   .route li { margin: 2px 0; }
   .cms { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; background: #111; color: #ffb000; padding: 1px 5px; border-radius: 3px; }
   details > summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 6px; }
+  /* An empty route-card list ("What Caltrans says (0)"): its summary's look, with a dash where the ▸ marker would be,
+     so it lines up with the other lists without looking like it opens. */
+  .route .none { color: var(--muted); font-size: 12px; margin-top: 6px; padding-left: 1.1em; }
+  .route .none::before { content: '–'; display: inline-block; width: 1.1em; margin-left: -1.1em; opacity: .7; }
   .keys { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
 
   /* Map and cameras */
@@ -603,6 +607,8 @@
     <ul id="noteStations"></ul>
     <p id="note4"><sup aria-hidden="true">¶</sup><span data-t>Model at summit is the forecast model's estimate of snow at the resort's summit over the last 24 hours, not a measurement. It's a check on the station, which is lower down: when a storm brings more snow up high, the model shows it and the station doesn't.</span></p>
     <p id="note5"><sup aria-hidden="true">‖</sup><span data-t>In the 10-day grid, the weather icon and the high / low are for the base over the whole day, midnight to midnight, like weather apps show, so they read close to them; a day of clear and cloudy hours shows as partly cloudy, and any rain or snow shows. Snowfall is the summit's whole day. The gust is the strongest at the summit during lift hours, 9am–4pm, since that's what decides whether lifts run. Resort cards are for lift hours: the icon at the summit, and temperatures at the base and the summit (‡).</span></p>
+    <p id="note6"><sup aria-hidden="true">#</sup><span data-t>Lift hours on the resort cards are the resort's own hours of operation for today, from its lift status page; outside them, 0 lifts open is normal. Lifts that keep other hours today:</span></p>
+    <ul id="noteLifts" hidden></ul>
   </section>
   <p data-t>Weather forecast: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with summit and base elevations downscaled from the model. Forecast text and alerts: <a href="https://www.weather.gov/rev/" target="_blank" rel="noopener">National Weather Service</a> (in English).</p>
   <p data-t>Measured snow depth: <a href="https://www.nrcs.usda.gov/resources/data-and-reports/snow-and-climate-monitoring" target="_blank" rel="noopener">USDA NRCS SNOTEL</a> (provisional data). Chain controls, message signs, lane closures and cameras: <a href="https://cwwp2.dot.ca.gov/" target="_blank" rel="noopener">Caltrans</a>. Map and route shapes: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (routes via OSRM).</p>
@@ -1551,8 +1557,8 @@ function passFlag(r, key) {
 }
 // The resort's own numbers, as of now (not the picked day): base depth, season total and new snow from its snow
 // report and its snow-stake camera; then an Areas row with trails and lifts open from its terrain page, any lifts on
-// hold (wind holds, mostly) and trails open per area. Lifts show only while some are running or on hold, since "0 of
-// 19 lifts open" at night says nothing.
+// hold (wind holds, mostly) and trails open per area. The lift count shows at night too, with the resort's lift hours
+// ("Lifts 0/19 open · lift hours 9am–4pm"), so a 0 reads as outside hours and the row isn't missing.
 function resortHtml(r) {
   const x = data.resorts?.[r.id];
   if (!x || !(x.report || x.terrain)) return '';
@@ -1588,11 +1594,14 @@ function resortHtml(r) {
   // to 30 minutes), so holds and counts from then aren't shown as current.
   let areas = '';
   if (ter) {
-    const live = ter.open + ter.hold.length > 0, asOf = x.terrainAt && t('as of {time}', { time: timeFmt.format(x.terrainAt) });
+    const asOf = x.terrainAt && t('as of {time}', { time: timeFmt.format(x.terrainAt) });
+    // The Worker's lift hours, ["09:00", "16:00"] (null when the feed lists too few), with a # mark to the footnote
+    // that lists the lifts keeping other hours.
+    const hours = liftSpan(ter.hours) && esc(t('lift hours {span}', { span: liftSpan(ter.hours) })) + hoursFn();
     const hold = ter.hold.length ? `<div><b class="risk-high">${esc(t('On hold: {lifts}', { lifts: ter.hold.join(t(', ')) }))}</b></div>` : '';
     const details = `<a href="${esc(r.links['Lifts & terrain'])}" target="_blank" rel="noopener" title="${esc(t('Every trail and lift, on the resort\'s site'))}">${esc(t('Details'))} ↗</a>`;
     areas = `<div class="row"><span class="lbl">${esc(t('Areas'))}</span><div class="areas">
-      ${live || asOf ? line([live && esc(t('Lifts {a}/{b} open', { a: ter.lifts[0], b: ter.lifts[1] })), asOf && esc(asOf)]) : ''}${hold}
+      ${line([esc(t('Lifts {a}/{b} open', { a: ter.lifts[0], b: ter.lifts[1] })), hours, asOf && esc(asOf)])}${hold}
       <div><span>${esc(t('Trails {a}/{b} open', { a: ter.trails[0], b: ter.trails[1] }))}</span>${ter.areas?.length ? esc(t(': ')) : ' · '}${[...(ter.areas || []).map(area), details].join(' · ')}</div></div></div>`;
   }
   return `<div class="row resort"><span class="lbl">${esc(t('Resort'))}</span><div class="rep">${lines.join('')}</div>
@@ -1889,6 +1898,22 @@ function runsOf(cps) {
 // Footnote † after each drive time (links to the notes at the bottom): where the "going up" and "coming home" numbers start and end.
 // ‡ on the resort cards' lift-hour numbers (temperatures, summit gust), linking to the footer note.
 const snowFn = () => `<sup><a class="fn" href="#note3" title="${esc(t('Where and how this is measured'))}">§</a></sup>`;
+const hoursFn = () => `<sup><a class="fn" href="#note6" title="${esc(t('Lifts with other hours'))}">#</a></sup>`;
+// "09:00" → "9am", "08:30" → "8:30am" (上午 9 点, 上午 8:30); a [open, close] pair → "9am–4pm", or null if malformed.
+function clock(v) {
+  const [h, m] = v.split(':').map(Number), hm = m ? `${h % 12 || 12}:${String(m).padStart(2, '0')}` : `${h % 12 || 12}`;
+  return lang() === 'zh' ? `${h < 12 ? '上午' : '下午'} ${hm}${m ? '' : ' 点'}` : `${hm}${h < 12 ? 'am' : 'pm'}`;
+}
+const liftSpan = p => Array.isArray(p) && p.length === 2 && p.every(v => /^\d{2}:\d{2}$/.test(v || '')) ? `${clock(p[0])}–${clock(p[1])}` : null;
+// The # note's list: each resort's lifts that keep other hours than its posted ones ("Northstar: Rendezvous Triple
+// 10am–3:30pm, …"), from /v1/resorts; empty until it arrives, and for a resort whose lifts all keep the same hours.
+function liftsNote() {
+  const items = RESORTS.map(r => { const ter = data.resorts?.[r.id]?.terrain;
+    const other = liftSpan(ter?.hours) && (ter.hoursOther || []).filter(l => liftSpan([l.open, l.close]));
+    return other?.length ? `<li>${esc(t('{resort}: {lifts}', { resort: r.name, lifts: other.map(l => `${l.name} ${liftSpan([l.open, l.close])}`).join(t(', ')) }))}</li>` : ''; }).join('');
+  $('noteLifts').innerHTML = items;
+  $('noteLifts').hidden = !items;
+}
 const modelFn = () => `<sup><a class="fn" href="#note4" title="${esc(t('A model estimate, not a measurement'))}">¶</a></sup>`;
 const liftFn = () => `<sup><a class="fn" href="#note2" title="${esc(t('During lift hours, 9am–4pm'))}">‡</a></sup>`;
 const fn = () => `<sup><a class="fn" href="#notes" title="${esc(t('Where these are measured from and to'))}">†</a></sup>`;
@@ -2063,6 +2088,16 @@ function stripSvg(r, segs, controls) {
   const cams = r.cams.map(c => `<circle cx="${x(c.p.along)}" cy="27" r="2.5" fill="var(--muted)"><title>${esc(t('Camera {n}', { n: c.n }))}: ${esc(c.c.location.locationName)}</title></circle>`).join('');
   return `<svg viewBox="0 0 ${W} 32" preserveAspectRatio="none">${rects}${ticks}${cams}</svg>`;
 }
+// Route-card lists someone opened or closed ("northstar:chp" → true / false), kept for this page load.
+const listOpen = new Map();
+// A click on the summary (Enter and Space click it too), not 'toggle': 'toggle' also fires when a re-render inserts a
+// list already open, which would freeze the automatic choice as if someone had made it. The click comes before the
+// details flips, so the new state is the opposite of the current one.
+$('routes').addEventListener('click', e => { const sm = e.target.closest?.('[data-list] > summary'); if (sm && !e.target.closest('a')) listOpen.set(sm.parentElement.dataset.list, !sm.parentElement.open); });
+// A Caltrans highway-text item that only binds trucks ("All westbound trucks are required to stop at the brake check
+// area 0.5 mi west of Nyack", Dec 2026): cars drive past, so it's listed muted and doesn't open the list by itself.
+// Only a sentence whose subject is trucks counts; "Chains are required on all vehicles except …" binds everyone.
+const truckOnly = text => /^\W*(all\s+)?((east|west|north|south)bound\s+)?(trucks|commercial vehicles|big rigs|tractor[- ]trailers)\b/i.test(text);
 function renderRoads() {
   if (!data.routes) return;
   if (!data.cc) { $('routes').innerHTML = `<p class="note">${esc(t('Loading Caltrans data…'))}</p>`; return; }
@@ -2074,6 +2109,15 @@ function renderRoads() {
     const up = runsOf(r.controls), home = runsOf([...r.homeControls].reverse());
     const hwText = r.highways.flatMap(h => (data.road?.highways?.[h] || []).flatMap(sec => sec.items.map(it => ({ h, it }))));
     const inc = r.incidents || [];
+    // An empty list still gets its line, "What Caltrans says (0)", once its source has answered, so nothing to report
+    // doesn't look like a list that's missing; "unavailable" when the source didn't answer (nothing while loading).
+    const none = (label, why = '') => `<div class="none"${why ? ` title="${esc(why)}"` : ''}>${esc(label)}</div>`;
+    const off = label => none(t('{list}: unavailable', { list: label }));
+    // A list opens by itself when it holds something in effect now that can change the drive: CHP incidents, a closure
+    // in place (scheduled ones wait), Caltrans' own text (restrictions in effect; on 2026-12-27 it held the SR-88
+    // closure no feed had). Message signs mostly repeat the chain levels and closures, so they stay folded. Once
+    // someone opens or closes a list, that sticks for this route through the every-minute re-renders (listOpen).
+    const open = (key, auto) => `<details data-list="${r.id}:${key}"${listOpen.get(`${r.id}:${key}`) ?? auto ? ' open' : ''}>`;
     return `<article class="panel route" style="--rc:var(--${r.resort})">
       <h3>${markHtml(r.resort)}${badge(r.worst >= 0 ? r.worst : null)} ${esc(t('{resort} via {route}', { resort: res.name, route: r.name }))} <small>${esc(t('from {from}, {n}', { from: r.from, n: miles(r.miles) }))}</small></h3>
       <div class="strip">${stripSvg(r, r.segs, r.controls)}</div>
@@ -2085,13 +2129,15 @@ function renderRoads() {
         <li class="dirhead">${esc(t('Coming home'))} ${r.worstHome >= 0 ? badge(r.worstHome) : ''}${driveHtml(r, 'home')}</li>
         ${home.length ? home.map(x => runHtml(x, true)).join('') : `<li>${esc(t('No chain controls right now.'))}</li>`}
       </ul></div><div>
-      ${inc.length ? `<details open><summary class="risk-high">⚠ ${esc(t('CHP incidents near this route ({n})', { n: inc.length }))}</summary><ul>${inc.slice(0, 6).map(i => `<li><b>${esc(chpType(i.x.type))}</b> · ${esc(i.x.location)}${i.x.desc ? ` / ${esc(i.x.desc)}` : ''} (${esc(milepost(i.p.along))}) · ${esc(ago(i.x.t))}${
-        i.x.details?.length ? `<br><span class="note" lang="en">${i.x.details.slice(0, 3).map(d => esc(d.text)).join(' · ')}</span>` : ''}</li>`).join('')}</ul></details>` : ''}
-      ${r.closures.length ? `<details${r.closures.some(x => x.c.closure.code1097?.isCode1097 === 'true') ? ' open' : ''}><summary>${esc(t('Closures and traffic control ({n})', { n: r.closures.length }))}</summary><ul>${r.closures.map(x => closureItem(x, r.closures.some(y => y.c.fromText))).join('')}</ul></details>` : ''}
-      ${hwText.length ? `<details><summary>${esc(t('What Caltrans says ({n})', { n: hwText.length }))}</summary><ul lang="en">${hwText.map(x => `<li><b>${esc(x.h)}</b> ${esc(x.it.replace(/^\*\*/, ''))}</li>`).join('')}</ul>${data.road?.highwaysAsOf ? `<p class="note">${esc(t('As of {when}', { when: data.road.highwaysAsOf }))}</p>` : ''}</details>` : ''}
-      ${r.signs.length ? `<details><summary>${esc(t('Message signs on this route ({n})', { n: r.signs.length }))}</summary><ul>${r.signs.map(x => {
+      ${inc.length ? `${open('chp', true)}<summary><span class="risk-high">⚠</span> ${esc(t('CHP incidents near this route ({n})', { n: inc.length }))}</summary><ul>${inc.slice(0, 6).map(i => `<li><b>${esc(chpType(i.x.type))}</b> · ${esc(i.x.location)}${i.x.desc ? ` / ${esc(i.x.desc)}` : ''} (${esc(milepost(i.p.along))}) · ${esc(ago(i.x.t))}${
+        i.x.details?.length ? `<br><span class="note" lang="en">${i.x.details.slice(0, 3).map(d => esc(d.text)).join(' · ')}</span>` : ''}</li>`).join('')}</ul></details>`
+        : data.road ? (data.road.chp ? none(t('CHP incidents near this route ({n})', { n: 0 }), t('No CHP incidents within reach of this route in the last 6 hours')) : off(t('CHP incidents'))) : ''}
+      ${r.closures.length ? `${open('closures', r.closures.some(x => x.c.closure.code1097?.isCode1097 === 'true'))}<summary>${esc(t('Closures and traffic control ({n})', { n: r.closures.length }))}</summary><ul>${r.closures.map(x => closureItem(x, r.closures.some(y => y.c.fromText))).join('')}</ul></details>` : none(t('Closures and traffic control ({n})', { n: 0 }))}
+      ${hwText.length ? `${open('caltrans', hwText.some(x => !truckOnly(x.it)))}<summary>${esc(t('What Caltrans says ({n})', { n: hwText.length }))}</summary><ul lang="en">${hwText.map(x => `<li${truckOnly(x.it) ? ` class="note" title="${esc(t('Trucks only'))}"` : ''}><b>${esc(x.h)}</b> ${esc(x.it.replace(/^\*\*/, ''))}</li>`).join('')}</ul>${data.road?.highwaysAsOf ? `<p class="note">${esc(t('As of {when}', { when: data.road.highwaysAsOf }))}</p>` : ''}</details>`
+        : data.road ? (data.road.highways ? none(t('What Caltrans says ({n})', { n: 0 }), [t('Caltrans reports no restrictions on {roads}', { roads: r.highways.join(t(', ')) }), data.road.highwaysAsOf && t('As of {when}', { when: data.road.highwaysAsOf })].filter(Boolean).join(' · ')) : off(t('What Caltrans says'))) : ''}
+      ${r.signs.length ? `${open('signs', false)}<summary>${esc(t('Message signs on this route ({n})', { n: r.signs.length }))}</summary><ul>${r.signs.map(x => {
         const ts = x.c.message?.messageTimestamp, when = ts && pacific(ts.messageDate, ts.messageTime);
-        return `<li><span class="note">${esc(milepost(x.p.along))} · ${esc(t(x.c.location.direction || ''))} · ${esc(x.c.location.locationName.replace(/^\d+\s*-\s*/, ''))}${when ? ` · ${esc(ago(when))}` : ''}</span><br><span class="cms">${esc(x.text)}</span></li>`; }).join('')}</ul></details>` : ''}
+        return `<li><span class="note">${esc(milepost(x.p.along))} · ${esc(t(x.c.location.direction || ''))} · ${esc(x.c.location.locationName.replace(/^\d+\s*-\s*/, ''))}${when ? ` · ${esc(ago(when))}` : ''}</span><br><span class="cms">${esc(x.text)}</span></li>`; }).join('')}</ul></details>` : none(t('Message signs on this route ({n})', { n: 0 }), t('No message signs on this route are showing anything'))}
       </div></div>
       <div class="note">${esc(t('Caltrans highway conditions:'))} ${r.highways.filter(h => HIGHWAY_LINKS[h]).map(h => `<a href="https://roads.dot.ca.gov/?roadnumber=${HIGHWAY_LINKS[h]}" target="_blank" rel="noopener">${esc(h)}</a>`).join(' · ')} · <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">QuickMap</a> · <a href="${gmaps(r)}" target="_blank" rel="noopener">${esc(t('This route in Google Maps'))}</a></div>
     </article>`;
@@ -2611,6 +2657,7 @@ function renderAll() {
   renderFeeds();
   writeUrl();
   $('roadsNote').textContent = loaded.roads ? t('Live from Caltrans, checked {time}.', { time: timeFmt.format(loaded.roads) }) : t('Live from Caltrans. Updates every 5 minutes.');
+  liftsNote();
   $('noteStations').innerHTML = RESORTS.map(r => `<li>${esc(t('{resort}: {name}, {ft}, {mi} away', { resort: r.name, name: r.snotel.name, ft: elev(r.snotel.ft), mi: miles(r.snotel.mi) }))}</li>`).join('');
   if (data.routes) $('noteRoutes').innerHTML = data.routes.map(r => `<li>${esc(t('{resort} via {route}', { resort: BY_ID[r.resort].name, route: r.name }))}: ${
     esc(t('{from} ⇄ {resort} base area, {n} each way', { from: r.from, resort: BY_ID[r.resort].name, n: miles(r.miles) }))}</li>`).join('');
