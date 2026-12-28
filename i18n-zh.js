@@ -57,6 +57,7 @@ window.ZH = {
   'East': '东向',
   'Both directions': '双向',
   'from Caltrans highway conditions': '来自 Caltrans 公路路况',
+  'from Caltrans lane closures': '来自 Caltrans 车道封闭',
   'ENE': '东东北',
   'Epic Day Pass': 'Epic Day Pass（日票）',
   'Epic Local Pass': 'Epic Local Pass',

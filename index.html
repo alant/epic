@@ -1270,16 +1270,15 @@ function matchRoads() {
       const ends = [{ x: on, n: on === p ? bn : en }, { x: other, n: on === p ? en : bn }].sort((m, n) => m.x.along - n.x.along)
         .map(e => e.x.off == null ? (e.x.along ? BY_ID[r.resort].name : r.from) : e.n);
       return { c, p: on, a: Math.min(on.along, other.along), b: Math.max(on.along, other.along), names: ends, on: true };
-    }).filter(x => x.on).sort((a, b) => a.a - b.a)
-      // The lane closure feed wins where it has the same closure in place now: its ends are exact. One only scheduled
-      // doesn't, or it would drop the text's closure that is in place and leave the road open until then.
-      .filter((x, _, all) => !x.c.fromText || !all.some(y => !y.c.fromText && /full/i.test(y.c.closure.typeOfClosure)
-        && y.c.closure.code1097?.isCode1097 === 'true' && y.c.closure.code1098?.isCode1098 !== 'true' && y.a < x.b && x.a < y.b));
+    }).filter(x => x.on).sort((a, b) => a.a - b.a);
     // A full closure in place now closes its span on the strip and map, in the directions it covers ("East / West"
     // is both), and there's no drive time that way.
     r.closedUp = r.closedHome = r.heldUp = r.heldHome = false;
     const drawn = [];  // closed only coming home: drawn on the strip and map, open going up
-    for (const x of r.closures) {
+    // Text closures go first, so where a lane closure covers the same stretch its exact ends replace theirs in the chain
+    // list. Both are applied: the text's can reach past the lane one, or cover a direction it doesn't, and dropping it
+    // on overlap left that part open.
+    for (const x of [...r.closures].sort((m, n) => !!n.c.fromText - !!m.c.fromText)) {
       const cl = x.c.closure;
       if (!/full/i.test(cl.typeOfClosure) || cl.code1097?.isCode1097 !== 'true' || cl.code1098?.isCode1098 === 'true') continue;
       const ways = new Set(String(x.c.location.travelFlowDirection).split('/').map(d => wayOf(r, x.a, d.trim())));
@@ -1336,14 +1335,16 @@ function overlay(segs, a, b, s) {
   }
   return out.sort((x, y) => x.a - y.a);
 }
-function closureItem(x) {
+// `mixed`: the list also has closures from Caltrans' text, so every entry names its source; otherwise all come from the
+// lane closure feed and none needs to.
+function closureItem(x, mixed) {
   const cl = x.c.closure, ts = cl.closureTimestamp, now = cl.code1097?.isCode1097 === 'true';
   const when = now ? `<b>${esc(t('in place now'))}</b>` : `${wdFmt.format(+ts.closureStartEpoch * 1000)} ${timeFmt.format(+ts.closureStartEpoch * 1000)}–${timeFmt.format(+ts.closureEndEpoch * 1000)}`;
   // Begin → end as Caltrans names them, with the part of the route it covers ("mi 24–57").
   const l = x.c.location, to = l.end?.endLocationName && l.end.endLocationName !== l.begin.beginLocationName ? l.end.endLocationName : '';
   const where = to ? `${esc(l.begin.beginLocationName)} → ${esc(to)}` : `${esc(t('near'))} ${esc(l.begin.beginLocationName)}`;
   const mp = x.b - x.a > 400 ? `${milepost(x.a)}–${mi(x.b)}` : milepost(x.p.along);
-  return `<li><b class="${/full/i.test(cl.typeOfClosure) ? 'risk-high' : 'risk-mod'}">${esc(t(cl.typeOfClosure))}</b> ${where} (${esc(mp)}, ${esc(t(l.travelFlowDirection))}): ${esc(x.c.fromText ? t('from Caltrans highway conditions') : cl.typeOfWork)} · ${when}</li>`;
+  return `<li><b class="${/full/i.test(cl.typeOfClosure) ? 'risk-high' : 'risk-mod'}">${esc(t(cl.typeOfClosure))}</b> ${where} (${esc(mp)}, ${esc(t(l.travelFlowDirection))}): ${esc(x.c.fromText ? t('from Caltrans highway conditions') : mixed ? `${cl.typeOfWork} · ${t('from Caltrans lane closures')}` : cl.typeOfWork)} · ${when}</li>`;
 }
 function segments(r, cps, home) {
   if (!cps.length) return [{ a: 0, b: r.len, s: null }];
@@ -2086,7 +2087,7 @@ function renderRoads() {
       </ul></div><div>
       ${inc.length ? `<details open><summary class="risk-high">⚠ ${esc(t('CHP incidents near this route ({n})', { n: inc.length }))}</summary><ul>${inc.slice(0, 6).map(i => `<li><b>${esc(chpType(i.x.type))}</b> · ${esc(i.x.location)}${i.x.desc ? ` / ${esc(i.x.desc)}` : ''} (${esc(milepost(i.p.along))}) · ${esc(ago(i.x.t))}${
         i.x.details?.length ? `<br><span class="note" lang="en">${i.x.details.slice(0, 3).map(d => esc(d.text)).join(' · ')}</span>` : ''}</li>`).join('')}</ul></details>` : ''}
-      ${r.closures.length ? `<details${r.closures.some(x => x.c.closure.code1097?.isCode1097 === 'true') ? ' open' : ''}><summary>${esc(t('Closures and traffic control ({n})', { n: r.closures.length }))}</summary><ul>${r.closures.map(closureItem).join('')}</ul></details>` : ''}
+      ${r.closures.length ? `<details${r.closures.some(x => x.c.closure.code1097?.isCode1097 === 'true') ? ' open' : ''}><summary>${esc(t('Closures and traffic control ({n})', { n: r.closures.length }))}</summary><ul>${r.closures.map(x => closureItem(x, r.closures.some(y => y.c.fromText))).join('')}</ul></details>` : ''}
       ${hwText.length ? `<details><summary>${esc(t('What Caltrans says ({n})', { n: hwText.length }))}</summary><ul lang="en">${hwText.map(x => `<li><b>${esc(x.h)}</b> ${esc(x.it.replace(/^\*\*/, ''))}</li>`).join('')}</ul>${data.road?.highwaysAsOf ? `<p class="note">${esc(t('As of {when}', { when: data.road.highwaysAsOf }))}</p>` : ''}</details>` : ''}
       ${r.signs.length ? `<details><summary>${esc(t('Message signs on this route ({n})', { n: r.signs.length }))}</summary><ul>${r.signs.map(x => {
         const ts = x.c.message?.messageTimestamp, when = ts && pacific(ts.messageDate, ts.messageTime);
