@@ -1089,6 +1089,7 @@ async function loadRoadApi() {
   const j = await fetchJson(`${API}/v1/road`, 'epic-api-road');
   for (const e of j.errors || []) report('epic-api-road', `epic-api /v1/road: ${e}`, 'warning');
   data.road = j;
+  if (data.cc) matchRoads();  // its highway text can hold closures the lane closure feed doesn't (textClosures())
   matchIncidents();
 }
 async function loadDrive() {
@@ -1141,7 +1142,45 @@ function slice(r, a, b) {
 const NEAR = 600;  // m: divided highways and interchange ramps sit a few hundred meters off the drawn line
 const onRoute = (r, loc) => r.highways.includes(loc.route);
 
+// Closures Caltrans writes only in its highway conditions text (roads.dot.ca.gov, through /v1/road), not in the lane
+// closure feed: on 2026-12-27 "SR-88 Is closed from 3.5 mi east of Silver Lake to Kirkwood /Carson Spur/ (Amador Co)"
+// was in neither lcs feed, so coming home showed R2 and a TomTom time across it. Each "is closed from A to B" whose
+// two ends are Caltrans chain stations on that highway ("3.5 mi east of" one is measured along the route) becomes a
+// full closure in place, shaped like an lcs entry, so matchRoads() handles it like one. Anything it can't place (a
+// time range, a junction, a name no station has) is left to the text list.
+const placeKey = s => s.toUpperCase().replace(/['’]/g, '').replace(/\([^)]*\)/g, ' ').replace(/\/[^/]*\//g, ' ').replace(/\s-\s.*$/, '').replace(/[^A-Z0-9]+/g, ' ').trim();
+const placeText = s => s.replace(/\([^)]*\bCo\)/g, '').replace(/\s+/g, ' ').trim();
+function textPlace(h, text) {
+  const m = text.match(/^([\d.]+) mi (north|east|south|west) of (.+)$/i), key = placeKey(m ? m[3] : text);
+  const at = (data.cc || []).filter(c => c.location?.route === h && placeKey(c.location.locationName || '') === key)
+    .map(c => [+c.location.latitude, +c.location.longitude]);
+  // Stations of one name sit together (one each way); the same name far apart is too vague to place.
+  if (!at.length || at.some(p => dist(p, at[0]) > 2000)) return null;
+  if (!m) return at[0];
+  const r = data.routes.find(r => r.highways.includes(h) && locate(r, ...at[0]).off < NEAR);
+  if (!r) return null;
+  const p = locate(r, ...at[0]), dir = m[2][0].toUpperCase() + m[2].slice(1).toLowerCase();
+  const along = p.along + (wayOf(r, p.along, dir) === 'up' ? 1 : -1) * +m[1] * 1609.34;
+  return along < 0 || along > r.len ? null : slice(r, along, along)[0];
+}
+function textClosures() {
+  const out = [];
+  for (const [h, secs] of Object.entries(data.road?.highways || {})) for (const it of (secs || []).flatMap(sec => sec.items || [])) {
+    const m = it.match(/\bis closed (?:to (north|east|south|west)bound traffic )?(?:(north|east|south|west)bound )?from (.+?) to (.+?)(?:\s+-\s|$)/i);
+    if (!m) continue;
+    const a = textPlace(h, m[3]), b = textPlace(h, m[4]), way = m[1] || m[2];
+    if (!a || !b) continue;
+    out.push({ fromText: true,
+      location: { begin: { beginRoute: h, beginLatitude: a[0], beginLongitude: a[1], beginLocationName: placeText(m[3]) },
+        end: { endLatitude: b[0], endLongitude: b[1], endLocationName: placeText(m[4]) },
+        travelFlowDirection: way ? way[0].toUpperCase() + way.slice(1).toLowerCase() : 'Both directions' },
+      closure: { facility: 'Mainline', typeOfClosure: 'Full', code1097: { isCode1097: 'true' }, code1098: { isCode1098: 'false' },
+        closureTimestamp: { isClosureEndIndefinite: 'true' } } });
+  }
+  return out;
+}
 function matchRoads() {
+  const lcs = [...data.lcs, ...textClosures()];
   for (const r of data.routes) {
     // Chain controls: one entry per control point, with the worst level for each direction of travel. A
     // station's direction (East, West, North, South) is compared with the route's bearing there: "up" is
@@ -1182,7 +1221,7 @@ function matchRoads() {
       if (!b) continue;
       // A held pair doesn't swallow a closed station between its ends.
       if ([...r.controls, ...r.homeControls].some(c => c.s > L && c.along >= a.along - 300 && c.along <= b.along + 300)) continue;
-      const t0 = Math.min(a.since || Infinity, b.since || Infinity), since = Number.isFinite(t0) ? t0 : null, ends = [{ ...a, since }, { ...b, since }];
+      const t0 = Math.min(a.since || Infinity, b.since || Infinity), since = Number.isFinite(t0) ? t0 : null, ends = [{ ...a, since, span: true }, { ...b, since, span: true }];
       const cut = cps => [...cps.filter(c => c.along < a.along - 300 || c.along > b.along + 300), ...ends].sort((m, n) => m.along - n.along);
       r.segs = overlay(r.segs, a.along, b.along, L); r.homeSegs = overlay(r.homeSegs, a.along, b.along, L);
       r.controls = cut(r.controls); r.homeControls = cut(r.homeControls);
@@ -1202,7 +1241,7 @@ function matchRoads() {
       .filter(x => x.p.off < NEAR && x.text).sort((a, b) => a.p.along - b.p.along);
 
     const now = Date.now() / 1000;
-    r.closures = data.lcs.filter(c => {
+    r.closures = lcs.filter(c => {
       const b = c.location?.begin, cl = c.closure;
       if (!b || !cl || !r.highways.includes(b.beginRoute)) return false;
       // Only what slows the drive itself: full closures, one-way control and traffic breaks on the highway,
@@ -1218,7 +1257,9 @@ function matchRoads() {
       // be on another highway: from the Carson Pass route, Dew Drop is nearest to US-50.)
       const l = c.location, bp = [+l.begin.beginLatitude, +l.begin.beginLongitude], ep = +l.end?.endLatitude && +l.end?.endLongitude ? [+l.end.endLatitude, +l.end.endLongitude] : bp;
       const p = locate(r, ...bp), q = locate(r, ...ep), on = p.off < NEAR ? p : q.off < NEAR ? q : null;
-      if (!on) return { c, p, on: false };
+      // A text closure needs both ends on the route: its "to Kirkwood" station is under 600 m from the Carson Pass
+      // route's end too, and clipping would close that way in, which the Carson Spur closure doesn't touch.
+      if (!on || (c.fromText && (p.off >= NEAR || q.off >= NEAR))) return { c, p, on: false };
       let other = on === p ? q : p;
       if (other.off >= NEAR) {
         const far = on === p ? ep : bp, d = m => { const [y, x] = slice(r, m, m)[0]; return Math.hypot(y - far[0], (x - far[1]) * Math.cos(y * Math.PI / 180)); };
@@ -1229,7 +1270,9 @@ function matchRoads() {
       const ends = [{ x: on, n: on === p ? bn : en }, { x: other, n: on === p ? en : bn }].sort((m, n) => m.x.along - n.x.along)
         .map(e => e.x.off == null ? (e.x.along ? BY_ID[r.resort].name : r.from) : e.n);
       return { c, p: on, a: Math.min(on.along, other.along), b: Math.max(on.along, other.along), names: ends, on: true };
-    }).filter(x => x.on).sort((a, b) => a.a - b.a);
+    }).filter(x => x.on).sort((a, b) => a.a - b.a)
+      // The lane closure feed wins where it has the same closure: its ends are exact.
+      .filter((x, _, all) => !x.c.fromText || !all.some(y => !y.c.fromText && /full/i.test(y.c.closure.typeOfClosure) && y.a < x.b && x.a < y.b));
     // A full closure in place now closes its span on the strip and map, in the directions it covers ("East / West"
     // is both), and there's no drive time that way.
     r.closedUp = r.closedHome = r.heldUp = r.heldHome = false;
@@ -1241,13 +1284,34 @@ function matchRoads() {
       const both = ways.has(null), b = Math.max(x.b, x.a + 1);
       // Chain stations inside it go (their levels are left over from before it closed, and nobody can drive
       // there); its two ends stand in for them, so the chain list says "Closed Dew Drop → Kirkwood".
-      const ts = cl.code1097?.code1097Timestamp, since = pacific(ts?.code1097Date, ts?.code1097Time) || +cl.closureTimestamp.closureStartEpoch * 1000;
-      const ends = [{ name: x.names[0], along: x.a, s: CLOSED, since }, { name: x.names[1], along: b, s: CLOSED, since }];
+      const ts = cl.code1097?.code1097Timestamp, since = pacific(ts?.code1097Date, ts?.code1097Time) || +cl.closureTimestamp.closureStartEpoch * 1000 || null;
+      const ends = [{ name: x.names[0], along: x.a, s: CLOSED, since, span: true }, { name: x.names[1], along: b, s: CLOSED, since, span: true }];
       const cut = cps => [...cps.filter(c => c.along < x.a - 300 || c.along > b + 300), ...ends].sort((m, n) => m.along - n.along);
       if (both || ways.has('up')) { r.segs = overlay(r.segs, x.a, b, CLOSED); r.controls = cut(r.controls); r.worst = CLOSED; r.closedUp = true; }
       if (both || ways.has('home')) { r.homeSegs = overlay(r.homeSegs, x.a, b, CLOSED); r.homeControls = cut(r.homeControls); r.worstHome = CLOSED; r.closedHome = true; }
       // The strip and map draw the going-up levels, but a road closed only coming home is still drawn closed.
       if (!both && !ways.has('up')) drawn.push({ a: x.a, b });
+    }
+    // A checkpoint closed going up with no closed one after it coming home, so no pair to say where the closure ends:
+    // nobody gets past it, so it's closed from there to the resort, not just to the next station, whose level is left
+    // from before. On 2026-12-27 DEW DROP (eastbound) was the only closed one on SR-88 (the closure itself was at the
+    // Carson Spur, ~30 mi on) and the strip showed Closed for 3 mi to Cook's Station, then R0. Coming home it's the
+    // mirror: closed from there back to the start. Ends of a pair or a closure (`span`) are left alone.
+    // When a known closed stretch lies ahead (that morning, the Carson Spur from Caltrans' text), it's closed up to it.
+    const lone = cps => cps.filter(c => c.s === CLOSED && !c.span);
+    const upLone = lone(r.controls)[0], homeLone = lone(r.homeControls).at(-1);
+    if (upLone) {
+      const next = r.controls.find(c => c.span && c.s === CLOSED && c.along > upLone.along + 300), stop = next ? next.along : r.len;
+      r.segs = overlay(r.segs, upLone.along, stop, CLOSED);
+      r.controls = [...r.controls.filter(c => c.along < upLone.along - 300 || c.along >= stop), { ...upLone, span: true },
+        ...(next ? [] : [{ name: BY_ID[r.resort].name, along: r.len, s: CLOSED, since: upLone.since, span: true }])].sort((m, n) => m.along - n.along);
+    }
+    if (homeLone) {
+      const prev = r.homeControls.filter(c => c.span && c.s === CLOSED && c.along < homeLone.along - 300).at(-1), stop = prev ? prev.along : 0;
+      r.homeSegs = overlay(r.homeSegs, stop, homeLone.along, CLOSED);
+      r.homeControls = [...(prev ? [] : [{ name: r.from, along: 0, s: CLOSED, since: homeLone.since, span: true }]), { ...homeLone, span: true },
+        ...r.homeControls.filter(c => c.along > homeLone.along + 300 || c.along <= stop)].sort((m, n) => m.along - n.along);
+      drawn.push({ a: stop, b: homeLone.along });
     }
     // r.upSegs keeps the real going-up levels (the detour check reads them); r.segs adds those drawn-only spans.
     r.upSegs = r.segs;
@@ -1277,7 +1341,7 @@ function closureItem(x) {
   const l = x.c.location, to = l.end?.endLocationName && l.end.endLocationName !== l.begin.beginLocationName ? l.end.endLocationName : '';
   const where = to ? `${esc(l.begin.beginLocationName)} → ${esc(to)}` : `${esc(t('near'))} ${esc(l.begin.beginLocationName)}`;
   const mp = x.b - x.a > 400 ? `${milepost(x.a)}–${mi(x.b)}` : milepost(x.p.along);
-  return `<li><b class="${/full/i.test(cl.typeOfClosure) ? 'risk-high' : 'risk-mod'}">${esc(t(cl.typeOfClosure))}</b> ${where} (${esc(mp)}, ${esc(t(l.travelFlowDirection))}): ${esc(cl.typeOfWork)} · ${when}</li>`;
+  return `<li><b class="${/full/i.test(cl.typeOfClosure) ? 'risk-high' : 'risk-mod'}">${esc(t(cl.typeOfClosure))}</b> ${where} (${esc(mp)}, ${esc(t(l.travelFlowDirection))}): ${esc(x.c.fromText ? t('from Caltrans highway conditions') : cl.typeOfWork)} · ${when}</li>`;
 }
 function segments(r, cps, home) {
   if (!cps.length) return [{ a: 0, b: r.len, s: null }];
