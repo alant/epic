@@ -9,16 +9,17 @@ const page = loadPage();
 const CC = fixture('cc-d10-2026-12-26.json');
 const LCS = fixture('lcs-d10-2026-12-26.json');
 const DETOUR = fixture('drive-heavenly-up-2026-12-26.json');  // 103 mi via SR-88 → SR-89, against the route's 71
-// Without the Dew Drop checkpoint (closed eastbound, 3 km before the detour joins), so the only closed one left on its
+// Without the Dew Drop checkpoint (closed eastbound, about 4 km before the detour joins), so the only closed one left on its
 // way is Red Lake Creek, closed westbound.
 const CC_NO_DEW_DROP = CC.filter(c => c.location.locationName !== 'DEW DROP');
 
 // Loads routes.json and the given Caltrans feeds, the way loadRoads() leaves them, and matches them to the routes.
+// The page is shared by every test, so the drive times one test sets are cleared here too.
 function roads({ cc = CC, lcs = LCS, road = null } = {}) {
   const { data } = page;
   data.routes = routes();
   data.routes.forEach(page.prepRoute);
-  Object.assign(data, { cc: structuredClone(cc), lcs: structuredClone(lcs), cctv: [], cms: [], road: structuredClone(road) });
+  Object.assign(data, { cc: structuredClone(cc), lcs: structuredClone(lcs), cctv: [], cms: [], road: structuredClone(road), drive: null });
   page.matchRoads();
   return Object.fromEntries(data.routes.map(r => [r.id, r]));
 }
