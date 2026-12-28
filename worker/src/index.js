@@ -20,7 +20,7 @@ import { DurableObject } from 'cloudflare:workers';
 const ORIGINS = [/^https:\/\/epic\.ahtang\.com$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 const UA = 'epic.ahtang.com (+https://epic.ahtang.com; conditions page)';
 // Bump SHAPE when an answer's JSON shape changes, so the Refresher drops stored answers from the old code at once.
-const SHAPE = 13;
+const SHAPE = 16;
 // How long an answer counts as fresh: the full TTL for any 200, even a partial one (retrying every minute because one
 // TomTom leg keeps failing would multiply TomTom calls ~10x and use up the daily quota), 60 s for a full failure.
 const ttlOf = (kind, status) => status === 200 ? TTL[kind] : 60;
@@ -70,7 +70,10 @@ async function chpIncidents() {
 
 // ---------- Caltrans highway conditions text ----------
 // roads.dot.ca.gov shows one <h3> per highway, then [AREA] headings and <p> items. Only the Sierra and Tahoe areas
-// are kept; the Bay Area and Sacramento items don't matter for the drive.
+// are kept; the Bay Area and Sacramento items don't matter for the drive. SR-267 is listed only under [IN THE
+// NORTHERN CALIFORNIA AREA], and all of it (Truckee to Kings Beach) is mountain road, so all of it is kept: before
+// Dec 2026 the area filter dropped every SR-267 item. SR-89's northern area (Bliss State Park to Sierraville and
+// north) isn't on any route; the Carson Pass route uses only its stretch south of Meyers.
 const HIGHWAYS = ['80', '50', '88', '89', '267'];
 const BOILER = /Please research chain control locations|No traffic restrictions are reported/i;
 const clean = s => s.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
@@ -89,7 +92,7 @@ async function highwayText() {
       const text = clean(p[1].replace(/<strong>\[[^\]]+\]<\/strong>/, ''));
       if (cur && text && !BOILER.test(text)) cur.items.push(text);
     }
-    out[route] = sections.filter(s => /SIERRA|TAHOE/i.test(s.area) && s.items.length);
+    out[route] = sections.filter(s => (route === 'SR-267' || /SIERRA|TAHOE/i.test(s.area)) && s.items.length);
   }
   if (!Object.keys(out).length) throw new Error('Caltrans highway info: no highway sections found on roads.dot.ca.gov (page layout changed?)');
   return { asOf, highways: out };
@@ -286,6 +289,29 @@ async function snowReport(id) {
   return out;
 }
 const liftState = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');  // "On-Hold" / "OnHold" → "onhold"
+// The resort's lift hours today, ["09:00", "16:00"]: its own "Hours of Operation" in the terrain page's summary block
+// (`terrain_summary__hours_body`: "9am - 4pm" at Heavenly, "9:00 a.m. - 4:00 p.m." at Northstar, "OPEN 9AM- 4PM" at
+// Kirkwood, Dec 2026). Without it, the most common OpenTime–CloseTime pair among the feed's lifts, when at least 3 list
+// both; otherwise null. `other` lists the lifts that keep other hours, [{ name, open, close }], in the feed's order,
+// for the page's footnote (Northstar's Highlands Gondola 7:45–8pm to the village, Heavenly's Galaxy and Mott 10–3);
+// lifts with no times listed are left out, since their hours aren't known.
+function postedHours(html) {
+  const m = html.match(/terrain_summary__hours_body[^>]*>([^<]*)</);
+  const t = m && m[1].match(/(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m\.?\s*(?:-|–|—|to)\s*(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m/i);
+  if (!t) return null;
+  const hm = (h, mm, ap) => `${String(+h % 12 + (/p/i.test(ap) ? 12 : 0)).padStart(2, '0')}:${mm || '00'}`;
+  return [hm(t[1], t[2], t[3]), hm(t[4], t[5], t[6])];
+}
+function liftHours(lifts, html) {
+  const hhmm = v => /^\d{1,2}:\d{2}$/.test(v || '') ? v.padStart(5, '0') : null;
+  const timed = lifts.map(l => ({ name: l.Name, open: hhmm(l.OpenTime), close: hhmm(l.CloseTime) })).filter(l => l.open && l.close);
+  const mode = vs => { const n = {}; for (const v of vs) n[v] = (n[v] || 0) + 1; return Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b))[0]; };
+  // The most common open–close pair, not each end on its own: two lifts 8:30–4, one 9–3 and one 9–4:30 would give
+  // 9–4, which no lift keeps, and put every lift in the footnote.
+  const hours = postedHours(html) ?? (timed.length >= 3 ? mode(timed.map(l => `${l.open}|${l.close}`)).split('|') : null);
+  if (!hours) return { hours: null, other: [] };
+  return { hours, other: timed.filter(l => l.open !== hours[0] || l.close !== hours[1]) };
+}
 async function terrain(id) {
   const { html, url } = await resortPage(id, 'terrain-and-lift-status');
   const f = embedded(html, 'TerrainStatusFeed', url);
@@ -296,6 +322,7 @@ async function terrain(id) {
   const summary = at < 0 ? '' : clean(html.slice(at, at + 30000));
   const pair = re => { const m = summary.match(re); return m && +m[2] > 0 ? [+m[1], +m[2]] : null; };
   const by = st => lifts.filter(l => liftState(l.Status) === st);
+  const hrs = liftHours(lifts, html);
   // Trails open per area as the resort's own lift-status page groups them, in its order, without empty areas
   // ("All Summer Terrain") and cross-country.
   const areas = (f.GroomingAreas || []).filter(a => a.Trails?.length && !/cross country|nordic/i.test(a.Name))
@@ -305,7 +332,7 @@ async function terrain(id) {
     trails: pair(/(\d+)\s*\/\s*(\d+)\s*trails\s+open/i) ?? [trails.filter(t => t.IsOpen).length, trails.length],
     lifts: pair(/(\d+)\s*\/\s*(\d+)\s*lifts\s+open/i) ?? [by('open').length, lifts.length],
     open: by('open').length, scheduled: by('scheduled').length, hold: by('onhold').map(l => l.Name),
-    groomed: trails.filter(t => t.IsGroomed).length,
+    groomed: trails.filter(t => t.IsGroomed).length, hours: hrs.hours, hoursOther: hrs.other,
   };
 }
 // 'live' (a JPEG), 'offline' (Brown Rice's "scheduled to be offline" PNG, which it serves with a 200), 'error', or
