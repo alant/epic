@@ -1,0 +1,800 @@
+[
+ {
+  "location": {
+   "locationName": "KIRKWOOD (ALP)",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.702700",
+   "longitude": "-120.071500"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:11:18"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "EAST OF CAPLES LAKE - CARSON PASS",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.706480",
+   "longitude": "-120.043000"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-11-18",
+    "statusTime": "22:42:33"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "RED LAKE CREEK",
+   "route": "SR-88",
+   "direction": "West",
+   "latitude": "38.713620",
+   "longitude": "-119.955230"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:11:18"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "RED LAKE CREEK - CARSON PASS",
+   "route": "SR-88",
+   "direction": "West",
+   "latitude": "38.713630",
+   "longitude": "-119.955220"
+  },
+  "statusData": {
+   "status": "ROAD CLOSED",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "14:16:36"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "PICKETT'S JUNCTION",
+   "route": "SR-88",
+   "direction": "West",
+   "latitude": "38.775100",
+   "longitude": "-119.927800"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:38:44"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "PICKETT'S JUNCTION",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.776700",
+   "longitude": "-119.922700"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:38:44"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "CRYSTAL SPRINGS",
+   "route": "SR-88",
+   "direction": "West",
+   "latitude": "38.767240",
+   "longitude": "-119.845150"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "09:06:37"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "PAYNESVILLE",
+   "route": "SR-88",
+   "direction": "West",
+   "latitude": "38.812600",
+   "longitude": "-119.779130"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "14:13:20"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "MONITOR PASS",
+   "route": "SR-89",
+   "direction": "East",
+   "latitude": "38.660550",
+   "longitude": "-119.726350"
+  },
+  "statusData": {
+   "status": "ROAD CLOSED",
+   "statusTimestamp": {
+    "statusDate": "2026-11-13",
+    "statusTime": "08:01:39"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "MARKLEEVILLE",
+   "route": "SR-89",
+   "direction": "North",
+   "latitude": "38.695610",
+   "longitude": "-119.780920"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "11:57:48"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "PICKETTS JUNCTION",
+   "route": "SR-89",
+   "direction": "North",
+   "latitude": "38.779400",
+   "longitude": "-119.919100"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:37:27"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "WOODFORDS",
+   "route": "SR-89",
+   "direction": "South",
+   "latitude": "38.773570",
+   "longitude": "-119.819980"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "11:57:48"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "ALP/ELD CNTY LINE LUTHER PASS",
+   "route": "SR-89",
+   "direction": "South",
+   "latitude": "38.787100",
+   "longitude": "-119.942800"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:37:27"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "6 MILES EO JACKSON",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.385300",
+   "longitude": "-120.687600"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-02-19",
+    "statusTime": "15:08:52"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "PINE GROVE",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.407900",
+   "longitude": "-120.650300"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-02-19",
+    "statusTime": "15:08:52"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "RED CORRAL",
+   "route": "SR-88",
+   "direction": "West",
+   "latitude": "38.415100",
+   "longitude": "-120.611200"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-02-19",
+    "statusTime": "15:08:52"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "RED CORRAL",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.418080",
+   "longitude": "-120.609100"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-02-19",
+    "statusTime": "15:08:52"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "CEDAR MILL",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.434140",
+   "longitude": "-120.561130"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "06:58:44"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "BUCKHORN",
+   "route": "SR-88",
+   "direction": "West",
+   "latitude": "38.443300",
+   "longitude": "-120.536600"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-11-20",
+    "statusTime": "11:42:00"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "BUCKHORN",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.445100",
+   "longitude": "-120.531600"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "11:42:00"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "OK CORRAL",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.477000",
+   "longitude": "-120.524300"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "09:47:19"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "DEW DROP",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.514300",
+   "longitude": "-120.482500"
+  },
+  "statusData": {
+   "status": "ROAD CLOSED",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "13:50:09"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "COOK'S STATION",
+   "route": "SR-88",
+   "direction": "West",
+   "latitude": "38.527200",
+   "longitude": "-120.432400"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "12:03:46"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "COOK'S STATION",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.528800",
+   "longitude": "-120.426900"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "11:42:00"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "HAM'S STATION",
+   "route": "SR-88",
+   "direction": "West",
+   "latitude": "38.544630",
+   "longitude": "-120.377260"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "11:48:00"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "HAM'S STATION",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.544620",
+   "longitude": "-120.371030"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "12:02:54"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "LUMBER YARD",
+   "route": "SR-88",
+   "direction": "West",
+   "latitude": "38.547960",
+   "longitude": "-120.306540"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "12:02:54"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "LUMBER YARD",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.556250",
+   "longitude": "-120.293820"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:25:59"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "PEDDLER VISTA",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.563400",
+   "longitude": "-120.269300"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:25:59"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "IRON MT RD",
+   "route": "SR-88",
+   "direction": "West",
+   "latitude": "38.624980",
+   "longitude": "-120.200050"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:25:59"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "IRON MT RD",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.625150",
+   "longitude": "-120.198200"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:25:59"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "SILVER LAKE",
+   "route": "SR-88",
+   "direction": "West",
+   "latitude": "38.667610",
+   "longitude": "-120.122230"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:25:59"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "SILVER LAKE",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.667760",
+   "longitude": "-120.122180"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:15:25"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "MARTIN MEADOW",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.696900",
+   "longitude": "-120.120100"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:15:25"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "2 MILES WO KIRKWOOD - CARSON SPUR",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.705560",
+   "longitude": "-120.108980"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "07:22:03"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "KIRKWOOD",
+   "route": "SR-88",
+   "direction": "West",
+   "latitude": "38.699970",
+   "longitude": "-120.080170"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:15:25"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "KIRKWOOD",
+   "route": "SR-88",
+   "direction": "East",
+   "latitude": "38.700400",
+   "longitude": "-120.078200"
+  },
+  "statusData": {
+   "status": "R-2",
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:15:25"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ },
+ {
+  "location": {
+   "locationName": "KIRKWOOD - CARSON SPUR",
+   "route": "SR-88",
+   "direction": "West",
+   "latitude": "38.700500",
+   "longitude": "-120.078300"
+  },
+  "statusData": {
+   "status": "R-0",
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "07:22:03"
+   }
+  },
+  "inService": "true",
+  "recordTimestamp": {
+   "recordDate": "2026-12-26",
+   "recordTime": "19:08:02"
+  }
+ }
+]

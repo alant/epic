@@ -1926,8 +1926,8 @@ function detourHits(d) {
     else if (!hits.some(h => h.name === l.locationName && h.s === s)) hits.push({ name: l.locationName, road: l.route, s, along: p.along });
   }
   // A detour can join a closed or held stretch past its first checkpoint and leave by the far one, which faces the
-  // other way: on 2026-12-26 Heavenly's went up Mormon Emigrant Trail onto SR-88 at Iron Mountain Rd, inside the
-  // Dew Drop → Red Lake Road closure, and out past Red Lake Creek (closed westbound). So the stretches the routes
+  // other way: on 2026-12-26 Heavenly's joined SR-88 near Cook's Station, about 4 km past the Dew Drop checkpoint and inside
+  // the Dew Drop → Red Lake Road closure, and left past Red Lake Creek (closed westbound). So the stretches the routes
   // already show held or closed (station pairs and full closures) count too, when the detour runs along one for a
   // kilometer in that direction (not just crossing or touching it). Going up that's r.upSegs, not r.segs, which also
   // draws closures that are only coming home.
