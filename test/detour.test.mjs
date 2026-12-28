@@ -14,11 +14,11 @@ const DETOUR = fixture('drive-heavenly-up-2026-12-26.json');  // 103 mi via SR-8
 const CC_NO_DEW_DROP = CC.filter(c => c.location.locationName !== 'DEW DROP');
 
 // Loads routes.json and the given Caltrans feeds, the way loadRoads() leaves them, and matches them to the routes.
-function roads({ cc = CC, lcs = LCS } = {}) {
+function roads({ cc = CC, lcs = LCS, road = null } = {}) {
   const { data } = page;
   data.routes = routes();
   data.routes.forEach(page.prepRoute);
-  Object.assign(data, { cc: structuredClone(cc), lcs: structuredClone(lcs), cctv: [], cms: [] });
+  Object.assign(data, { cc: structuredClone(cc), lcs: structuredClone(lcs), cctv: [], cms: [], road: structuredClone(road) });
   page.matchRoads();
   return Object.fromEntries(data.routes.map(r => [r.id, r]));
 }
@@ -85,4 +85,141 @@ test('a detour that only crosses a closed stretch is not blocked', () => {
   // West to east across SR-88 at Silver Lake, where it runs north: a few hundred meters near it, never a kilometer.
   const d = { minutes: 200, miles: 90, roads: [], shape: [[38.68, -120.17], [38.68, -120.07]] };
   assert.deepEqual(Array.from(page.detourHits(d)).filter(h => h.s >= 4), []);
+});
+
+// Heavenly coming home on 2026-12-26: TomTom's fastest way left US-50 (103 mi via SR-89 → SR-88), so the card shows the
+// usual way's time, 3 h 48 min, from the extra `usual` call. That call didn't ask for traffic times, so the card gave
+// no "+… traffic" for it. The saved answer is from before the fix; `typical` below is what the fixed Worker adds.
+const HOME = fixture('drive-heavenly-home-2026-12-26.json');
+const homeLeg = usual => {
+  roads();
+  page.data.drive = { heavenly: { home: { ...structuredClone(HOME), usual } } };
+  return page.drv('heavenly', 'home');
+};
+const heavenly = () => page.data.routes.find(r => r.id === 'heavenly');
+
+test("a detour leg shows the usual way's traffic delay (Heavenly coming home, 2026-12-26)", () => {
+  const d = homeLeg({ ...HOME.usual, typical: 95, delay: 133 });
+  assert.equal(d.detour, true);
+  assert.equal(page.slowBy(d), 228 - 95);
+  const html = page.driveHtml(heavenly(), 'home');
+  assert.match(html, /3 h 48 min/);
+  assert.match(html, /\+2 h 13 min traffic/);
+  assert.match(html, /risk-high/);
+  assert.match(html, /usually 1 h 35 min/);
+});
+
+test("a detour's own typical time isn't taken as the usual way's", () => {
+  // The saved answer, from before the Worker sent the usual way's typical: no delay to show, and no wrong one.
+  const d = homeLeg(HOME.usual);
+  assert.equal(page.slowBy(d), 0);
+  assert.doesNotMatch(page.driveHtml(heavenly(), 'home'), /traffic/);
+});
+
+test('a detour shown alone, with no usual way, has no delay', () => {
+  const d = homeLeg(undefined);
+  assert.equal(page.slowBy(d), 0);
+});
+
+test("the usual way's delay from the fixed Worker's own answer (Kirkwood East going up, 2026-12-26)", () => {
+  // Saved after the fix: TomTom's fastest way left the route, and the usual way carried its own typical time.
+  // Taken after SR-88 reopened, so without the morning's Caltrans closure, which would turn the leg into 🚧.
+  const KE = fixture('drive-kirkwood-east-up-2026-12-26.json');
+  roads({ cc: [], lcs: [] });
+  page.data.drive = { 'kirkwood-east': { up: structuredClone(KE) } };
+  const d = page.drv('kirkwood-east', 'up');
+  assert.equal(d.detour, true);
+  assert.equal(page.slowBy(d), KE.usual.minutes - KE.usual.typical);
+  assert.match(page.driveHtml(page.data.routes.find(r => r.id === 'kirkwood-east'), 'up'), /\+57 min traffic/);
+});
+
+// The morning of 2026-12-27: the SR-88 lane closure was gone from the feed, but DEW DROP (eastbound) still said ROAD
+// CLOSED from Saturday, and the closure itself, at the Carson Spur, was only in Caltrans' highway text. The chain
+// stations were as saved on 2026-12-26 (the screenshot that morning matched them, "since Sat 1:50 PM"). The text
+// wasn't saved: road-sr88-2026-12-27.json is copied from that screenshot.
+const ROAD = fixture('road-sr88-2026-12-27.json');
+const mile = m => Math.round(m / 1609.34 * 10) / 10;
+const closedSpans = segs => Array.from(segs.filter(g => g.s === page.CLOSED), g => [mile(g.a), mile(g.b)]);
+// Joins touching closed segments, so a span drawn in two pieces reads as one.
+const closedRuns = segs => closedSpans(segs).reduce((out, [a, b]) => {
+  const last = out.at(-1);
+  if (last && Math.abs(last[1] - a) < 0.2) last[1] = b; else out.push([a, b]);
+  return out;
+}, []);
+const spur = (extra = []) => roads({ lcs: extra, road: ROAD }).kirkwood;
+
+test('a lone closed checkpoint is closed to the resort, not just to the next station (2026-12-27)', () => {
+  // Without the text: before, the strip showed Closed for the 3 mi from Dew Drop to Cook's Station, then R0.
+  const { kirkwood } = roads({ lcs: [] });
+  assert.deepEqual(closedRuns(kirkwood.segs), [[23.6, 57]]);
+  assert.deepEqual(names(kirkwood.controls.filter(c => c.s === page.CLOSED)), ['DEW DROP', 'Kirkwood']);
+  assert.equal(kirkwood.closedUp, true);
+  assert.equal(kirkwood.closedHome, false);
+});
+
+test("the Carson Spur closure from Caltrans' text closes Kirkwood coming home (2026-12-27)", () => {
+  // Coming home showed R2 and 🚗 1 h 7 min across the closure.
+  const kirkwood = spur();
+  assert.deepEqual(closedRuns(kirkwood.homeSegs), [[54, 55.5]]);
+  assert.equal(kirkwood.closedHome, true);
+  page.data.drive = { kirkwood: { home: { minutes: 67, typical: 65, delay: 0, miles: 57 } } };
+  assert.equal(page.drv('kirkwood', 'home').closed, true);
+  // Going up, Dew Drop's closed checkpoint runs on into the Spur closure, with no open stretch between.
+  assert.deepEqual(closedRuns(kirkwood.segs), [[23.6, 55.5]]);
+  assert.deepEqual(names(kirkwood.controls.filter(c => c.s === page.CLOSED)), ['DEW DROP', '3.5 mi east of Silver Lake', 'Kirkwood /Carson Spur/']);
+});
+
+test("a text closure with an end off the route isn't clipped onto it", () => {
+  // Kirkwood's station is under 600 m from the Carson Pass route's end, but the Spur closure is west of the resort.
+  const { 'kirkwood-east': east } = roads({ lcs: [], road: ROAD });
+  assert.equal(east.closures.some(x => x.c.fromText), false);
+  assert.equal(east.closedHome, false);
+});
+
+test("a sentence that names no stations isn't read as a closure", () => {
+  const road = structuredClone(ROAD);
+  road.highways['SR-88'][0].items = ['Is closed from 7 pm to 6 am nightly (Amador Co) - Due to construction'];
+  assert.equal(roads({ lcs: [], road }).kirkwood.closures.length, 0);
+});
+
+// The saved SR-88 lane closure, made only scheduled (starting in 2 hours), or moved to cover part of the Spur.
+const scheduled = () => {
+  const c = structuredClone(LCS[0]);
+  c.closure.code1097.isCode1097 = 'false';
+  c.closure.closureTimestamp.closureStartEpoch = String(Math.round(Date.now() / 1000) + 7200);
+  return c;
+};
+const partOfSpur = () => {
+  const c = structuredClone(LCS[0]);
+  Object.assign(c.location.begin, { beginLatitude: '38.69997', beginLongitude: '-120.08017', beginLocationName: 'Kirkwood (West)' });
+  Object.assign(c.location.end, { endLatitude: '38.7027', endLongitude: '-120.0715', endLocationName: 'Kirkwood (ALP)' });
+  return c;
+};
+
+test("a lane closure only scheduled doesn't drop the text's closure that is in place", () => {
+  const kirkwood = spur([scheduled()]);
+  assert.deepEqual(closedRuns(kirkwood.homeSegs), [[54, 55.5]]);
+  assert.equal(kirkwood.closedHome, true);
+});
+
+test("a lane closure covering part of the text's closure keeps the rest closed", () => {
+  const kirkwood = spur([partOfSpur()]);
+  assert.deepEqual(closedRuns(kirkwood.homeSegs), [[54, 55.5]]);
+});
+
+test('a lane closure in place covering the same stretch names it in the chain list', () => {
+  // The saved Dew Drop → Red Lake Road closure: its ends replace the text's inside it.
+  const kirkwood = spur(LCS);
+  assert.deepEqual(closedRuns(kirkwood.homeSegs), [[23.7, 57]]);
+  assert.deepEqual(names(kirkwood.homeControls.filter(c => c.s === page.CLOSED)), ['Dew Drop Road (East)', 'Kirkwood']);
+});
+
+test('closures name their source only when the list mixes text and lane closures', () => {
+  const text = c => c.replace(/<[^>]+>/g, '');
+  const mixed = spur([partOfSpur()]).closures.map(x => text(page.closureItem(x, true)));
+  assert.equal(mixed.length, 2);
+  assert.match(mixed.find(s => /Silver Lake/.test(s)), /from Caltrans highway conditions/);
+  assert.match(mixed.find(s => /Kirkwood \(West\)/.test(s)), /from Caltrans lane closures/);
+  const lane = roads().kirkwood.closures.map(x => text(page.closureItem(x, false)));
+  assert.doesNotMatch(lane.join(' '), /from Caltrans/);
 });
