@@ -30,3 +30,13 @@ test('truck-only Caltrans items', () => {
   assert.equal(truckOnly('Chains are required on all vehicles except 4-wheel-drive vehicles with snow tires on all 4 wheels from Bliss State Park to Sierraville'), false);
   assert.equal(truckOnly('Is closed from 3.5 mi east of Silver Lake to Kirkwood /Carson Spur/'), false);
 });
+
+// A district feed that never loaded makes that route's lists "unavailable", not "(0)" or "No chain controls right
+// now": SR-88 is district 10, the other highways district 3.
+test('feed gaps by district', () => {
+  const { feedGap, feedCache } = loadPage();
+  feedCache.lcs3 = [];
+  assert.deepStrictEqual(Array.from(feedGap({ highways: ['US-50', 'SR-89', 'SR-88'] }, 'lcs')), ['SR-88']);
+  assert.deepStrictEqual(Array.from(feedGap({ highways: ['I-80', 'SR-267'] }, 'lcs')), []);
+  assert.deepStrictEqual(Array.from(feedGap({ highways: ['I-80', 'SR-267'] }, 'cc')), ['I-80', 'SR-267']);
+});
