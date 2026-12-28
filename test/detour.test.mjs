@@ -184,10 +184,12 @@ test("a sentence that names no stations isn't read as a closure", () => {
 });
 
 // The saved SR-88 lane closure, made only scheduled (starting in 2 hours), or moved to cover part of the Spur.
+// A scheduled one needs its whole window in the future: the saved one ended at 8 PM on 2026-12-26, and a closure that
+// has ended is dropped before it could override anything.
 const scheduled = () => {
-  const c = structuredClone(LCS[0]);
+  const c = structuredClone(LCS[0]), start = Math.round(Date.now() / 1000) + 7200;
   c.closure.code1097.isCode1097 = 'false';
-  c.closure.closureTimestamp.closureStartEpoch = String(Math.round(Date.now() / 1000) + 7200);
+  Object.assign(c.closure.closureTimestamp, { closureStartEpoch: String(start), closureEndEpoch: String(start + 7200) });
   return c;
 };
 const partOfSpur = () => {
@@ -199,6 +201,10 @@ const partOfSpur = () => {
 
 test("a lane closure only scheduled doesn't drop the text's closure that is in place", () => {
   const kirkwood = spur([scheduled()]);
+  // It's listed, overlapping the text's closure, so the test isn't passing on a closure that was filtered out.
+  const lane = kirkwood.closures.find(x => !x.c.fromText);
+  assert.ok(lane, 'the scheduled lane closure is listed');
+  assert.ok(lane.a < 55.5 * 1609.34 && lane.b > 54 * 1609.34, 'it overlaps the text closure');
   assert.deepEqual(closedRuns(kirkwood.homeSegs), [[54, 55.5]]);
   assert.equal(kirkwood.closedHome, true);
 });
