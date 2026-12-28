@@ -607,7 +607,7 @@
     <ul id="noteStations"></ul>
     <p id="note4"><sup aria-hidden="true">¶</sup><span data-t>Model at summit is the forecast model's estimate of snow at the resort's summit over the last 24 hours, not a measurement. It's a check on the station, which is lower down: when a storm brings more snow up high, the model shows it and the station doesn't.</span></p>
     <p id="note5"><sup aria-hidden="true">‖</sup><span data-t>In the 10-day grid, the weather icon and the high / low are for the base over the whole day, midnight to midnight, like weather apps show, so they read close to them; a day of clear and cloudy hours shows as partly cloudy, and any rain or snow shows. Snowfall is the summit's whole day. The gust is the strongest at the summit during lift hours, 9am–4pm, since that's what decides whether lifts run. Resort cards are for lift hours: the icon at the summit, and temperatures at the base and the summit (‡).</span></p>
-    <p id="note6"><sup aria-hidden="true">#</sup><span data-t>Lift hours on the resort cards are the resort's own hours of operation for today, from its lift status page; outside them, 0 lifts open is normal. Lifts that keep other hours today:</span></p>
+    <p id="note6"><sup aria-hidden="true">#</sup><span data-t>Lift hours on the resort cards are the resort's own hours of operation for today, from its lift status page; outside them, 0 lifts open is normal.</span> <span id="noteLiftsHead" data-t hidden>Lifts that keep other hours today:</span></p>
     <ul id="noteLifts" hidden></ul>
   </section>
   <p data-t>Weather forecast: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with summit and base elevations downscaled from the model. Forecast text and alerts: <a href="https://www.weather.gov/rev/" target="_blank" rel="noopener">National Weather Service</a> (in English).</p>
@@ -1912,7 +1912,8 @@ function liftsNote() {
     const other = liftSpan(ter?.hours) && (ter.hoursOther || []).filter(l => liftSpan([l.open, l.close]));
     return other?.length ? `<li>${esc(t('{resort}: {lifts}', { resort: r.name, lifts: other.map(l => `${l.name} ${liftSpan([l.open, l.close])}`).join(t(', ')) }))}</li>` : ''; }).join('');
   $('noteLifts').innerHTML = items;
-  $('noteLifts').hidden = !items;
+  // The list's lead-in goes with it, so the note doesn't end on "Lifts that keep other hours today:" over nothing.
+  $('noteLifts').hidden = $('noteLiftsHead').hidden = !items;
 }
 const modelFn = () => `<sup><a class="fn" href="#note4" title="${esc(t('A model estimate, not a measurement'))}">¶</a></sup>`;
 const liftFn = () => `<sup><a class="fn" href="#note2" title="${esc(t('During lift hours, 9am–4pm'))}">‡</a></sup>`;
