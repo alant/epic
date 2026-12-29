@@ -2412,6 +2412,9 @@ if (window.L?.Tooltip) {
     if (dx || dy) L.DomUtil.setPosition(el, L.DomUtil.getPosition(el).add([dx, dy]));
   };
 }
+// A layer with both a hover tooltip and a tap popup. Leaflet also opens the tooltip on a tap in any touch browser, so a
+// tap on Donner Pass Road showed the same text twice on a phone (Dec 2026): the popup closes the tooltip.
+const tipPop = (layer, tip, pop, opts) => layer.bindTooltip(tip, opts).bindPopup(pop).on('popupopen', () => layer.closeTooltip());
 // The camera map and the road map: OpenStreetMap tiles and the resort pins, fitted to the picked route.
 // How far a hovered camera or road pin rises: over the resort labels (zIndexOffset 10000) as well as the other pins.
 const RISE = 20000;
@@ -2499,17 +2502,17 @@ function drawRoutes(layer, sel, detours) {
   for (const r of data.areaRoads || []) for (const s of r.avoid ? [] : r.segs ? bothWays(r) : [{ a: 0, b: r.len, s: null }]) {
     const line = L.polyline(slice(r, s.a, s.b), { color: s.s == null ? css('--cnone') : css(`--c${s.s}`), ...THIN }).addTo(layer);
     if (r.highways.length) { line.bindTooltip(`${r.name}: ${s.s == null ? t('no chain-control data') : t(CHAIN_TEXT[s.s])}`, { sticky: true }); continue; }
-    line.bindTooltip(`${r.name}: ${t('no live data in Nevada, see nvroads.com')}`, { sticky: true })
-      .bindPopup(`<b>${esc(r.name)}</b><br>${esc(t('Nevada: no live data here.'))} <a href="https://www.nvroads.com/" target="_blank" rel="noopener">${esc(t('Check Nevada 511 (nvroads.com)'))}</a>`);
+    tipPop(line, `${r.name}: ${t('no live data in Nevada, see nvroads.com')}`,
+      `<b>${esc(r.name)}</b><br>${esc(t('Nevada: no live data here.'))} <a href="https://www.nvroads.com/" target="_blank" rel="noopener">${esc(t('Check Nevada 511 (nvroads.com)'))}</a>`, { sticky: true });
   }
   for (const r of data.areaRoads || []) if (r.segs && !r.avoid) closedMarks(layer, r, bothWays(r), r.name);
   // Roads beside a route that navigation apps can send people onto when it backs up, but that are no way around it in
   // winter (`avoid` in tahoe-roads.json): dotted, with a 🚫 at the middle, the reason on hover and, on a phone, a tap.
   for (const r of data.areaRoads || []) if (r.avoid) {
     const why = `<b>${esc(r.name)}</b>${AVOID[r.id] ? `<br>${esc(t(AVOID[r.id]))}` : ''}`;
-    L.polyline(r.line, { color: css('--ink'), weight: 3, opacity: .55, dashArray: '1 6', lineCap: 'round' }).addTo(layer).bindTooltip(why, { sticky: true }).bindPopup(why);
-    L.marker(slice(r, r.len / 2, r.len / 2)[0], { icon: L.divIcon({ className: 'avoidpin', html: '🚫', iconSize: [18, 18] }), keyboard: false, zIndexOffset: -1500 })
-      .addTo(layer).bindTooltip(why).bindPopup(why);
+    tipPop(L.polyline(r.line, { color: css('--ink'), weight: 3, opacity: .55, dashArray: '1 6', lineCap: 'round' }).addTo(layer), why, why, { sticky: true });
+    tipPop(L.marker(slice(r, r.len / 2, r.len / 2)[0], { icon: L.divIcon({ className: 'avoidpin', html: '🚫', iconSize: [18, 18] }), keyboard: false, zIndexOffset: -1500 })
+      .addTo(layer), why, why);
   }
   // The picked route last, so nothing crosses it, over a casing (a light outline with a faint dark edge, in the page's
   // panel color so it works in dark mode too): only a little thicker than the rest, it was hard to pick out (Dec 2026).
