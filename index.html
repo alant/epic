@@ -1300,8 +1300,12 @@ function matchRoads() {
       // Going up, a's level ran on past b to the next station that way, and coming home b's ran back past a; on a road
       // around the lake that's all closed on the map, though Caltrans closes just the pair ("closed from Emerald Bay to
       // Bliss Park", 2026-12-29). There those overhangs are left to the other direction's level (bothWays()).
+      // Not when the far station is itself at that level facing on (its own checkpoint, going up at b or coming home
+      // at a): then the next stretch is held or closed in its own right. Read before cut() below replaces those stations.
       if (r.area) {
-        const up = r.segs.find(g => g.a === b.along && g.s === L), home = r.homeSegs.find(g => g.b === a.along && g.s === L);
+        const own = (cps, x) => cps.some(c => c.along === x && c.s === L);
+        const up = !own(r.controls, b.along) && r.segs.find(g => g.a === b.along && g.s === L);
+        const home = !own(r.homeControls, a.along) && r.homeSegs.find(g => g.b === a.along && g.s === L);
         if (up) r.segs = overlay(r.segs, up.a, up.b, null);
         if (home) r.homeSegs = overlay(r.homeSegs, home.a, home.b, null);
       }
@@ -2418,7 +2422,7 @@ function renderCams(fit) {
   // The detours are in the key, since a partial Caltrans refresh can block or clear one without moving loaded.roads.
   const detours = mapDetours(sel);
   const detourKey = detours.map(x => `${x.dir}:${x.d.miles}:${x.d.hits?.worst ?? ''}`).join();
-  const mapKey = `${sel.id}|${loaded.roads}|${data.driveAt || 0}|${detourKey}|${isDark()}|${lang()}|${state.units.dist}`;
+  const mapKey = `${sel.id}|${loaded.roads}|${data.areaRoads?.length || 0}|${data.driveAt || 0}|${detourKey}|${isDark()}|${lang()}|${state.units.dist}`;
   if (map && map._epicKey !== mapKey) {
     map._epicKey = mapKey;
     routeLayer.clearLayers();
@@ -2574,7 +2578,7 @@ function renderRoadMap() {
   if (roadMap._route !== sel.id) { roadMap._route = sel.id; fit = true; }
   // Redrawn only when a pin or line changed, so an open popup survives the every-minute re-render; the popups' text
   // (a CHP update, Caltrans rewording an item, "12 min ago") is refreshed in place below.
-  const key = `${sel.id}|${loaded.roads}|${data.driveAt || 0}|${detours.map(x => x.dir + x.d.miles).join()}|${isDark()}|${lang()}|${state.units.dist}|${items.map(e => [e.n, e.kind, e.at, e.tip, e.span ? [e.span.a, e.span.b] : '']).join('|')}`;
+  const key = `${sel.id}|${loaded.roads}|${data.areaRoads?.length || 0}|${data.driveAt || 0}|${detours.map(x => x.dir + x.d.miles).join()}|${isDark()}|${lang()}|${state.units.dist}|${items.map(e => [e.n, e.kind, e.at, e.tip, e.span ? [e.span.a, e.span.b] : '']).join('|')}`;
   if (roadMap._epicKey !== key) {
     roadMap._epicKey = key;
     roadLayer.clearLayers(); roadMarkers.clear();
@@ -2866,8 +2870,10 @@ async function buildImage(mode) {
         // Its other way in, while this one is shut (as on the page): one line, each direction's level and time.
         const a = altShown(x);
         if (a) {
+          // TomTom finding no way along it (usual.blocked) says so, as on the page, rather than an unmarked detour time.
           const leg = dir => { const d = drv(a.id, dir), lvl = dir === 'up' ? a.worst : a.worstHome, sh = d?.minutes != null && shownMin(d);
-            return `${dir === 'up' ? '↑' : '↓'} ${lvl >= 0 ? t(CHAIN_LABEL[lvl]) : ''} ${d?.closed || d?.noRoute ? '🚧' : sh?.m != null ? `🚗 ${fmtMin(sh.m)}†` : ''}`.replace(/\s+/g, ' ').trim(); };
+            const drive = d?.closed || d?.noRoute ? '🚧' : d?.usual?.blocked ? `🚗 ${blockedText(a)}` : sh?.m != null ? `🚗 ${fmtMin(sh.m)}†${sh.only ? ` (${t('detour')})` : ''}` : '';
+            return `${dir === 'up' ? '↑' : '↓'} ${lvl >= 0 ? t(CHAIN_LABEL[lvl]) : ''} ${drive}`.replace(/\s+/g, ' ').trim(); };
           y += 6; text(`${t('Other way in: {route}', { route: a.name })} · ${leg('up')} · ${leg('home')}`, P + 20, 21, 600, '#5b6875', W - 2 * P - 40);
         }
         y += 8;
@@ -3204,13 +3210,18 @@ async function roadsRound() {
       if (!data.routes.some(r => r.id === state.route)) state.route = data.routes[0].id;
       renderCams(true);
     }
-    // The roads around the lake only add map lines, so the page works without them, and the next round tries again.
-    if (!data.areaRoads) {
-      const roads = await fetchJson('tahoe-roads.json', 'routes', { timeout: 20000 }).catch(err => { report('routes', err.message, err.level); return null; });
-      if (Array.isArray(roads)) { roads.forEach(r => { r.area = true; prepRoute(r); }); data.areaRoads = roads; }
-    }
     const done = () => { renderAll(); renderUpdated(); };
+    // The roads around the lake only add map lines, so they load alongside the live data rather than ahead of it, the
+    // page works without them, and the next round tries again. Arriving after Caltrans, they're matched to it then.
+    const area = data.areaRoads ? null : fetchJson('tahoe-roads.json', 'routes', { timeout: 20000 }).then(roads => {
+      if (!Array.isArray(roads)) return;
+      roads.forEach(r => { r.area = true; prepRoute(r); });
+      data.areaRoads = roads;
+      if (data.cc) matchRoads();
+      done();
+    }).catch(err => report('routes', err.message, err.level));
     await Promise.all([
+      area,
       loadRoads().then(all => { if (all) { complete = true; loaded.roads = Date.now(); } }).then(done),
       loadRoadApi().catch(err => fail('epic-api-road', err)).then(done),
       loadDrive().catch(err => fail('epic-api-drive', err)).then(done),

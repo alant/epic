@@ -28,3 +28,16 @@ test('the other lake roads show their chain level, and Nevada has no Caltrans da
   assert.deepEqual(miles(road('luther-carson')).map(g => g[2]), [null, 2]);
   for (const id of ['nv-east', 'nv431']) assert.deepEqual(miles(road(id)).map(g => g[2]), [null], id);
 });
+
+test("a closed station facing on past the pair keeps its own stretch closed", () => {
+  // Emerald Bay closed southbound too: going south past it is then closed in its own right, up to the next station
+  // that way (Ebrights), not left to the other direction.
+  const cc = fixture('cc-d3-2026-12-29.json'), eb = cc.find(c => c.location.locationName === 'Emerald Bay');
+  const south = structuredClone(eb); south.location.direction = 'South';
+  Object.assign(data, { cc: [...cc, south] });
+  page.matchRoads();
+  const closed = miles(road('sr89-west')).filter(g => g[2] === page.CLOSED);
+  assert.deepEqual(closed, [[16, 23, page.CLOSED]]);
+  Object.assign(data, { cc });
+  page.matchRoads();
+});
