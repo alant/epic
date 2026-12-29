@@ -432,10 +432,17 @@
   .cam figcaption .badge { font-size: 10px; padding: 0 4px; }
   .pin { background: var(--panel); color: var(--ink); border: 2px solid var(--pc, #333); border-radius: 50%; width: 22px !important; height: 22px !important;
     margin: -11px 0 0 -11px !important; display: flex; align-items: center; justify-content: center; font: 700 10px/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
-  .pin.hl { background: var(--accent); color: #fff; transform: scale(1.25); z-index: 1000 !important; }
+  .pin.hl { background: var(--accent); color: #fff; transform: scale(1.25); z-index: 30000 !important; }  /* over the resort labels, like a hovered pin (RISE) */
   .closepin { display: grid; place-items: center; background: var(--panel); border: 2px solid var(--c5); border-radius: 50%; font-size: 14px; line-height: 1; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
-  .resortpin { background: var(--rb); color: var(--rci); border: 1px solid var(--rc); border-radius: 6px; padding: 2px 6px; font: 700 11px/1.3 system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.4);
+  .avoidpin { display: grid; place-items: center; background: var(--panel); border: 1.5px solid var(--muted); border-radius: 50%; font-size: 10px; line-height: 1; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .resortpin { background: var(--rb); color: var(--rci); border: 1px solid var(--rc); border-radius: 6px; padding: 2px 6px; font: 700 11px/1.3 system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.4); pointer-events: none;
     width: auto !important; height: auto !important; transform: translate(-50%, -50%); display: inline-block; }
+  /* The other ski areas (OTHER_RESORTS): a colored dot and a plain label (placed by placeOtherLabels()), a step below
+     .resortpin's filled, bold box. */
+  .otherpin i { display: block; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: var(--oc); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.3); }
+  .otherpin span { position: absolute; visibility: hidden; font: 600 10.5px/1.2 system-ui, sans-serif; color: var(--ink); opacity: .8; white-space: nowrap;
+    text-shadow: 0 0 2px var(--panel), 0 0 2px var(--panel), 0 0 3px var(--panel), 0 0 4px var(--panel); pointer-events: none; }
+  .otherpin span.on { visibility: visible; }
   /* The road map (#roadMap): the chain controls go full width above it, and the map (left) and the lists (right, like
      the cameras) start level, the lists' entries carrying the same numbered pins. Its toggles top the lists they serve. */
   .route .mapopts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 6px 0 2px; font-size: 13px; }
@@ -463,7 +470,7 @@
   .ipin.k-chp { background: var(--bad); } .ipin.k-closed { background: var(--c5); } .ipin.k-control { background: var(--warn); }
   .ipin.k-text { background: var(--accent); } .ipin.k-sign { background: #111; color: #ffb000; border-radius: 3px; }
   .ipin.off { background: transparent; color: var(--muted); border: 1px dashed var(--muted); box-shadow: none; }
-  .ipin.hl { transform: scale(1.35); outline: 2px solid var(--ink); z-index: 1000 !important; }
+  .ipin.hl { transform: scale(1.35); outline: 2px solid var(--ink); z-index: 30000 !important; }
   /* A numbered entry: its pin where the bullet was. */
   .route li[data-pin] { list-style: none; position: relative; }
   .route li[data-pin] > .ipin { position: absolute; left: -22px; top: 0; }
@@ -701,6 +708,25 @@ const RESORTS = [
       'OpenSnow': 'https://opensnow.com/location/kirkwood/snow-summary' } },
 ];
 const BY_ID = Object.fromEntries(RESORTS.map(r => [r.id, r]));
+// The other Tahoe ski areas, on both maps for orientation only (none is on the Epic Pass, which goes without saying,
+// since they're nowhere else on the page; `ikon` adds the Ikon Pass to the tooltip): a small dot in each one's
+// own color (from its website, Dec 2026) with a white ring, under everything else, and a plain label wherever it has
+// room (placeOtherLabels()), so the three resorts' filled, labelled pins stay the ones that stand out. Base lodges, from
+// OpenStreetMap. The order is the labels' priority when they compete for room: Boreal first, since it's on the way to
+// Northstar (its dot is under the Boreal camera pin on I-80).
+const OTHER_RESORTS = [
+  { name: 'Boreal', lat: 39.3361, lon: -120.3502, color: '#ffd200' },
+  { name: 'Palisades Tahoe', lat: 39.1966, lon: -120.2345, color: '#004378', ikon: true },
+  { name: 'Sugar Bowl', lat: 39.3045, lon: -120.3360, color: '#002561' },
+  { name: 'Palisades Tahoe (Alpine)', lat: 39.1645, lon: -120.2385, color: '#0072bc', ikon: true },
+  { name: 'Soda Springs', lat: 39.3220, lon: -120.3800, color: '#004f71' },
+  { name: 'Donner Ski Ranch', lat: 39.3189, lon: -120.3311, color: '#153453' },
+  { name: 'Tahoe Donner', lat: 39.3508, lon: -120.2636, color: '#00bce4' },
+  { name: 'Homewood', lat: 39.0856, lon: -120.1613, color: '#00132d' },
+  { name: 'Diamond Peak', lat: 39.2541, lon: -119.9226, color: '#ff6900' },
+  { name: 'Mt. Rose', lat: 39.3283, lon: -119.8853, color: '#00b7ea' },
+  { name: 'Sierra-at-Tahoe', lat: 38.8003, lon: -120.0808, color: '#152830', ikon: true },
+];
 
 // Resort marks beside resort names in headings (cards, grid rows, charts, route tabs and card, pass table, share
 // images; not in body text), so the three are easy to tell apart on a busy page. They're our own badges: each
@@ -2333,13 +2359,23 @@ if (window.L?.Tooltip) {
   };
 }
 // The camera map and the road map: OpenStreetMap tiles and the resort pins, fitted to the picked route.
+// How far a hovered camera or road pin rises: over the resort labels (zIndexOffset 10000) as well as the other pins.
+const RISE = 20000;
 function baseMap(id) {
   const m = L.map(id, { scrollWheelZoom: false, zoomSnap: 0.5 });
   // OpenStreetMap's standard tiles (CARTO's free basemaps stopped working without a key in Dec 2026).
   // There's no dark style, so dark mode inverts them with a CSS filter on the tile pane.
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(m);
-  for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="resortpin" style="--rc:var(--${r.id});--rb:var(--${r.id}-pinbg, var(--${r.id}-bg, var(--${r.id})));--rci:var(--${r.id}-text, var(--${r.id}-ink, #fff))">${esc(r.name)}</span>` }), keyboard: false, zIndexOffset: -1000 }).addTo(m);  // under the pins, which are clickable
+  const others = OTHER_RESORTS.map(o => L.marker([o.lat, o.lon], { icon: L.divIcon({ className: 'otherpin', html: `<i style="--oc:${o.color}"></i><span>${esc(o.name)}</span>`, iconSize: [12, 12] }), keyboard: false, zIndexOffset: -2000 })
+    .bindTooltip(() => esc(o.ikon ? t('{name}: on the Ikon Pass', { name: o.name }) : o.name), { direction: 'top', offset: [0, -7] }).addTo(m));
+  // Placed again whenever the view or the markers on it change (camera and road pins come and go), once per frame.
+  let queued = 0;
+  m.on('zoomend moveend resize layeradd layerremove', () => { queued ||= requestAnimationFrame(() => { queued = 0; placeOtherLabels(m, others); }); });
+  for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="resortpin" style="--rc:var(--${r.id});--rb:var(--${r.id}-pinbg, var(--${r.id}-bg, var(--${r.id})));--rci:var(--${r.id}-text, var(--${r.id}-ink, #fff))">${esc(r.name)}</span>`, iconSize: [0, 0] }), keyboard: false, interactive: false, zIndexOffset: 10000 }).addTo(m);
+  // Over every pin, so a camera pin can't hide the resort's name (Northstar's sat under camera 15), and not interactive,
+  // so taps and hovers go through to the pin underneath, which then rises over it (RISE). A 0×0 box centers the pill on
+  // the base (Leaflet's default 12 px box put it 6 px up and left).
   m.fitBounds(L.latLngBounds(selRoute().line), { padding: [20, 20] });
   m.on('click', () => m.scrollWheelZoom.enable());
   // A popup wider than the map can't be panned into view, and one side gets cut off: a phone's road map is ~314 px
@@ -2350,6 +2386,31 @@ function baseMap(id) {
     if (e.popup.options.maxWidth !== w) { e.popup.options.maxWidth = w; e.popup.update(); }
   });
   return m;
+}
+// Each other ski area's label goes right of its dot, else left, above or below (a little farther off when that's
+// taken, as when a dot sits among camera pins), wherever it overlaps no marker (the
+// three resorts' pins, camera and road pins, the dots) and no label placed before it, and stays inside the map;
+// otherwise it's left out (the dot and its tooltip stay). So the Donner Summit cluster labels itself as the map zooms in
+// instead of piling up, and a dot under a camera pin still gets its name beside that pin.
+function placeOtherLabels(m, others) {
+  const box = m.getContainer().getBoundingClientRect(), rect = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+  // A resort's pill (.resortpin) is wider than its marker's box, so it's measured itself.
+  const taken = [...m.getPane('markerPane').children].filter(e => !e.classList.contains('otherpin')).map(e => rect(e.querySelector('.resortpin') || e))
+    .concat(others.map(k => k.getElement()?.querySelector('i')).filter(Boolean).map(rect));
+  for (const k of others) {
+    const el = k.getElement(), span = el?.querySelector('span');
+    if (!span) continue;
+    const d = rect(el.querySelector('i')), w = span.offsetWidth, h = span.offsetHeight, cx = (d.l + d.r) / 2, cy = (d.t + d.b) / 2;
+    const at = [[d.r + 3, cy - h / 2], [d.l - 3 - w, cy - h / 2], ...[1, 9, 17].flatMap(g => [[cx - w / 2, d.t - g - h], [cx - w / 2, d.b + g]])]
+      .map(([x, y]) => ({ l: x, r: x + w, t: y, b: y + h }))
+      .find(r => r.l >= box.left && r.r <= box.right && r.t >= box.top && r.b <= box.bottom
+        && !taken.some(o => r.l < o.r + 2 && o.l - 2 < r.r && r.t < o.b + 1 && o.t - 1 < r.b));
+    span.classList.toggle('on', !!at);
+    if (!at) continue;
+    taken.push(at);
+    const e = el.getBoundingClientRect();
+    span.style.left = `${at.l - e.left}px`; span.style.top = `${at.t - e.top}px`;
+  }
 }
 function initMap() {
   if (map || !window.L) return;
@@ -2370,19 +2431,32 @@ function closedMarks(layer, r, segs, name) {
   for (const x of runs) L.marker(slice(r, (x.a + x.b) / 2, (x.a + x.b) / 2)[0], { icon: L.divIcon({ className: 'closepin', html: '🚧', iconSize: [24, 24] }), keyboard: false, zIndexOffset: -500 })
     .addTo(layer).bindTooltip(`${name}: ${t(CHAIN_TEXT[CLOSED])}`);
 }
+// Why each `avoid` road in tahoe-roads.json is no way around its highway.
+const AVOID = {
+  old40: "Not a way around I-80 in winter: in a storm it's often closed when I-80 is, and no better when it's open.",
+  met: 'Closed in winter (not plowed): no way around US-50.',
+};
 // Every line but the picked route: thin and partly see-through, so the picked one stands out.
 const THIN = { weight: 2.5, opacity: .6 };
 function drawRoutes(layer, sel, detours) {
   // The roads around the lake, under the routes: for driving between resorts or around a closed stretch.
   // The Nevada ones (no Caltrans highways) have no live data at all: they point to Nevada 511, NDOT's own site, by
   // tooltip and, for a tap on a phone, a popup with the link.
-  for (const r of data.areaRoads || []) for (const s of r.segs ? bothWays(r) : [{ a: 0, b: r.len, s: null }]) {
+  for (const r of data.areaRoads || []) for (const s of r.avoid ? [] : r.segs ? bothWays(r) : [{ a: 0, b: r.len, s: null }]) {
     const line = L.polyline(slice(r, s.a, s.b), { color: s.s == null ? css('--cnone') : css(`--c${s.s}`), ...THIN }).addTo(layer);
     if (r.highways.length) { line.bindTooltip(`${r.name}: ${s.s == null ? t('no chain-control data') : t(CHAIN_TEXT[s.s])}`, { sticky: true }); continue; }
     line.bindTooltip(`${r.name}: ${t('no live data in Nevada, see nvroads.com')}`, { sticky: true })
       .bindPopup(`<b>${esc(r.name)}</b><br>${esc(t('Nevada: no live data here.'))} <a href="https://www.nvroads.com/" target="_blank" rel="noopener">${esc(t('Check Nevada 511 (nvroads.com)'))}</a>`);
   }
-  for (const r of data.areaRoads || []) if (r.segs) closedMarks(layer, r, bothWays(r), r.name);
+  for (const r of data.areaRoads || []) if (r.segs && !r.avoid) closedMarks(layer, r, bothWays(r), r.name);
+  // Roads beside a route that navigation apps can send people onto when it backs up, but that are no way around it in
+  // winter (`avoid` in tahoe-roads.json): dotted, with a 🚫 at the middle, the reason on hover and, on a phone, a tap.
+  for (const r of data.areaRoads || []) if (r.avoid) {
+    const why = `<b>${esc(r.name)}</b>${AVOID[r.id] ? `<br>${esc(t(AVOID[r.id]))}` : ''}`;
+    L.polyline(r.line, { color: css('--ink'), weight: 3, opacity: .55, dashArray: '1 6', lineCap: 'round' }).addTo(layer).bindTooltip(why, { sticky: true }).bindPopup(why);
+    L.marker(slice(r, r.len / 2, r.len / 2)[0], { icon: L.divIcon({ className: 'avoidpin', html: '🚫', iconSize: [18, 18] }), keyboard: false, zIndexOffset: -1500 })
+      .addTo(layer).bindTooltip(why).bindPopup(why);
+  }
   // The picked route last, so nothing crosses it, over a casing (a light outline with a faint dark edge, in the page's
   // panel color so it works in dark mode too): only a little thicker than the rest, it was hard to pick out (Dec 2026).
   for (const r of [...data.routes.filter(r => r.id !== sel.id), sel]) {
@@ -2430,7 +2504,7 @@ function renderCams(fit) {
     camLayer.clearLayers(); markers.clear();
     for (const cam of sel.cams || []) {
       const m = L.marker([+cam.c.location.latitude, +cam.c.location.longitude], {
-        icon: L.divIcon({ className: 'pin', html: String(cam.n), iconSize: [22, 22] }), title: cam.c.location.locationName, riseOnHover: true,
+        icon: L.divIcon({ className: 'pin', html: String(cam.n), iconSize: [22, 22] }), title: cam.c.location.locationName, riseOnHover: true, riseOffset: RISE,
       }).addTo(camLayer);
       m.on('click', () => { highlight(cam.n, true); });
       markers.set(cam.n, m);
@@ -2586,7 +2660,7 @@ function renderRoadMap() {
     // A closure's span, shaded over the chain colors (a full one in place is already drawn Closed).
     for (const e of items) if (e.span) L.polyline(slice(sel, e.span.a, e.span.b), { color: css(e.kind === 'closed' ? '--c5' : '--warn'), weight: 10, opacity: .35 }).addTo(roadLayer);
     for (const e of items) {
-      const m = L.marker(e.at, { icon: L.divIcon({ className: `ipin k-${e.kind}`, html: String(e.n), iconSize: [18, 18] }), title: e.tip, riseOnHover: true, zIndexOffset: e.kind === 'chp' ? 1000 : 0 })
+      const m = L.marker(e.at, { icon: L.divIcon({ className: `ipin k-${e.kind}`, html: String(e.n), iconSize: [18, 18] }), title: e.tip, riseOnHover: true, riseOffset: RISE, zIndexOffset: e.kind === 'chp' ? 1000 : 0 })
         .addTo(roadLayer).bindPopup('', { maxWidth: 300 });
       m._at = L.latLng(e.at);
       m.on('click', () => hlRoad(e.n, true));
