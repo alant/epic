@@ -369,13 +369,20 @@
   /* Roads */
   .routes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .route .rbody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; margin-bottom: 6px; }
-  @media (max-width: 800px) { .route .rbody { grid-template-columns: minmax(0, 1fr); } }
+  /* The links row (.rlinks) belongs to the left column, under the chain list, so a long list on the right doesn't push it
+     down; with the map on it goes under the map instead (in #roadMapBox), and on phones it ends the card. */
+  .route .rbody { grid-template-areas: "chains lists" "links lists"; grid-template-rows: auto 1fr; }
+  .route .rbody > .rchains { grid-area: chains; } .route .rbody > .rlists { grid-area: lists; } .route .rbody > .rlinks { grid-area: links; }
+  @media (max-width: 800px) { .route .rbody { grid-template-columns: minmax(0, 1fr); grid-template-areas: "chains" "lists" "links"; grid-template-rows: auto; } }
   .route { padding: 10px 12px; border-left: 4px solid var(--rc); }
   .route h3 { margin: 0 0 6px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .route h3 > .mark { margin-right: 0; }  /* the 6px gap is the spacing */
   .route h3 small { font-weight: 400; color: var(--muted); }
-  .strip { position: relative; height: 34px; margin: 6px 0 2px; }
-  .strip svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  /* One bar per direction, under its heading in the chain list; the cameras' dots hang under the going-up bar. */
+  .route li.strip { list-style: none; margin: 2px 0 4px -18px; }
+  .strip svg { width: 100%; height: 18px; display: block; overflow: visible; }
+  .strip svg.cams { height: 28px; }
+  .strip .ends { display: flex; justify-content: space-between; margin: 0; font-size: 11px; }
   .route ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
   .route li.dirhead { list-style: none; margin: 8px 0 2px -18px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
   .route li.dirhead .drive { text-transform: none; letter-spacing: 0; font-size: 13px; margin-left: 6px; color: var(--ink); }
@@ -398,7 +405,7 @@
   #notes > p > sup { font-weight: 700; margin-right: 3px; }
   #notes ul { margin: 2px 0 0; padding-left: 30px; }  /* indented under the note's text, so it reads as part of it */
   #notes li { margin: 2px 0; }
-  #notes:target, #notes p:target { background: var(--soft); border-radius: 6px; }
+  #notes p:target, #notes p:target + ul { background: var(--soft); border-radius: 6px; }
   .route li { margin: 2px 0; }
   .cms { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; background: #111; color: #ffb000; padding: 1px 5px; border-radius: 3px; }
   details > summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 6px; }
@@ -599,13 +606,15 @@
       <span><span class="badge s2">R2</span> <span data-t>chains, except 4WD/AWD with snow tires</span></span>
       <span><span class="badge s3">R3</span> <span data-t>chains on all vehicles</span></span>
       <span><span class="badge s4" data-t>Held</span> <span data-t>traffic held at the checkpoint</span></span>
-      <span><span class="badge s5" data-t>Closed</span></span>
+      <span><span class="badge s5" data-t>Closed</span> <span data-t>road closed</span></span>
+      <span><span class="badge sx" data-t>no data</span> <span data-t>no chain station this way</span></span>
     </div>
     <div class="routes" id="routes"></div>
     <!-- The road map. renderRoads() moves it into the route card, next to the lists, while "Show the road reports below on a map" is on. -->
     <div id="roadMapBox" hidden>
       <div id="roadMap" role="region" aria-label="Map of CHP incidents, closures and message signs"></div>
       <div class="locrow"><label><input type="checkbox" class="locOn"> <span data-t>Show my location</span></label> <span class="note locNote"></span></div>
+      <div class="note rlinks"></div>
     </div>
   </section>
 
@@ -658,16 +667,19 @@
 
 <footer>
   <section id="notes">
-    <p id="note1"><sup aria-hidden="true">†</sup><span data-t>Going up and coming home cover the mountain part of the drive from the Bay Area, where chain controls happen; going up is toward the resort and coming home is the same road back. Drive times are live traffic from TomTom (refreshed every 10 minutes); chain controls are from Caltrans, and each station's level is drawn until the next station, so stretches are approximate. Measured between:</span>
-</p>
-    <ul id="noteRoutes"></ul>
-    <p id="note2"><sup aria-hidden="true">‡</sup><span data-t>Resort card temperatures and summit gust are for lift hours, 9am–4pm on the chosen day: high / low at the base and at the summit, and the strongest hourly gust at the summit.</span></p>
+    <!-- In the order their marks first appear on the page (resort cards, 10-day grid, route card), so following one
+         lands lower in the list the further down the page it was. -->
     <p id="note3"><sup aria-hidden="true">§</sup><span data-t>Measured snow is from USDA SNOTEL weather stations near each resort, not the resort's own report (that's the Resort line). Depth is the snow on the ground at the station now, on open, ungroomed ground, so it usually reads lower than the base depth a resort reports. Stations:</span></p>
     <ul id="noteStations"></ul>
     <p id="note4"><sup aria-hidden="true">¶</sup><span data-t>Model at summit is the forecast model's estimate of snow at the resort's summit over the last 24 hours, not a measurement. It's a check on the station, which is lower down: when a storm brings more snow up high, the model shows it and the station doesn't.</span></p>
-    <p id="note5"><sup aria-hidden="true">‖</sup><span data-t>In the 10-day grid, the weather icon and the high / low are for the base over the whole day, midnight to midnight, like weather apps show, so they read close to them; a day of clear and cloudy hours shows as partly cloudy, and any rain or snow shows. Snowfall is the summit's whole day. The gust is the strongest at the summit during lift hours, 9am–4pm, since that's what decides whether lifts run. Resort cards are for lift hours: the icon at the summit, and temperatures at the base and the summit (‡).</span></p>
+    <p id="note2"><sup aria-hidden="true">‡</sup><span data-t>Resort card temperatures and summit gust are for lift hours, 9am–4pm on the chosen day: high / low at the base and at the summit, and the strongest hourly gust at the summit.</span></p>
     <p id="note6"><sup aria-hidden="true">#</sup><span data-t>Lift hours on the resort cards are the resort's own hours of operation for today, from its lift status page; outside them, 0 lifts open is normal.</span> <span id="noteLiftsHead" data-t hidden>Lifts that keep other hours today:</span></p>
     <ul id="noteLifts" hidden></ul>
+    <p id="note5"><sup aria-hidden="true">‖</sup><span data-t>In the 10-day grid, the weather icon and the high / low are for the base over the whole day, midnight to midnight, like weather apps show, so they read close to them; a day of clear and cloudy hours shows as partly cloudy, and any rain or snow shows. Snowfall is the summit's whole day. The gust is the strongest at the summit during lift hours, 9am–4pm, since that's what decides whether lifts run. Resort cards are for lift hours: the icon at the summit, and temperatures at the base and the summit (‡).</span></p>
+    <p id="note1"><sup aria-hidden="true">†</sup><span data-t>Going up and coming home cover the mountain part of the drive from the Bay Area, where chain controls happen; going up is toward the resort and coming home is the same road back. Drive times are live traffic from TomTom (refreshed every 10 minutes); chain controls are from Caltrans, and each station's level is drawn until the next station, so stretches are approximate. Measured between:</span>
+</p>
+    <ul id="noteRoutes"></ul>
+    <p id="note7"><sup aria-hidden="true">*</sup><span data-t>Detours are TomTom's fastest way from live traffic, not a recommendation. TomTom doesn't know chain controls, holds or which roads are plowed; the page checks a detour against Caltrans' chain stations, but many side roads have none, and Nevada roads have no data here. Before taking one, confirm it with Caltrans (<a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">QuickMap</a>, or 1-800-427-7623), Google Maps, and in Nevada <a href="https://www.nvroads.com/" target="_blank" rel="noopener">nvroads.com</a>. In a storm, the main highway with chains is often the safer way.</span></p>
   </section>
   <p data-t>Weather forecast: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with summit and base elevations downscaled from the model. Forecast text and alerts: <a href="https://www.weather.gov/rev/" target="_blank" rel="noopener">National Weather Service</a> (in English).</p>
   <p data-t>Measured snow depth: <a href="https://www.nrcs.usda.gov/resources/data-and-reports/snow-and-climate-monitoring" target="_blank" rel="noopener">USDA NRCS SNOTEL</a> (provisional data). Chain controls, message signs, lane closures and cameras: <a href="https://cwwp2.dot.ca.gov/" target="_blank" rel="noopener">Caltrans</a>. Map and route shapes: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (routes via OSRM).</p>
@@ -713,7 +725,9 @@ const BY_ID = Object.fromEntries(RESORTS.map(r => [r.id, r]));
 // own color (from its website, Dec 2026) with a white ring, under everything else, and a plain label wherever it has
 // room (placeOtherLabels()), so the three resorts' filled, labelled pins stay the ones that stand out. Base lodges, from
 // OpenStreetMap. The order is the labels' priority when they compete for room: Boreal first, since it's on the way to
-// Northstar (its dot is under the Boreal camera pin on I-80).
+// Northstar (its dot is under the Boreal camera pin on I-80). `over`: the dot sits over the camera and road pins instead,
+// where one would hide it completely: Sierra-at-Tahoe's base is on US-50, under its camera's pin, which left its label
+// beside nothing whenever they overlapped. A hovered or tapped pin still rises over it (RISE).
 const OTHER_RESORTS = [
   { name: 'Boreal', lat: 39.3361, lon: -120.3502, color: '#ffd200' },
   { name: 'Palisades Tahoe', lat: 39.1966, lon: -120.2345, color: '#004378', ikon: true },
@@ -725,7 +739,7 @@ const OTHER_RESORTS = [
   { name: 'Homewood', lat: 39.0856, lon: -120.1613, color: '#00132d' },
   { name: 'Diamond Peak', lat: 39.2541, lon: -119.9226, color: '#ff6900' },
   { name: 'Mt. Rose', lat: 39.3283, lon: -119.8853, color: '#00b7ea' },
-  { name: 'Sierra-at-Tahoe', lat: 38.8003, lon: -120.0808, color: '#152830', ikon: true },
+  { name: 'Sierra-at-Tahoe', lat: 38.8003, lon: -120.0808, color: '#152830', ikon: true, over: true },
 ];
 
 // Resort marks beside resort names in headings (cards, grid rows, charts, route tabs and card, pass table, share
@@ -1288,6 +1302,10 @@ function matchRoads() {
     for (const c of data.cc) {
       const l = c.location, s = CHAIN[c.statusData?.status];
       if (s == null || c.inService !== 'true' || !onRoute(r, l)) continue;
+      // A station only used for holds ("Castle Peak, (@ DRA Holding only)", "Willow Valley Road (Holding only)") says
+      // nothing about chains: on 2026-12-29 Castle Peak sat at R0 while I-80 was R2 over the summit to Truckee, and the
+      // strip went green from Castle Peak to DLI. Only its hold or closure counts.
+      if (/holding only/i.test(l.locationName) && s < 4) continue;
       const p = locate(r, +l.latitude, +l.longitude);
       if (p.off > NEAR) continue;
       // Stations at one spot are one control point, whatever their names: Caltrans lists "RED LAKE CREEK" (R2)
@@ -1385,7 +1403,6 @@ function matchRoads() {
     // A full closure in place now closes its span on the strip and map, in the directions it covers ("East / West"
     // is both), and there's no drive time that way.
     r.closedUp = r.closedHome = r.heldUp = r.heldHome = false;
-    const drawn = [];  // closed only coming home: drawn on the strip and map, open going up
     // Text closures go first, so where a lane closure covers the same stretch its exact ends replace theirs in the chain
     // list. Both are applied: the text's can reach past the lane one, or cover a direction it doesn't, and dropping it
     // on overlap left that part open.
@@ -1401,8 +1418,6 @@ function matchRoads() {
       const cut = cps => [...cps.filter(c => c.along < x.a - 300 || c.along > b + 300), ...ends].sort((m, n) => m.along - n.along);
       if (both || ways.has('up')) { r.segs = overlay(r.segs, x.a, b, CLOSED); r.controls = cut(r.controls); r.worst = CLOSED; r.closedUp = true; }
       if (both || ways.has('home')) { r.homeSegs = overlay(r.homeSegs, x.a, b, CLOSED); r.homeControls = cut(r.homeControls); r.worstHome = CLOSED; r.closedHome = true; }
-      // The strip and map draw the going-up levels, but a road closed only coming home is still drawn closed.
-      if (!both && !ways.has('up')) drawn.push({ a: x.a, b });
     }
     // A checkpoint closed going up with no closed one after it coming home, so no pair to say where the closure ends:
     // nobody gets past it, so it's closed from there to the resort, not just to the next station, whose level is left
@@ -1425,11 +1440,16 @@ function matchRoads() {
       r.homeSegs = overlay(r.homeSegs, stop, homeLone.along, CLOSED);
       r.homeControls = [...(prev ? [] : [{ name: r.from, along: 0, s: CLOSED, since: homeLone.since, span: true }]), { ...homeLone, span: true },
         ...r.homeControls.filter(c => c.along > homeLone.along + 300 || c.along <= stop)].sort((m, n) => m.along - n.along);
-      drawn.push({ a: stop, b: homeLone.along });
     }
-    // r.upSegs keeps the real going-up levels (the detour check reads them); r.segs adds those drawn-only spans.
+    // The map draws one line per route, in the going-up levels, but a stretch held or closed only coming home is drawn
+    // too: on 2026-12-29 I-80 west was held at Truckee while east was R2, and the map showed no sign of it. r.upSegs keeps
+    // the real going-up levels (the strip's going-up bar and the detour check read them); r.segs adds those spans.
     r.upSegs = r.segs;
-    for (const o of drawn) r.segs = overlay(r.segs, o.a, o.b, CLOSED);
+    // One span each (a worse going-up level inside it, closed in a held one, is put back), not a piece per station.
+    for (const g of r.homeSegs) if (g.s >= 4) {
+      r.segs = overlay(r.segs, g.a, g.b, g.s);
+      for (const u of r.upSegs) if (u.s > g.s && u.b > g.a && u.a < g.b) r.segs = overlay(r.segs, Math.max(u.a, g.a), Math.min(u.b, g.b), u.s);
+    }
     // A chain station Caltrans has closed (RC / ROAD CLOSED) closes that direction too: I-80 east at Colfax, 2026-12-26.
     // Held does the same for the drive time: TomTom's time then guesses at the hold (US-50 coming home said 3 h 47 min
     // while going up it found no way at all), so both directions just show the sign until the hold is lifted.
@@ -1526,7 +1546,11 @@ const slowBy = d => d.detour ? (d.usual?.minutes != null ? slowBy(d.usual) : 0) 
 const delayText = d => slowBy(d) >= 5 ? t('+{t} traffic', { t: fmtMin(slowBy(d)) }) : '';
 const delayRisk = d => slowBy(d) >= 15 ? 'risk-high' : slowBy(d) >= 5 ? 'risk-mod' : '';
 // The share images can't link to the notes, so they spell out the † themselves.
-const driveNote = () => t('† Drive times: mountain part only, from {starts}.', { starts: [...new Set((data.routes || []).map(r => r.from))].join(t(', ')) });
+// With a detour in the extended image, the * caveat too (an image can't link to the footer note); the brief one cuts a
+// long line short and already says to check QuickMap.
+const detourShown = () => (data.routes || []).some(r => ['up', 'home'].some(dir => { const d = drv(r.id, dir); return d?.detour && !detourBlocked(d); }));
+const driveNote = (detours = false) => t('† Drive times: mountain part only, from {starts}.', { starts: [...new Set((data.routes || []).map(r => r.from))].join(t(', ')) })
+  + (detours && detourShown() ? ' ' + t("Detours are TomTom's suggestion: check Caltrans QuickMap before taking one.") : '');
 // Weather at a pass: now, and the next 6 hours.
 function passNow(id) {
   const w = data.passWx[id];
@@ -2038,7 +2062,9 @@ function liftsNote() {
 }
 const modelFn = () => `<sup><a class="fn" href="#note4" title="${esc(t('A model estimate, not a measurement'))}">¶</a></sup>`;
 const liftFn = () => `<sup><a class="fn" href="#note2" title="${esc(t('During lift hours, 9am–4pm'))}">‡</a></sup>`;
-const fn = () => `<sup><a class="fn" href="#notes" title="${esc(t('Where these are measured from and to'))}">†</a></sup>`;
+const fn = () => `<sup><a class="fn" href="#note1" title="${esc(t('Where these are measured from and to'))}">†</a></sup>`;
+// * after a detour: TomTom's suggestion, to check against Caltrans and other maps before driving it.
+const detourFn = () => `<sup><a class="fn" href="#note7" title="${esc(t("TomTom's suggestion: check it before you go"))}">*</a></sup>`;
 // A route closed that way has no drive time (TomTom's last time is from before the closure, or it finds no route).
 // TomTom's miles match the route's own on a normal day; well over them means its fastest way left this route, around
 // a closure or a jam (Heavenly 153 mi against 71, Dec 2026). Then the time shown is still this route's, from the
@@ -2059,7 +2085,7 @@ function detourHits(d) {
   // Keyed on the chain-control list itself, a new array after every Caltrans load (loaded.roads only moves when
   // all 8 feeds load, so a partial refresh would keep stale holds).
   const m = hitMemo.get(d);
-  if (m?.cc === data.cc) return m.hits;
+  if (m?.cc === data.cc && m.area === data.areaRoads) return m.hits;
   const line = { line: d.shape }; prepRoute(line);
   const hits = [], seen = [];
   let worst = -1;
@@ -2104,8 +2130,21 @@ function detourHits(d) {
     const before = seen.filter(y => y.along < x.along && roads.includes(y.road)).at(-1), after = seen.find(y => y.along > x.along && roads.includes(y.road));
     roads.splice(before ? roads.indexOf(before.road) + 1 : after ? roads.indexOf(after.road) : roads.length, 0, x.road);
   }
+  // Roads beside a route that are no way around it in winter (`avoid` in tahoe-roads.json) have no Caltrans stations and
+  // no number, so neither the check above nor TomTom's road names see them: on 2026-12-29 Northstar's detour left I-80
+  // at Soda Springs for Donner Pass Road (old US-40) to Donner Lake, and the card said only "SR-49 → SR-20 → I-80 →
+  // SR-267". A detour that runs along one for a kilometer isn't shown (detourBlocked()).
+  hits.avoid = (data.areaRoads || []).filter(r => r.avoid && r.len && (() => {
+    let run = 0;
+    for (let m = 0; m <= r.len; m += 250) {
+      const [y, x] = slice(r, m, m)[0];
+      run = locate(line, y, x).off < 150 ? run + 1 : 0;
+      if (run >= 5) return true;  // 5 points 250 m apart: a kilometer
+    }
+    return false;
+  })()).map(r => r.id);
   hits.roads = roads;
-  hitMemo.set(d, { cc: data.cc, hits });
+  hitMemo.set(d, { cc: data.cc, area: data.areaRoads, hits });
   return hits;
 }
 // The detour, offered after this route's time: its roads, miles and time, what it saves, and any Caltrans hold or
@@ -2121,8 +2160,10 @@ function detourText(d) {
 }
 const detourRoads = d => { const list = d.hits?.roads?.length ? d.hits.roads : d.roads; return list?.length ? list.join(' → ') : t('other roads'); };
 // A detour through a Caltrans hold or closure isn't shown at all, in words or on the map: listing a way that's
-// closed too only confused (Dec 2026). The route's own held or closed stretch already shows the block.
-const detourBlocked = d => d.detour && d.hits?.length > 0;
+// closed too only confused (Dec 2026). The route's own held or closed stretch already shows the block. Nor is one along
+// a road that's no way around in winter (hits.avoid): TomTom doesn't know that, as Google Maps sent people over Donner
+// Pass Road in storms, into more trouble than staying on I-80.
+const detourBlocked = d => d.detour && (d.hits?.length > 0 || d.hits?.avoid?.length > 0);
 // A route's other way in (`alt` in routes.json), shown on its card only while this way is closed, held or blocked in
 // either direction: then TomTom offers no detour (Caltrans' closure wins over its time, or it finds no route at all),
 // so on a Carson Spur closure Kirkwood's card would say only 🚧.
@@ -2174,10 +2215,10 @@ function driveHtml(r, dir = 'up', compact = false) {
     : t("TomTom's fastest way today leaves this route ({n}), likely around a closure or a jam", { n: miles(r.miles) })
     + (!sh.only && u?.typical ? ' · ' + t('usually {t}', { t: fmtMin(u.typical) }) : '');
   const opt = dBlocked ? '' : detourText(d);
-  const more = compact ? '' : [opt, old].filter(Boolean).join(' · ');
+  const more = compact ? '' : [opt && esc(opt) + detourFn(), old && esc(old)].filter(Boolean).join(' · ');
   // Red or amber for a way that looks blocked or a detour shown alone; the usual way's time stays plain, its traffic
   // colored as on any leg.
-  return ` <span class="drive ${(blocked && !quiet) || (dBlocked && u?.minutes == null) ? 'risk-high' : blocked || sh.m == null || sh.only ? 'risk-mod' : ''}" title="${esc(tip)}">🚗 ${head}${more ? ` <small>· ${esc(more)}</small>` : ''}</span>`;
+  return ` <span class="drive ${(blocked && !quiet) || (dBlocked && u?.minutes == null) ? 'risk-high' : blocked || sh.m == null || sh.only ? 'risk-mod' : ''}" title="${esc(tip)}">🚗 ${head}${more ? ` <small>· ${more}</small>` : ''}</span>`;
 }
 // NWS forecast text gives temperatures as bare °F numbers ("high near 34", "wind chill values as low as -5"). Convert
 // them to the chosen unit and add it, only in sentences about temperature: the others carry mph, %, inches and times.
@@ -2232,13 +2273,18 @@ function passHtml(id) {
   if (bits.length === 1) return '';  // only a temperature: the chain level and cameras already say more
   return `<li>${esc(t('At {pass} ({ft}):', { pass: p.name, ft: elev(p.ft) }))} ${bits.join(' · ')}</li>`;
 }
-function stripSvg(r, segs, controls, you = null) {
-  const W = 1000, x = m => m / r.len * W;
-  const rects = segs.map(s => `<rect x="${x(s.a).toFixed(1)}" y="8" width="${Math.max(1, x(s.b) - x(s.a)).toFixed(1)}" height="10" fill="${s.s == null ? 'var(--cnone)' : `var(--c${s.s})`}"/>`).join('');
-  const ticks = controls.map(c => `<line x1="${x(c.along)}" x2="${x(c.along)}" y1="5" y2="21" stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke"><title>${esc(c.name)} (${esc(milepost(c.along))}): ${esc(t(CHAIN_LABEL[c.s]))}</title></line>`).join('');
-  const cams = r.cams.map(c => `<circle cx="${x(c.p.along)}" cy="27" r="2.5" fill="var(--muted)"><title>${esc(t('Camera {n}', { n: c.n }))}: ${esc(c.c.location.locationName)}</title></circle>`).join('');
-  const me = you == null ? '' : `<line x1="${x(you)}" x2="${x(you)}" y1="1" y2="31" stroke="var(--detour)" stroke-width="3" vector-effect="non-scaling-stroke"><title>${esc(t('You: {mp}', { mp: milepost(you) }))}</title></line>`;
-  return `<svg viewBox="0 0 ${W} 32" preserveAspectRatio="none">${rects}${ticks}${cams}${me}</svg>`;
+// One direction's bar: its own levels and stations, so a hold only coming home (I-80 west at Truckee, 2026-12-29) shows
+// on its own bar instead of painted over going up. The cameras' dots go under the going-up bar.
+function stripSvg(r, segs, controls, you = null, cams = false) {
+  const W = 1000, x = m => m / r.len * W, H = cams ? 28 : 18;
+  // Each stretch says what its color means on hover, grey included: no station covers it that way, so no level.
+  const rects = segs.map(s => `<rect x="${x(s.a).toFixed(1)}" y="4" width="${Math.max(1, x(s.b) - x(s.a)).toFixed(1)}" height="10" fill="${s.s == null ? 'var(--cnone)' : `var(--c${s.s})`}"><title>${
+    esc(milepost(s.a))}–${esc(milepost(s.b))}: ${esc(s.s == null ? t('no Caltrans chain station covers this stretch this way') : t(CHAIN_TEXT[s.s]))}</title></rect>`).join('');
+  const ticks = controls.map(c => `<line x1="${x(c.along)}" x2="${x(c.along)}" y1="1" y2="17" stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke"><title>${esc(c.name)} (${esc(milepost(c.along))}): ${esc(t(CHAIN_LABEL[c.s]))}${
+    c.since ? ` · ${esc(t('since {when}', { when: `${wdFmt.format(c.since)} ${timeFmt.format(c.since)}` }))}` : ''}</title></line>`).join('');
+  const dots = !cams ? '' : r.cams.map(c => `<circle cx="${x(c.p.along)}" cy="23" r="2.5" fill="var(--muted)"><title>${esc(t('Camera {n}', { n: c.n }))}: ${esc(c.c.location.locationName)}</title></circle>`).join('');
+  const me = you == null ? '' : `<line x1="${x(you)}" x2="${x(you)}" y1="0" y2="18" stroke="var(--detour)" stroke-width="3" vector-effect="non-scaling-stroke"><title>${esc(t('You: {mp}', { mp: milepost(you) }))}</title></line>`;
+  return `<svg${cams ? ' class="cams"' : ''} viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${rects}${ticks}${dots}${me}</svg>`;
 }
 // Route-card lists someone opened or closed ("northstar:chp" → true / false), kept for this page load.
 const listOpen = new Map();
@@ -2269,8 +2315,10 @@ function renderRoads() {
   // controls) is taken out and put back, which drops focus too.
   const fa = document.activeElement, refocus = fa?.id === 'roadMapOn', keepFocus = fa && roadMapEl.contains(fa) ? fa : null;
   const at = c => `${esc(c.name)} (${esc(milepost(c.along))})`;
-  const runHtml = (x, home) => `<li>${badge(x.s)} ${x.from === x.to ? `${esc(t('at'))} ${at(x.from)}` : home ? `${at(x.to)} → ${at(x.from)}` : `${at(x.from)} → ${at(x.to)}`}${
+  // A run's stations in driving order: coming home, runsOf() was given them from the resort back.
+  const runHtml = x => `<li>${badge(x.s)} ${x.from === x.to ? `${esc(t('at'))} ${at(x.from)}` : `${at(x.from)} → ${at(x.to)}`}${
     x.since ? ` <span class="note">· ${esc(t('since {when}', { when: `${wdFmt.format(x.since)} ${timeFmt.format(x.since)}` }))}</span>` : ''}</li>`;
+  let links = '';
   $('routes').innerHTML = [selRoute()].map(r => {
     const res = BY_ID[r.resort];
     const up = runsOf(r.controls), home = runsOf([...r.homeControls].reverse());
@@ -2293,25 +2341,31 @@ function renderRoads() {
     // With the map on, each entry carries its numbered pin (roadItems()).
     const items = state.roadMap ? roadItems(r) : null, lis = (list, plain) => items ? items[list].map(pinLi).join('') : plain;
     const you = hereOn(r);
+    // Caltrans' text pages for its highways, QuickMap and Google Maps: under the chain list, or under the map when it's on.
+    links = `${esc(t('Caltrans highway conditions:'))} ${r.highways.filter(h => HIGHWAY_LINKS[h]).map(h => `<a href="https://roads.dot.ca.gov/?roadnumber=${HIGHWAY_LINKS[h]}" target="_blank" rel="noopener">${esc(h)}</a>`).join(' · ')} · <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">QuickMap</a> · <a href="${gmaps(r)}" target="_blank" rel="noopener">${esc(t('This route in Google Maps'))}</a>`;
+    // Each direction's bar, under its heading, with the route's two ends under it (Auburn on the left both ways, so
+    // the bars line up with each other and the mileposts).
+    const strip = (segs, cps, cams) => `<li class="strip">${stripSvg(r, segs, cps, you?.on ? you.along : null, cams)}
+      <div class="note ends"><span>${esc(r.from)}</span><span>${esc(res.name)}</span></div></li>`;
     // The other way in, under this one's chain list: its passes, each direction's level and time, and its stretches
     // with chains or worse (R0 stretches add nothing to the badge).
     // A run between two stations a few hundred meters apart ("KIRKWOOD (ALP) → KIRKWOOD", both mi 87) says nothing.
-    const alt = altShown(r), altRuns = (runs, home) => runs.filter(x => x.s > 0 && (x.from === x.to || Math.abs(x.to.along - x.from.along) >= 800)).map(x => runHtml(x, home)).join('');
+    const alt = altShown(r), altRuns = runs => runs.filter(x => x.s > 0 && (x.from === x.to || Math.abs(x.to.along - x.from.along) >= 800)).map(runHtml).join('');
     const altHtml = !alt ? '' : `<li class="althead" title="${esc(t('Shown while this way is closed, held or blocked'))}">${esc(t('Other way in: {route}', { route: alt.name }))}
         <small>${esc(t('from {from}, {n}', { from: alt.from, n: miles(alt.miles) }))} · <a href="${gmaps(alt)}" target="_blank" rel="noopener">${esc(t('in Google Maps'))}</a></small></li>
       ${(ROUTE_PASSES[alt.id] || []).map(passHtml).join('')}
-      <li>${esc(t('↑ Going up'))} ${badge(alt.worst >= 0 ? alt.worst : null)}${driveHtml(alt, 'up')}</li>${altRuns(runsOf(alt.controls), false)}
-      <li>${esc(t('↓ Coming home'))} ${badge(alt.worstHome >= 0 ? alt.worstHome : null)}${driveHtml(alt, 'home')}</li>${altRuns(runsOf([...alt.homeControls].reverse()), true)}`;
+      <li>${esc(t('↑ Going up'))} ${badge(alt.worst >= 0 ? alt.worst : null)}${driveHtml(alt, 'up')}</li>${altRuns(runsOf(alt.controls))}
+      <li>${esc(t('↓ Coming home'))} ${badge(alt.worstHome >= 0 ? alt.worstHome : null)}${driveHtml(alt, 'home')}</li>${altRuns(runsOf([...alt.homeControls].reverse()))}`;
     return `<article class="panel route" style="--rc:var(--${r.resort})">
       <h3>${markHtml(r.resort)}${badge(r.worst >= 0 ? r.worst : null)} ${esc(t('{resort} via {route}', { resort: res.name, route: r.name }))} <small>${esc(t('from {from}, {n}', { from: r.from, n: miles(r.miles) }))}</small></h3>
-      <div class="strip">${stripSvg(r, r.segs, r.controls, you?.on ? you.along : null)}</div>
-      <div class="note" style="display:flex;justify-content:space-between;margin:0"><span>${esc(r.from)}</span><span>${esc(res.name)}</span></div>
       <div class="rbody${items ? ' withmap' : ''}"><div class="rchains"><ul>
         ${(ROUTE_PASSES[r.id] || []).map(passHtml).join('')}
         <li class="dirhead">${esc(t('Going up'))} ${r.worst >= 0 ? badge(r.worst) : ''}${driveHtml(r, 'up')}</li>
-        ${up.length ? up.map(x => runHtml(x, false)).join('') + (gap('cc') ? `<li class="note">${esc(gap('cc'))}</li>` : '') : `<li${gap('cc') ? ' class="note"' : ''}>${esc(gap('cc') || (r.controls.length ? t('No chain controls right now.') : t('No chain-control stations reported on this route.')))}</li>`}
+        ${strip(r.upSegs, r.controls, true)}
+        ${up.length ? up.map(runHtml).join('') + (gap('cc') ? `<li class="note">${esc(gap('cc'))}</li>` : '') : `<li${gap('cc') ? ' class="note"' : ''}>${esc(gap('cc') || (r.controls.length ? t('No chain controls right now.') : t('No chain-control stations reported on this route.')))}</li>`}
         <li class="dirhead">${esc(t('Coming home'))} ${r.worstHome >= 0 ? badge(r.worstHome) : ''}${driveHtml(r, 'home')}</li>
-        ${home.length ? home.map(x => runHtml(x, true)).join('') + (gap('cc') ? `<li class="note">${esc(gap('cc'))}</li>` : '') : `<li${gap('cc') ? ' class="note"' : ''}>${esc(gap('cc') || t('No chain controls right now.'))}</li>`}
+        ${strip(r.homeSegs, r.homeControls, false)}
+        ${home.length ? home.map(runHtml).join('') + (gap('cc') ? `<li class="note">${esc(gap('cc'))}</li>` : '') : `<li${gap('cc') ? ' class="note"' : ''}>${esc(gap('cc') || t('No chain controls right now.'))}</li>`}
         ${altHtml}
       </ul></div><div class="rlists">
         <div class="mapopts">
@@ -2323,13 +2377,13 @@ function renderRoads() {
       ${hwText.length ? `${open('caltrans', hwText.some(x => !truckOnly(x.it)))}<summary>${esc(t('What Caltrans says ({n})', { n: hwText.length }))}</summary><ul lang="en">${lis('text', hwText.map(hwItem).join(''))}</ul>${data.road?.highwaysAsOf ? `<p class="note">${esc(t('As of {when}', { when: data.road.highwaysAsOf }))}</p>` : ''}</details>`
         : data.road ? (data.road.highways ? none(t('What Caltrans says ({n})', { n: 0 }), [t('Caltrans reports no restrictions on {roads}', { roads: r.highways.join(t(', ')) }), data.road.highwaysAsOf && t('As of {when}', { when: data.road.highwaysAsOf })].filter(Boolean).join(' · ')) : off(t('What Caltrans says'))) : ''}
       ${r.signs.length ? `${open('signs', false)}<summary>${esc(t('Message signs on this route ({n})', { n: r.signs.length }))}${gapNote('cms')}</summary><ul>${lis('signs', r.signs.map(signItem).join(''))}</ul></details>` : gap('cms') ? none(t('{list}: unavailable', { list: t('Message signs on this route') }), gap('cms')) : none(t('Message signs on this route ({n})', { n: 0 }), t('No message signs on this route are showing anything'))}
-      </div>${items ? '<div class="rmapslot"></div>' : ''}</div>
-      <div class="note">${esc(t('Caltrans highway conditions:'))} ${r.highways.filter(h => HIGHWAY_LINKS[h]).map(h => `<a href="https://roads.dot.ca.gov/?roadnumber=${HIGHWAY_LINKS[h]}" target="_blank" rel="noopener">${esc(h)}</a>`).join(' · ')} · <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">QuickMap</a> · <a href="${gmaps(r)}" target="_blank" rel="noopener">${esc(t('This route in Google Maps'))}</a></div>
+      </div>${items ? '<div class="rmapslot"></div>' : `<div class="note rlinks">${links}</div>`}</div>
     </article>`;
   }).join('');
   // The road map element survives the re-render: it goes back into the new card, or waits hidden in the section.
   const slot = $('routes').querySelector('.rmapslot'), you0 = hereOn(selRoute());
   if (slot) { slot.replaceWith(roadMapEl); roadMapEl.hidden = false; } else { roadMapEl.hidden = true; $('roads').append(roadMapEl); }
+  roadMapEl.querySelector('.rlinks').innerHTML = slot ? links : '';
   if (refocus) $('roadMapOn')?.focus();
   else if (keepFocus && !roadMapEl.hidden) keepFocus.focus({ preventScroll: true });
   renderLoc(you0);
@@ -2367,7 +2421,7 @@ function baseMap(id) {
   // There's no dark style, so dark mode inverts them with a CSS filter on the tile pane.
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(m);
-  const others = OTHER_RESORTS.map(o => L.marker([o.lat, o.lon], { icon: L.divIcon({ className: 'otherpin', html: `<i style="--oc:${o.color}"></i><span>${esc(o.name)}</span>`, iconSize: [12, 12] }), keyboard: false, zIndexOffset: -2000 })
+  const others = OTHER_RESORTS.map(o => L.marker([o.lat, o.lon], { icon: L.divIcon({ className: 'otherpin', html: `<i style="--oc:${o.color}"></i><span>${esc(o.name)}</span>`, iconSize: [12, 12] }), keyboard: false, zIndexOffset: o.over ? 5000 : -2000 })
     .bindTooltip(() => esc(o.ikon ? t('{name}: on the Ikon Pass', { name: o.name }) : o.name), { direction: 'top', offset: [0, -7] }).addTo(m));
   // Placed again whenever the view or the markers on it change (camera and road pins come and go), once per frame.
   let queued = 0;
@@ -2472,7 +2526,7 @@ function drawRoutes(layer, sel, detours) {
     if (!active && r.segs) closedMarks(layer, r, r.segs, t('{resort} via {route}', { resort: BY_ID[r.resort].name, route: r.name }));
   }
   for (const { dir, d } of detours) L.polyline(d.shape, { color: css('--detour'), weight: 4, opacity: .9, dashArray: '8 8' }).addTo(layer)
-    .bindTooltip(`${dir === 'up' ? t('↑ Going up') : t('↓ Coming home')}: ${detourText(d)}`, { sticky: true });
+    .bindTooltip(`${dir === 'up' ? t('↑ Going up') : t('↓ Coming home')}: ${esc(detourText(d))}`, { sticky: true });
 }
 const selRoute = () => data.routes.find(r => r.id === state.route) || data.routes[0];
 function renderTabs() {
@@ -2956,7 +3010,7 @@ async function buildImage(mode) {
       if (real) { ctx.strokeStyle = '#dde2e7'; ctx.lineWidth = 2; ctx.strokeRect(P, top, W - 2 * P, y - top); ctx.fillStyle = RESORT_HEX[r.id]; ctx.fillRect(P, top, 8, y - top); }
       y += 12;
     }
-    text(driveNote(), P, 20, 400, '#5b6875'); y += 8;
+    text(driveNote(true), P, 20, 400, '#5b6875'); y += 8;
     // Selected route: passes, chain stretches both ways, the latest incidents.
     y += 10; if (real) drawMark(ctx, route.resort, P, y + 10, 30);
     text(t('{resort} via {route}', { resort: BY_ID[route.resort].name, route: route.name }), P + 40, 30, 750);
@@ -2964,12 +3018,12 @@ async function buildImage(mode) {
       const w = passNow(id);
       if (w) text(`${t('At {pass} ({ft}):', { pass: PASS_POINTS[id].name, ft: elev(PASS_POINTS[id].ft) })} ${deg(w.temp)}${w.snow6 >= 0.1 ? ' · ' + t('{n} snow next 6 h', { n: snow(w.snow6) }) : ''}${Math.round(w.gust6) >= GUST_WINDY ? ' · ' + t('gusts {g}', { g: `${spd(w.gust6)} ${spdU()}` }) : ''}`, P, 23);
     }
-    const runLine = (x, home) => `${t(CHAIN_LABEL[x.s])} ${x.from === x.to ? x.from.name : home ? `${x.to.name} → ${x.from.name}` : `${x.from.name} → ${x.to.name}`}`;
+    const runLine = x => `${t(CHAIN_LABEL[x.s])} ${x.from === x.to ? x.from.name : `${x.from.name} → ${x.to.name}`}`;
     // Caltrans may still be loading (or have failed) when someone shares; the route then has no controls yet.
     const up = runsOf(route.controls || []), home = runsOf([...(route.homeControls || [])].reverse());
     // A district feed that never loaded makes "No chain controls right now" a claim about roads it doesn't cover.
     const g = feedGap(route, 'cc'), gapText = g.length ? t('{roads}: data unavailable', { roads: g.join(t(', ')) }) : '';
-    const runsText = runs => runs.length ? [runs.map(x => runLine(x, runs === home)).join('; '), gapText].filter(Boolean).join('; ') : gapText || t('No chain controls right now.');
+    const runsText = runs => runs.length ? [runs.map(runLine).join('; '), gapText].filter(Boolean).join('; ') : gapText || t('No chain controls right now.');
     text(`${t('Going up')}: ${runsText(up)}`, P, 23);
     text(`${t('Coming home')}: ${runsText(home)}`, P, 23);
     for (const i of (route.incidents || []).slice(0, 3)) text(`⚠ ${chpType(i.x.type)} · ${i.x.location}${i.x.desc ? ' / ' + i.x.desc : ''} · ${ago(i.x.t)}`, P, 22, 500, '#c62828');
@@ -3227,7 +3281,8 @@ function renderAll() {
   $('roadsNote').textContent = loaded.roads ? t('Live from Caltrans, checked {time}.', { time: timeFmt.format(loaded.roads) }) : t('Live from Caltrans. Updates every 5 minutes.');
   liftsNote();
   $('noteStations').innerHTML = RESORTS.map(r => `<li>${esc(t('{resort}: {name}, {ft}, {mi} away', { resort: r.name, name: r.snotel.name, ft: elev(r.snotel.ft), mi: miles(r.snotel.mi) }))}</li>`).join('');
-  if (data.routes) $('noteRoutes').innerHTML = withAlts().map(r => `<li>${esc(t('{resort} via {route}', { resort: BY_ID[r.resort].name, route: r.name }))}: ${
+  // Another way in is listed only while its card line (and the † on its drive time) is shown.
+  if (data.routes) $('noteRoutes').innerHTML = [...data.routes, ...data.routes.map(altShown).filter(Boolean)].map(r => `<li>${esc(t('{resort} via {route}', { resort: BY_ID[r.resort].name, route: r.name }))}: ${
     esc(t('{from} ⇄ {resort} base area, {n} each way', { from: r.from, resort: BY_ID[r.resort].name, n: miles(r.miles) }))}</li>`).join('');
 }
 // refreshNote: the result of a Refresh click ("✓ Up to date:"), shown before the times for a few seconds, so a click
