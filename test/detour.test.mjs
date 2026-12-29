@@ -106,7 +106,9 @@ test("a detour leg shows the usual way's traffic delay (Heavenly coming home, 20
   const html = page.driveHtml(heavenly(), 'home');
   assert.match(html, /3 h 48 min/);
   assert.match(html, /\+2 h 13 min traffic/);
-  assert.match(html, /risk-high/);
+  // The delay is red, not the time: the time is the answer, the delay the warning.
+  assert.match(html, /<span class="risk-high">\+2 h 13 min traffic<\/span>/);
+  assert.match(html, /class="drive "/);
   assert.match(html, /usually 1 h 35 min/);
 });
 

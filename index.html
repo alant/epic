@@ -381,6 +381,7 @@
   .route li.dirhead .drive { text-transform: none; letter-spacing: 0; font-size: 13px; margin-left: 6px; color: var(--ink); }
   .drive small { font-weight: 400; color: var(--muted); }
   .drive.risk-high { color: var(--bad) !important; } .drive.risk-mod { color: var(--warn) !important; }
+  .drive small .risk-high { color: var(--bad); font-weight: 600; } .drive small .risk-mod { color: var(--warn); font-weight: 600; }
   sup a.fn { text-decoration: none; font-weight: 700; padding: 0 2px; }
   .parking { font-size: 13px; }
   .parking > summary { color: var(--ink); font-size: 13px; margin: 0; }
@@ -431,6 +432,39 @@
   .pin.hl { background: var(--accent); color: #fff; transform: scale(1.25); z-index: 1000 !important; }
   .resortpin { background: var(--rb); color: var(--rci); border: 1px solid var(--rc); border-radius: 6px; padding: 2px 6px; font: 700 11px/1.3 system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.4);
     width: auto !important; height: auto !important; transform: translate(-50%, -50%); display: inline-block; }
+  /* The road map (#roadMap): the chain controls go full width above it, and the map (left) and the lists (right, like
+     the cameras) start level, the lists' entries carrying the same numbered pins. Its toggles top the lists they serve. */
+  .route .mapopts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 6px 0 2px; font-size: 13px; }
+  .route .mapopts label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+  .route .mapopts .note { margin: 0; }
+  .route .rbody.withmap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "chains chains" "map lists"; grid-template-rows: auto 1fr; }
+  .route .rbody.withmap > .rchains { grid-area: chains; } .route .rbody.withmap > .rlists { grid-area: lists; }
+  .route .rbody.withmap > #roadMapBox { grid-area: map; display: flex; flex-direction: column; margin-top: 10px; }
+  #roadMapBox > #roadMap { flex: 1; min-height: 420px; }
+  .route .rbody.withmap > .rlists > .mapopts:first-child { margin-top: 10px; }  /* flush with the map's top */
+  .locrow { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-top: 6px; font-size: 13px; }
+  .locrow label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+  .locrow .note { margin: 0; }
+  @media (max-width: 800px) {
+    .route .rbody.withmap { grid-template-columns: minmax(0, 1fr); grid-template-areas: "chains" "lists" "map"; grid-template-rows: auto; }
+    #roadMapBox > #roadMap { flex: none; min-height: 0; height: 340px; }
+  }
+  #roadMap { border-radius: 8px; border: 1px solid var(--line); z-index: 0; }
+  .ipin { display: inline-flex !important; align-items: center; justify-content: center; width: 18px !important; height: 18px !important; border-radius: 50%;
+    font: 700 10px/1 system-ui, sans-serif; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); box-sizing: border-box; vertical-align: middle; }
+  .leaflet-marker-icon.ipin { margin: -9px 0 0 -9px !important; }
+  .ipin.k-chp { background: var(--bad); } .ipin.k-closed { background: var(--c5); } .ipin.k-control { background: var(--warn); }
+  .ipin.k-text { background: var(--accent); } .ipin.k-sign { background: #111; color: #ffb000; border-radius: 3px; }
+  .ipin.off { background: transparent; color: var(--muted); border: 1px dashed var(--muted); box-shadow: none; }
+  .ipin.hl { transform: scale(1.35); outline: 2px solid var(--ink); z-index: 1000 !important; }
+  /* A numbered entry: its pin where the bullet was. */
+  .route li[data-pin] { list-style: none; position: relative; }
+  .route li[data-pin] > .ipin { position: absolute; left: -22px; top: 0; }
+  .route li[data-pin].hl { background: var(--soft); border-radius: 4px; box-shadow: -26px 0 0 var(--soft); }
+  .route li[data-pin]:not([data-pin=""]) { cursor: pointer; }
+  .popl { margin: 0; padding: 0 0 0 22px; list-style: none; font-size: 12px; max-width: 280px; }
+  .popl li { position: relative; } .popl li > .ipin { position: absolute; left: -22px; top: 0; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--ink); }
   .leaflet-container { background: var(--soft); font: inherit; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); } }
   :root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); }
@@ -551,12 +585,20 @@
       <span><span class="badge s5" data-t>Closed</span></span>
     </div>
     <div class="routes" id="routes"></div>
+    <!-- The road map. renderRoads() moves it into the route card, next to the lists, while "Show on a map" is on. -->
+    <div id="roadMapBox" hidden>
+      <div id="roadMap" role="region" aria-label="Map of CHP incidents, closures and message signs"></div>
+      <div class="locrow"><label><input type="checkbox" class="locOn"> <span data-t>Show my location</span></label> <span class="note locNote"></span></div>
+    </div>
   </section>
 
   <section id="camsec">
     <div class="sh"><h2 data-t>Road cameras</h2><p class="note" data-t>Caltrans cameras along the route picked above, in driving order. Click one for a bigger view and the last 3 hours.</p></div>
     <div class="mapwrap">
-      <div id="map" role="region" aria-label="Map of routes and cameras"></div>
+      <div class="mapcol">
+        <div id="map" role="region" aria-label="Map of routes and cameras"></div>
+        <div class="locrow"><label><input type="checkbox" class="locOn"> <span data-t>Show my location</span></label> <span class="note locNote"></span></div>
+      </div>
       <div class="cams" id="cams"></div>
     </div>
   </section>
@@ -775,7 +817,7 @@ const CHAIN_TEXT = ['No chain controls', 'R1: chains or snow tires', 'R2: chains
 // Chinese pages included: the resorts, road signs, Caltrans and the resorts' own reports are all in US units.
 const UNITS = { temp: ['F', 'C'], len: ['in', 'cm'], wind: ['mph', 'km/h'], elev: ['ft', 'm'], dist: ['mi', 'km'] };
 const US_UNITS = Object.fromEntries(Object.entries(UNITS).map(([k, v]) => [k, v[0]]));
-const state = { day: null, route: 'northstar', theme: 'auto', lang: 'auto', pass: 'any', parkSort: 'near', units: { ...US_UNITS } };
+const state = { day: null, route: 'northstar', theme: 'auto', lang: 'auto', pass: 'any', parkSort: 'near', roadMap: false, loc: false, units: { ...US_UNITS } };
 try {
   const p = JSON.parse(localStorage.getItem(PREFS)) || {};
   if (['auto', 'light', 'dark'].includes(p.theme)) state.theme = p.theme;
@@ -783,6 +825,8 @@ try {
   if (p.pass === 'any' || PASSES.some(x => x.id === p.pass)) state.pass = p.pass;
   if (typeof p.route === 'string') state.route = p.route;  // checked against routes.json once it loads
   if (p.parkSort === 'easy') state.parkSort = 'easy';
+  if (p.roadMap === true) state.roadMap = true;
+  if (p.loc === true) state.loc = true;  // resumed only if the site already has permission (resumeLoc())
   if (['google', 'apple', 'waze'].includes(p.mapApp)) state.mapApp = p.mapApp;
   for (const [k, v] of Object.entries(p.units || {})) if (UNITS[k]?.includes(v)) state.units[k] = v;
   if (p.temp === 'C' && !p.units) state.units.temp = 'C';  // saved before units were split: it was °F / °C only
@@ -807,7 +851,7 @@ function writeUrl() {
 }
 const shareUrl = () => `https://epic.ahtang.com/${location.search}`;
 const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify({ theme: state.theme, route: state.route,
-  lang: state.lang === 'auto' ? undefined : state.lang, pass: state.pass, parkSort: state.parkSort, mapApp: state.mapApp, units: state.units })); } catch {} };
+  lang: state.lang === 'auto' ? undefined : state.lang, pass: state.pass, parkSort: state.parkSort, roadMap: state.roadMap || undefined, loc: state.loc || undefined, mapApp: state.mapApp, units: state.units })); } catch {} };
 
 // ---------- language ----------
 // Strings are keyed by their English text (like simapnea): t('Refresh') looks it up in i18n-zh.js and falls back
@@ -833,6 +877,7 @@ function applyStatic() {
   document.querySelector('#prefs .pclose').setAttribute('aria-label', t('Close'));
   $('prefsBtn').setAttribute('aria-label', t('Preferences'));
   $('share').setAttribute('aria-label', t('Share this view'));
+  $('roadMap')?.setAttribute('aria-label', t('Map of CHP incidents, closures and message signs'));
   document.getElementById('fbFrame').title = t('Feedback form');
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang());
   langA11y();
@@ -1403,11 +1448,13 @@ const chpType = s => s.replace(/^\d+[A-Z]?-/, '').replace(/Trfc/g, 'Traffic').re
 const ago = tm => { const m = Math.round((Date.now() - tm) / 60000); return m < 60 ? t('{n} min ago', { n: Math.max(m, 0) }) : m < 48 * 60 ? t('{n} h ago', { n: Math.round(m / 60) }) : t('{n} days ago', { n: Math.round(m / 1440) }); };
 const fmtMin = m => m >= 60 ? t('{h} h {m} min', { h: Math.floor(m / 60), m: m % 60 }) : t('{m} min', { m });
 // Minutes slower than usual for a drive leg, shown Google Maps style ("+12 min traffic") only from 5 minutes up,
-// the same point where the time turns amber; near-usual or faster times show nothing extra.
+// amber, and red from 15 (`delayRisk()`); near-usual or faster times show nothing extra. The color goes on that
+// note, not the time: the time itself is just the answer, the delay is the warning.
 // On a detour leg the time shown is the usual way's (`d.usual`, shownMin()), so its slowdown is that one's; the
 // detour's own typical is the detour's, and a detour shown alone gets none.
 const slowBy = d => d.detour ? (d.usual?.minutes != null ? slowBy(d.usual) : 0) : d.typical ? d.minutes - d.typical : d.delay || 0;
 const delayText = d => slowBy(d) >= 5 ? t('+{t} traffic', { t: fmtMin(slowBy(d)) }) : '';
+const delayRisk = d => slowBy(d) >= 15 ? 'risk-high' : slowBy(d) >= 5 ? 'risk-mod' : '';
 // The share images can't link to the notes, so they spell out the † themselves.
 const driveNote = () => t('† Drive times: mountain part only, from {starts}.', { starts: [...new Set((data.routes || []).map(r => r.from))].join(t(', ')) });
 // Weather at a pass: now, and the next 6 hours.
@@ -2035,9 +2082,9 @@ function driveHtml(r, dir = 'up', compact = false) {
   if (!d || d.minutes == null) return '';
   const old = d.asOf ? t('as of {time}', { time: timeFmt.format(d.asOf) }) : '';  // an older time kept after a TomTom failure
   if (!d.detour) {
-    const slow = slowBy(d), meta = [delayText(d), old].filter(Boolean).join(' · ');
-    return ` <span class="drive ${slow >= 15 ? 'risk-high' : slow >= 5 ? 'risk-mod' : ''}" title="${esc(t('Live traffic (TomTom)') + (d.typical ? ' · ' + t('usually {t}', { t: fmtMin(d.typical) }) : ''))}">🚗 ${esc(fmtMin(d.minutes))}${fn()}${
-      meta ? ` <small>${compact ? `(${esc(meta)})` : esc(meta)}</small>` : ''}</span>`;
+    const slow = delayText(d), meta = [slow && `<span class="${delayRisk(d)}">${esc(slow)}</span>`, old && esc(old)].filter(Boolean).join(' · ');
+    return ` <span class="drive" title="${esc(t('Live traffic (TomTom)') + (d.typical ? ' · ' + t('usually {t}', { t: fmtMin(d.typical) }) : ''))}">🚗 ${esc(fmtMin(d.minutes))}${fn()}${
+      meta ? ` <small>${compact ? `(${meta})` : meta}</small>` : ''}</span>`;
   }
   // A detour: this route's time first (or "looks blocked"), then the detour as an option. The resort cards and
   // tabs (compact) keep just the first part.
@@ -2046,13 +2093,15 @@ function driveHtml(r, dir = 'up', compact = false) {
   const slow = sh.only ? '' : delayText(d);  // the usual way's traffic, as on a leg that stays on the route
   const quiet = blocked && caltransQuiet(r);
   const head = blocked ? esc(blockedText(r)) : sh.m == null ? esc(t('drive time unavailable'))
-    : `${esc(fmtMin(sh.m))}${fn()}${sh.only ? ` <small>(${esc(t('detour'))})</small>` : slow ? ` <small>(${esc(slow)})</small>` : ''}`;
+    : `${esc(fmtMin(sh.m))}${fn()}${sh.only ? ` <small>(${esc(t('detour'))})</small>` : slow ? ` <small>(<span class="${delayRisk(d)}">${esc(slow)}</span>)</small>` : ''}`;
   const tip = quiet ? t('Caltrans and CHP report no closure, traffic control or incident on this route, but TomTom finds no way along it, maybe from a closure only it knows about')
     : t("TomTom's fastest way today leaves this route ({n}), likely around a closure or a jam", { n: miles(r.miles) })
     + (!sh.only && u?.typical ? ' · ' + t('usually {t}', { t: fmtMin(u.typical) }) : '');
   const opt = dBlocked ? '' : detourText(d);
   const more = compact ? '' : [opt, old].filter(Boolean).join(' · ');
-  return ` <span class="drive ${(blocked && !quiet) || (dBlocked && u?.minutes == null) || slowBy(d) >= 15 ? 'risk-high' : 'risk-mod'}" title="${esc(tip)}">🚗 ${head}${more ? ` <small>· ${esc(more)}</small>` : ''}</span>`;
+  // Red or amber for a way that looks blocked or a detour shown alone; the usual way's time stays plain, its traffic
+  // colored as on any leg.
+  return ` <span class="drive ${(blocked && !quiet) || (dBlocked && u?.minutes == null) ? 'risk-high' : blocked || sh.m == null || sh.only ? 'risk-mod' : ''}" title="${esc(tip)}">🚗 ${head}${more ? ` <small>· ${esc(more)}</small>` : ''}</span>`;
 }
 // NWS forecast text gives temperatures as bare °F numbers ("high near 34", "wind chill values as low as -5"). Convert
 // them to the chosen unit and add it, only in sentences about temperature: the others carry mph, %, inches and times.
@@ -2107,12 +2156,13 @@ function passHtml(id) {
   if (bits.length === 1) return '';  // only a temperature: the chain level and cameras already say more
   return `<li>${esc(t('At {pass} ({ft}):', { pass: p.name, ft: elev(p.ft) }))} ${bits.join(' · ')}</li>`;
 }
-function stripSvg(r, segs, controls) {
+function stripSvg(r, segs, controls, you = null) {
   const W = 1000, x = m => m / r.len * W;
   const rects = segs.map(s => `<rect x="${x(s.a).toFixed(1)}" y="8" width="${Math.max(1, x(s.b) - x(s.a)).toFixed(1)}" height="10" fill="${s.s == null ? 'var(--cnone)' : `var(--c${s.s})`}"/>`).join('');
   const ticks = controls.map(c => `<line x1="${x(c.along)}" x2="${x(c.along)}" y1="5" y2="21" stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke"><title>${esc(c.name)} (${esc(milepost(c.along))}): ${esc(t(CHAIN_LABEL[c.s]))}</title></line>`).join('');
   const cams = r.cams.map(c => `<circle cx="${x(c.p.along)}" cy="27" r="2.5" fill="var(--muted)"><title>${esc(t('Camera {n}', { n: c.n }))}: ${esc(c.c.location.locationName)}</title></circle>`).join('');
-  return `<svg viewBox="0 0 ${W} 32" preserveAspectRatio="none">${rects}${ticks}${cams}</svg>`;
+  const me = you == null ? '' : `<line x1="${x(you)}" x2="${x(you)}" y1="1" y2="31" stroke="var(--detour)" stroke-width="3" vector-effect="non-scaling-stroke"><title>${esc(t('You: {mp}', { mp: milepost(you) }))}</title></line>`;
+  return `<svg viewBox="0 0 ${W} 32" preserveAspectRatio="none">${rects}${ticks}${cams}${me}</svg>`;
 }
 // Route-card lists someone opened or closed ("northstar:chp" → true / false), kept for this page load.
 const listOpen = new Map();
@@ -2125,16 +2175,30 @@ $('routes').addEventListener('click', e => { const sm = e.target.closest?.('[dat
 // Only a sentence whose subject is trucks counts; "Chains are required on all vehicles except …" binds everyone.
 // Caltrans can lead with the direction: "**For Eastbound Traffic: Eastbound trucks are being screened at Applegate".
 const truckOnly = text => /^\W*(for\s+(east|west|north|south)bound\s+traffic\s*:\s*)?(all\s+)?((east|west|north|south)bound\s+)?(trucks|commercial vehicles|big rigs|tractor[- ]trailers)\b/i.test(text);
+// The route card's list entries, also used as the road map's popups.
+const routeHwText = r => r.highways.flatMap(h => (data.road?.highways?.[h] || []).flatMap(sec => sec.items.map(it => ({ h, it }))));
+const chpItem = i => `<li><b>${esc(chpType(i.x.type))}</b> · ${esc(i.x.location)}${i.x.desc ? ` / ${esc(i.x.desc)}` : ''} (${esc(milepost(i.p.along))}) · ${esc(ago(i.x.t))}${
+  i.x.details?.length ? `<br><span class="note" lang="en">${i.x.details.slice(0, 3).map(d => esc(d.text)).join(' · ')}</span>` : ''}</li>`;
+const hwItem = x => `<li${truckOnly(x.it) ? ` class="note" title="${esc(t('Trucks only'))}"` : ''}><b>${esc(x.h)}</b> ${esc(x.it.replace(/^\*\*/, ''))}</li>`;
+function signItem(x) {
+  const ts = x.c.message?.messageTimestamp, when = ts && pacific(ts.messageDate, ts.messageTime);
+  return `<li><span class="note">${esc(milepost(x.p.along))} · ${esc(t(x.c.location.direction || ''))} · ${esc(x.c.location.locationName.replace(/^\d+\s*-\s*/, ''))}${when ? ` · ${esc(ago(when))}` : ''}</span><br><span class="cms">${esc(x.text)}</span></li>`;
+}
+const roadMapEl = $('roadMapBox');  // the map and its "Show my location" row
 function renderRoads() {
-  if (!data.routes) return;
-  if (!data.cc) { $('routes').innerHTML = `<p class="note">${esc(t('Loading Caltrans data…'))}</p>`; return; }
+  // The location rows follow every call, even before the card can be drawn: the location code relies on that.
+  if (!data.routes) { renderLoc(null); return; }
+  if (!data.cc) { $('routes').innerHTML = `<p class="note">${esc(t('Loading Caltrans data…'))}</p>`; renderLoc(hereOn(selRoute())); return; }
+  // Focus survives the re-render: #roadMapOn is rebuilt, and the road map box (its location checkbox, the map's
+  // controls) is taken out and put back, which drops focus too.
+  const fa = document.activeElement, refocus = fa?.id === 'roadMapOn', keepFocus = fa && roadMapEl.contains(fa) ? fa : null;
   const at = c => `${esc(c.name)} (${esc(milepost(c.along))})`;
   const runHtml = (x, home) => `<li>${badge(x.s)} ${x.from === x.to ? `${esc(t('at'))} ${at(x.from)}` : home ? `${at(x.to)} → ${at(x.from)}` : `${at(x.from)} → ${at(x.to)}`}${
     x.since ? ` <span class="note">· ${esc(t('since {when}', { when: `${wdFmt.format(x.since)} ${timeFmt.format(x.since)}` }))}</span>` : ''}</li>`;
   $('routes').innerHTML = [selRoute()].map(r => {
     const res = BY_ID[r.resort];
     const up = runsOf(r.controls), home = runsOf([...r.homeControls].reverse());
-    const hwText = r.highways.flatMap(h => (data.road?.highways?.[h] || []).flatMap(sec => sec.items.map(it => ({ h, it }))));
+    const hwText = routeHwText(r);
     const inc = r.incidents || [];
     // An empty list still gets its line, "What Caltrans says (0)", once its source has answered, so nothing to report
     // doesn't look like a list that's missing; "unavailable" when the source didn't answer (nothing while loading).
@@ -2150,30 +2214,40 @@ function renderRoads() {
     // CHP from a copy the Worker kept after a failed read (chpAsOf) says when it was read, so a 0 isn't taken as now.
     const chpAt = data.road?.chpAsOf ? ` · ${t('as of {time}', { time: timeFmt.format(data.road.chpAsOf) })}` : '';
     const open = (key, auto) => `<details data-list="${r.id}:${key}"${listOpen.get(`${r.id}:${key}`) ?? auto ? ' open' : ''}>`;
+    // With the map on, each entry carries its numbered pin (roadItems()).
+    const items = state.roadMap ? roadItems(r) : null, lis = (list, plain) => items ? items[list].map(pinLi).join('') : plain;
+    const you = hereOn(r);
     return `<article class="panel route" style="--rc:var(--${r.resort})">
       <h3>${markHtml(r.resort)}${badge(r.worst >= 0 ? r.worst : null)} ${esc(t('{resort} via {route}', { resort: res.name, route: r.name }))} <small>${esc(t('from {from}, {n}', { from: r.from, n: miles(r.miles) }))}</small></h3>
-      <div class="strip">${stripSvg(r, r.segs, r.controls)}</div>
+      <div class="strip">${stripSvg(r, r.segs, r.controls, you?.on ? you.along : null)}</div>
       <div class="note" style="display:flex;justify-content:space-between;margin:0"><span>${esc(r.from)}</span><span>${esc(res.name)}</span></div>
-      <div class="rbody"><div><ul>
+      <div class="rbody${items ? ' withmap' : ''}"><div class="rchains"><ul>
         ${(ROUTE_PASSES[r.id] || []).map(passHtml).join('')}
         <li class="dirhead">${esc(t('Going up'))} ${r.worst >= 0 ? badge(r.worst) : ''}${driveHtml(r, 'up')}</li>
         ${up.length ? up.map(x => runHtml(x, false)).join('') + (gap('cc') ? `<li class="note">${esc(gap('cc'))}</li>` : '') : `<li${gap('cc') ? ' class="note"' : ''}>${esc(gap('cc') || (r.controls.length ? t('No chain controls right now.') : t('No chain-control stations reported on this route.')))}</li>`}
         <li class="dirhead">${esc(t('Coming home'))} ${r.worstHome >= 0 ? badge(r.worstHome) : ''}${driveHtml(r, 'home')}</li>
         ${home.length ? home.map(x => runHtml(x, true)).join('') + (gap('cc') ? `<li class="note">${esc(gap('cc'))}</li>` : '') : `<li${gap('cc') ? ' class="note"' : ''}>${esc(gap('cc') || t('No chain controls right now.'))}</li>`}
-      </ul></div><div>
-      ${inc.length ? `${open('chp', true)}<summary><span class="risk-high">⚠</span> ${esc(t('CHP incidents near this route ({n})', { n: inc.length }) + chpAt)}</summary><ul>${inc.slice(0, 6).map(i => `<li><b>${esc(chpType(i.x.type))}</b> · ${esc(i.x.location)}${i.x.desc ? ` / ${esc(i.x.desc)}` : ''} (${esc(milepost(i.p.along))}) · ${esc(ago(i.x.t))}${
-        i.x.details?.length ? `<br><span class="note" lang="en">${i.x.details.slice(0, 3).map(d => esc(d.text)).join(' · ')}</span>` : ''}</li>`).join('')}</ul></details>`
+      </ul></div><div class="rlists">
+        <div class="mapopts">
+          <label><input type="checkbox" id="roadMapOn"${state.roadMap ? ' checked' : ''}> ${esc(t('Show on a map'))}</label>
+        </div>
+      ${inc.length ? `${open('chp', true)}<summary><span class="risk-high">⚠</span> ${esc(t('CHP incidents near this route ({n})', { n: inc.length }) + chpAt)}</summary><ul>${lis('chp', inc.slice(0, 6).map(chpItem).join(''))}</ul></details>`
         : data.road ? (data.road.chp ? none(t('CHP incidents near this route ({n})', { n: 0 }) + chpAt, t('No CHP incidents within reach of this route in the last 6 hours')) : off(t('CHP incidents'))) : ''}
-      ${r.closures.length ? `${open('closures', r.closures.some(x => x.c.closure.code1097?.isCode1097 === 'true'))}<summary>${esc(t('Closures and traffic control ({n})', { n: r.closures.length }))}${gapNote('lcs')}</summary><ul>${r.closures.map(x => closureItem(x, r.closures.some(y => y.c.fromText))).join('')}</ul></details>` : gap('lcs') ? none(t('{list}: unavailable', { list: t('Closures and traffic control') }), gap('lcs')) : none(t('Closures and traffic control ({n})', { n: 0 }))}
-      ${hwText.length ? `${open('caltrans', hwText.some(x => !truckOnly(x.it)))}<summary>${esc(t('What Caltrans says ({n})', { n: hwText.length }))}</summary><ul lang="en">${hwText.map(x => `<li${truckOnly(x.it) ? ` class="note" title="${esc(t('Trucks only'))}"` : ''}><b>${esc(x.h)}</b> ${esc(x.it.replace(/^\*\*/, ''))}</li>`).join('')}</ul>${data.road?.highwaysAsOf ? `<p class="note">${esc(t('As of {when}', { when: data.road.highwaysAsOf }))}</p>` : ''}</details>`
+      ${r.closures.length ? `${open('closures', r.closures.some(x => x.c.closure.code1097?.isCode1097 === 'true'))}<summary>${esc(t('Closures and traffic control ({n})', { n: r.closures.length }))}${gapNote('lcs')}</summary><ul>${lis('closures', r.closures.map(x => closureItem(x, r.closures.some(y => y.c.fromText))).join(''))}</ul></details>` : gap('lcs') ? none(t('{list}: unavailable', { list: t('Closures and traffic control') }), gap('lcs')) : none(t('Closures and traffic control ({n})', { n: 0 }))}
+      ${hwText.length ? `${open('caltrans', hwText.some(x => !truckOnly(x.it)))}<summary>${esc(t('What Caltrans says ({n})', { n: hwText.length }))}</summary><ul lang="en">${lis('text', hwText.map(hwItem).join(''))}</ul>${data.road?.highwaysAsOf ? `<p class="note">${esc(t('As of {when}', { when: data.road.highwaysAsOf }))}</p>` : ''}</details>`
         : data.road ? (data.road.highways ? none(t('What Caltrans says ({n})', { n: 0 }), [t('Caltrans reports no restrictions on {roads}', { roads: r.highways.join(t(', ')) }), data.road.highwaysAsOf && t('As of {when}', { when: data.road.highwaysAsOf })].filter(Boolean).join(' · ')) : off(t('What Caltrans says'))) : ''}
-      ${r.signs.length ? `${open('signs', false)}<summary>${esc(t('Message signs on this route ({n})', { n: r.signs.length }))}${gapNote('cms')}</summary><ul>${r.signs.map(x => {
-        const ts = x.c.message?.messageTimestamp, when = ts && pacific(ts.messageDate, ts.messageTime);
-        return `<li><span class="note">${esc(milepost(x.p.along))} · ${esc(t(x.c.location.direction || ''))} · ${esc(x.c.location.locationName.replace(/^\d+\s*-\s*/, ''))}${when ? ` · ${esc(ago(when))}` : ''}</span><br><span class="cms">${esc(x.text)}</span></li>`; }).join('')}</ul></details>` : gap('cms') ? none(t('{list}: unavailable', { list: t('Message signs on this route') }), gap('cms')) : none(t('Message signs on this route ({n})', { n: 0 }), t('No message signs on this route are showing anything'))}
-      </div></div>
+      ${r.signs.length ? `${open('signs', false)}<summary>${esc(t('Message signs on this route ({n})', { n: r.signs.length }))}${gapNote('cms')}</summary><ul>${lis('signs', r.signs.map(signItem).join(''))}</ul></details>` : gap('cms') ? none(t('{list}: unavailable', { list: t('Message signs on this route') }), gap('cms')) : none(t('Message signs on this route ({n})', { n: 0 }), t('No message signs on this route are showing anything'))}
+      </div>${items ? '<div class="rmapslot"></div>' : ''}</div>
       <div class="note">${esc(t('Caltrans highway conditions:'))} ${r.highways.filter(h => HIGHWAY_LINKS[h]).map(h => `<a href="https://roads.dot.ca.gov/?roadnumber=${HIGHWAY_LINKS[h]}" target="_blank" rel="noopener">${esc(h)}</a>`).join(' · ')} · <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">QuickMap</a> · <a href="${gmaps(r)}" target="_blank" rel="noopener">${esc(t('This route in Google Maps'))}</a></div>
     </article>`;
   }).join('');
+  // The road map element survives the re-render: it goes back into the new card, or waits hidden in the section.
+  const slot = $('routes').querySelector('.rmapslot'), you0 = hereOn(selRoute());
+  if (slot) { slot.replaceWith(roadMapEl); roadMapEl.hidden = false; } else { roadMapEl.hidden = true; $('roads').append(roadMapEl); }
+  if (refocus) $('roadMapOn')?.focus();
+  else if (keepFocus && !roadMapEl.hidden) keepFocus.focus({ preventScroll: true });
+  renderLoc(you0);
+  renderRoadMap();
 }
 // Google Maps directions along the same roads (start, via points, resort), with live traffic in the app.
 function gmaps(r) {
@@ -2183,18 +2257,41 @@ function gmaps(r) {
 
 // ---------- map and cameras ----------
 let map, routeLayer, camLayer, markers = new Map();
-function initMap() {
-  if (map || !window.L) return;
-  map = L.map('map', { scrollWheelZoom: false, zoomSnap: 0.5 });
+// The camera map and the road map: OpenStreetMap tiles and the resort pins, fitted to the picked route.
+function baseMap(id) {
+  const m = L.map(id, { scrollWheelZoom: false, zoomSnap: 0.5 });
   // OpenStreetMap's standard tiles (CARTO's free basemaps stopped working without a key in Dec 2026).
   // There's no dark style, so dark mode inverts them with a CSS filter on the tile pane.
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(m);
+  for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="resortpin" style="--rc:var(--${r.id});--rb:var(--${r.id}-pinbg, var(--${r.id}-bg, var(--${r.id})));--rci:var(--${r.id}-text, var(--${r.id}-ink, #fff))">${esc(r.name)}</span>` }), keyboard: false }).addTo(m);
+  m.fitBounds(L.latLngBounds(selRoute().line), { padding: [20, 20] });
+  m.on('click', () => m.scrollWheelZoom.enable());
+  return m;
+}
+function initMap() {
+  if (map || !window.L) return;
+  map = baseMap('map');
   routeLayer = L.layerGroup().addTo(map);
   camLayer = L.layerGroup().addTo(map);
-  for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="resortpin" style="--rc:var(--${r.id});--rb:var(--${r.id}-pinbg, var(--${r.id}-bg, var(--${r.id})));--rci:var(--${r.id}-text, var(--${r.id}-ink, #fff))">${esc(r.name)}</span>` }), keyboard: false }).addTo(map);
-  map.fitBounds(L.latLngBounds(selRoute().line), { padding: [20, 20] });
-  map.on('click', () => map.scrollWheelZoom.enable());
+  drawHere();
+}
+// TomTom's detours for the picked route (none when Caltrans has it closed that way: TomTom can route through a
+// closure it doesn't know about).
+const mapDetours = sel => ['up', 'home'].map(dir => ({ dir, d: drv(sel.id, dir) })).filter(x => x.d?.detour && !detourBlocked(x.d) && x.d.shape?.length > 1);
+// Every route in its chain levels (the picked one bold), and the picked route's detours dashed blue.
+function drawRoutes(layer, sel, detours) {
+  for (const r of data.routes) {
+    const active = r.id === sel.id;
+    const segs = r.segs || [{ a: 0, b: r.len, s: null }];
+    for (const s of segs) {
+      const color = s.s == null ? css('--cnone') : css(`--c${s.s}`);
+      L.polyline(slice(r, s.a, s.b), { color, weight: active ? 6 : 3, opacity: active ? .95 : .45 }).addTo(layer)
+        .bindTooltip(`${t('{resort} via {route}', { resort: BY_ID[r.resort].name, route: r.name })}: ${s.s == null ? t('no chain-control data') : t(CHAIN_TEXT[s.s])}`, { sticky: true });
+    }
+  }
+  for (const { dir, d } of detours) L.polyline(d.shape, { color: css('--detour'), weight: 4, opacity: .9, dashArray: '8 8' }).addTo(layer)
+    .bindTooltip(`${dir === 'up' ? t('↑ Going up') : t('↓ Coming home')}: ${detourText(d)}`, { sticky: true });
 }
 const selRoute = () => data.routes.find(r => r.id === state.route) || data.routes[0];
 function renderTabs() {
@@ -2215,27 +2312,14 @@ function renderCams(fit) {
   initMap();
   renderTabs();
   const sel = selRoute();
-  // TomTom's detours for the picked route (none when Caltrans has it closed that way: TomTom can route through a
-  // closure it doesn't know about). They're in the key, since a partial Caltrans refresh can block or clear one
-  // without moving loaded.roads.
-  const detours = ['up', 'home'].map(dir => ({ dir, d: drv(sel.id, dir) })).filter(x => x.d?.detour && !detourBlocked(x.d) && x.d.shape?.length > 1);
+  // The detours are in the key, since a partial Caltrans refresh can block or clear one without moving loaded.roads.
+  const detours = mapDetours(sel);
   const detourKey = detours.map(x => `${x.dir}:${x.d.miles}:${x.d.hits?.worst ?? ''}`).join();
   const mapKey = `${sel.id}|${loaded.roads}|${data.driveAt || 0}|${detourKey}|${isDark()}|${lang()}|${state.units.dist}`;
   if (map && map._epicKey !== mapKey) {
     map._epicKey = mapKey;
     routeLayer.clearLayers();
-    for (const r of data.routes) {
-      const active = r.id === sel.id;
-      const segs = r.segs || [{ a: 0, b: r.len, s: null }];
-      for (const s of segs) {
-        const color = s.s == null ? css('--cnone') : css(`--c${s.s}`);
-        L.polyline(slice(r, s.a, s.b), { color, weight: active ? 6 : 3, opacity: active ? .95 : .45 }).addTo(routeLayer)
-          .bindTooltip(`${t('{resort} via {route}', { resort: BY_ID[r.resort].name, route: r.name })}: ${s.s == null ? t('no chain-control data') : t(CHAIN_TEXT[s.s])}`, { sticky: true });
-      }
-    }
-    // Dashed blue, under the camera pins.
-    for (const { dir, d } of detours) L.polyline(d.shape, { color: css('--detour'), weight: 4, opacity: .9, dashArray: '8 8' }).addTo(routeLayer)
-      .bindTooltip(`${dir === 'up' ? t('↑ Going up') : t('↓ Coming home')}: ${detourText(d)}`, { sticky: true });
+    drawRoutes(routeLayer, sel, detours);  // under the camera pins
     camLayer.clearLayers(); markers.clear();
     for (const cam of sel.cams || []) {
       const m = L.marker([+cam.c.location.latitude, +cam.c.location.longitude], {
@@ -2244,6 +2328,7 @@ function renderCams(fit) {
       m.on('click', () => { highlight(cam.n, true); });
       markers.set(cam.n, m);
     }
+    drawHere();  // its color follows the theme, which is in the key
   }
   // The view takes in the route and its detours: on a route pick, and once when a new detour shows up.
   const fitKey = `${sel.id}|${detours.map(x => x.dir + x.d.miles).join()}`;
@@ -2272,6 +2357,176 @@ function highlight(n, scroll) {
 }
 $('cams').addEventListener('mouseover', e => { const c = e.target.closest('.cam'); if (c) highlight(+c.dataset.n, false); });
 $('cams').addEventListener('click', e => { const c = e.target.closest('.cam'); if (c) openLightbox(+c.dataset.n); });
+
+// ---------- road map: the route card's lists as pins ----------
+// CHP incidents, closures, what Caltrans says and message signs for the picked route, over the same route lines as the
+// camera map, next to the route card's lists (whose entries get the same numbered pins). It's off until someone ticks
+// "Show on a map" in the card (#roadMapOn, saved as `roadMap` in epic.prefs): the lists say it all without it.
+let roadMap, roadLayer;
+// Where a Caltrans highway-text item is: the first Caltrans chain station on the route's highways that it names, with
+// "1.6 mi east of" one measured along the route (textPlace()). Items naming none ("Opened to normal traffic at 1.6 mi
+// east of Kyburz": Kyburz has no station) stay only in the list.
+function textSpot(r, item) {
+  const text = ` ${placeKey(item)} `;
+  let best = null;
+  for (const c of data.cc || []) {
+    const l = c.location, k = l && r.highways.includes(l.route) && placeKey(l.locationName || '');
+    const i = k ? text.indexOf(` ${k} `) : -1;
+    if (i >= 0 && (!best || i < best.i || (i === best.i && k.length > best.k.length))) best = { i, k, l };
+  }
+  if (!best) return null;
+  const m = text.slice(0, best.i + 1).match(/ (\d+)(?: (\d+))? MI (NORTH|EAST|SOUTH|WEST) OF $/);
+  const pt = textPlace(best.l.route, m ? `${m[1]}${m[2] ? '.' + m[2] : ''} mi ${m[3].toLowerCase()} of ${best.l.locationName}` : best.l.locationName);
+  return pt && locate(r, ...pt).off < 2000 ? pt : null;
+}
+// The route card's lists in the order shown, each entry with its pin: a number shared by the list and the road map, like
+// the cameras'. CHP shows its newest 6, as the list does. Caltrans text that names no place the map can find gets a
+// dashed pin with no number.
+function roadItems(r) {
+  const out = { chp: [], closures: [], text: [], signs: [] }, mixed = r.closures.some(y => y.c.fromText);
+  let n = 0;
+  const add = (list, kind, at, tip, li, span = null) => out[list].push({ kind, at, tip, li, span, n: at ? ++n : null });
+  for (const i of (r.incidents || []).slice(0, 6)) add('chp', 'chp', [i.x.lat, i.x.lon], chpType(i.x.type), chpItem(i));
+  for (const x of r.closures) add('closures', /full/i.test(x.c.closure.typeOfClosure) ? 'closed' : 'control', slice(r, x.a, x.a)[0], t(x.c.closure.typeOfClosure), closureItem(x, mixed), x.b - x.a > 400 ? x : null);
+  for (const x of routeHwText(r)) add('text', 'text', textSpot(r, x.it), x.h, hwItem(x));
+  for (const x of r.signs) add('signs', 'sign', [+x.c.location.latitude, +x.c.location.longitude], x.text, signItem(x));
+  return out;
+}
+const pinHtml = e => e.n ? `<span class="ipin k-${e.kind}">${e.n}</span>` : `<span class="ipin off" title="${esc(t('Not on the map: it names no place the map can find'))}">–</span>`;
+const pinLi = e => e.li.replace(/^<li([^>]*)>/, (m, a) => `<li${a} data-pin="${e.n ?? ''}">${pinHtml(e)}`);
+let roadMarkers = new Map();
+function renderRoadMap() {
+  if (!state.roadMap || roadMapEl.hidden || !data.routes || !window.L) return;
+  let fit = false;
+  if (!roadMap) { roadMap = baseMap('roadMap'); roadLayer = L.layerGroup().addTo(roadMap); fit = true; }
+  else roadMap.invalidateSize();  // the card's height can change with each re-render
+  const sel = selRoute(), detours = mapDetours(sel), items = Object.values(roadItems(sel)).flat().filter(e => e.n);
+  if (roadMap._route !== sel.id) { roadMap._route = sel.id; fit = true; }
+  // Redrawn only when a pin or line changed, so an open popup survives the every-minute re-render; the popups' text
+  // (a CHP update, Caltrans rewording an item, "12 min ago") is refreshed in place below.
+  const key = `${sel.id}|${loaded.roads}|${data.driveAt || 0}|${detours.map(x => x.dir + x.d.miles).join()}|${isDark()}|${lang()}|${state.units.dist}|${items.map(e => [e.n, e.kind, e.at, e.tip, e.span ? [e.span.a, e.span.b] : '']).join('|')}`;
+  if (roadMap._epicKey !== key) {
+    roadMap._epicKey = key;
+    roadLayer.clearLayers(); roadMarkers.clear();
+    drawRoutes(roadLayer, sel, detours);
+    // A closure's span, shaded over the chain colors (a full one in place is already drawn Closed).
+    for (const e of items) if (e.span) L.polyline(slice(sel, e.span.a, e.span.b), { color: css(e.kind === 'closed' ? '--c5' : '--warn'), weight: 10, opacity: .35 }).addTo(roadLayer);
+    for (const e of items) {
+      const m = L.marker(e.at, { icon: L.divIcon({ className: `ipin k-${e.kind}`, html: String(e.n), iconSize: [18, 18] }), title: e.tip, riseOnHover: true, zIndexOffset: e.kind === 'chp' ? 1000 : 0 })
+        .addTo(roadLayer).bindPopup('', { maxWidth: 300 });
+      m.on('click', () => hlRoad(e.n, true));
+      roadMarkers.set(e.n, m);
+    }
+    drawHere();
+  }
+  for (const e of items) roadMarkers.get(e.n)?.setPopupContent(`<ul class="popl"${e.kind === 'text' ? ' lang="en"' : ''}>${pinLi(e)}</ul>`);
+  if (fit) roadMap.fitBounds(L.latLngBounds([...sel.line, ...detours.flatMap(x => x.d.shape)]), { padding: [20, 20] });
+}
+// A list entry and its pin, highlighted together. From a pin, a folded list opens to show its entry.
+function hlRoad(n, fromPin) {
+  $('routes').querySelectorAll('li[data-pin].hl').forEach(e => e.classList.remove('hl'));
+  roadMarkers.forEach(m => m.getElement()?.classList.remove('hl'));
+  const li = $('routes').querySelector(`li[data-pin="${n}"]`);
+  li?.classList.add('hl');
+  roadMarkers.get(n)?.getElement()?.classList.add('hl');
+  if (fromPin && li) {
+    const d = li.closest('details');
+    if (d && !d.open) { d.open = true; listOpen.set(d.dataset.list, true); }
+    li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+$('routes').addEventListener('mouseover', e => { const li = e.target.closest('li[data-pin]'); if (li?.dataset.pin) hlRoad(+li.dataset.pin, false); });
+$('routes').addEventListener('click', e => {
+  if (roadMapEl.contains(e.target)) return;  // a popup's own entry: it's already open, and panning back would undo a drag
+  const li = e.target.closest('li[data-pin]'), m = li?.dataset.pin && roadMarkers.get(+li.dataset.pin);
+  if (!m || e.target.closest('a')) return;
+  roadMap.panTo(m.getLatLng()); m.openPopup(); hlRoad(+li.dataset.pin, false);
+});
+$('routes').addEventListener('change', e => {
+  if (e.target.id === 'roadMapOn') { state.roadMap = e.target.checked; savePrefs(); renderRoads(); }
+});
+// "Show my location" under each map: one setting for both.
+document.addEventListener('change', e => {
+  if (!e.target.classList?.contains('locOn')) return;
+  state.loc = e.target.checked; savePrefs();
+  state.loc ? startLoc() : stopLoc();
+  renderRoads();
+});
+
+// ---------- your location, on both maps (opt-in) ----------
+// Off until someone ticks "Show my location" under either map (one setting for both), so the page never asks for it by
+// itself. The choice is saved (`loc` in epic.prefs), but a later visit resumes it only when the browser already allows
+// this site (resumeLoc()), so a reload never brings up the permission prompt.
+let here = null, locErr = '', locWatch = null, hereFitted = false, hereKey = '';
+// Where you are on a route: on it (within 1 km) with your milepost, or how far off it.
+function hereOn(r) {
+  if (!state.loc || !here) return null;
+  const p = locate(r, here.lat, here.lon);
+  return { on: p.off < 1000, along: p.along, off: p.off };
+}
+const hereNote = you => locErr || (!state.loc ? '' : !you ? t('Finding you…')
+  : you.on ? t('You: {mp}', { mp: milepost(you.along) }) : t('You are {d} from this route', { d: miles(you.off / 1609.34) }));
+function startLoc() {
+  locErr = ''; hereFitted = false;
+  if (!navigator.geolocation) { state.loc = false; savePrefs(); locErr = t("This browser can't share your location."); return; }
+  if (locWatch != null) return;
+  locWatch = navigator.geolocation.watchPosition(pos => {
+    const hadErr = !!locErr;
+    here = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy };
+    locErr = '';
+    drawHere();
+    // The card (milepost, strip mark) is redrawn only when that moves a tenth of a mile or so, not on every fix, or to
+    // clear an error a fix just recovered from. Only the route line is needed, not Caltrans' data.
+    const you = data.routes ? hereOn(selRoute()) : null, k = you ? (you.on ? `on${Math.round(you.along / 160)}` : `off${Math.round(you.off / 1609)}`) : '';
+    if (hadErr || k !== hereKey) { hereKey = k; renderRoads(); }
+    // The first fix near the route brings it into both maps' view; from far away (the Bay Area) the route stays framed.
+    if (!hereFitted && you && you.off < 50000) {
+      hereFitted = true;
+      for (const m of [map, roadMap]) m?.fitBounds(L.latLngBounds([...selRoute().line, [here.lat, here.lon]]), { padding: [20, 20] });
+    }
+  }, err => {
+    // Not reported to Sentry: a refusal or no fix is the visitor's setting, not the page failing.
+    if (err.code === 1) { stopLoc(); state.loc = false; savePrefs(); locErr = t('Location is blocked for this site in your browser settings.'); }
+    else locErr = t("Your location isn't available right now.");
+    renderRoads();
+  }, { maximumAge: 60000, timeout: 30000 });
+}
+function stopLoc() {
+  if (locWatch != null) navigator.geolocation.clearWatch(locWatch);
+  locWatch = null; here = null; hereKey = ''; locErr = '';
+  drawHere();
+}
+// A blue dot with its accuracy circle, on the camera map and the road map.
+function drawHere() {
+  for (const m of [map, roadMap]) {
+    if (!m) continue;
+    m._here?.remove(); m._here = null;
+    if (!here) continue;
+    const c = css('--detour');
+    m._here = L.layerGroup([
+      L.circle([here.lat, here.lon], { radius: here.acc, color: c, weight: 1, fillOpacity: .1, interactive: false }),
+      L.circleMarker([here.lat, here.lon], { radius: 7, color: '#fff', weight: 2, fillColor: c, fillOpacity: 1 }).bindTooltip(t('Your location')),
+    ]).addTo(m);
+  }
+}
+// Both maps' "Show my location" rows: ticked to match, with where you are on the picked route.
+function renderLoc(you) {
+  for (const b of document.querySelectorAll('.locOn')) b.checked = state.loc;
+  for (const n of document.querySelectorAll('.locNote')) n.textContent = hereNote(you);
+}
+function resumeLoc() {
+  renderLoc(null);
+  if (!state.loc) return;
+  // Not resumed (left unticked) unless the browser says it's allowed: without the Permissions
+  // API, or where it doesn't know 'geolocation' (it can throw or reject), asking would mean a prompt on load.
+  // Someone can untick it before the answer comes back; then it stays off.
+  const no = () => { if (!state.loc) return; state.loc = false; renderRoads(); };
+  let q;
+  try { q = navigator.permissions?.query?.({ name: 'geolocation' }); } catch { q = null; }
+  if (!q) { no(); return; }
+  q.then(p => { if (!state.loc) return; if (p.state === 'granted') { startLoc(); renderRoads(); } else no(); }, no);
+}
+resumeLoc();
 
 // Lightbox: bigger image, step through cams in driving order, replay the last 12 frames.
 const lb = { n: 0, timer: null };
@@ -2417,9 +2672,13 @@ async function buildImage(mode) {
           ctx.font = font(500, 22); xx += ctx.measureText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home'))).width + 10;
           if (lvl >= 0) xx += pill(t(CHAIN_LABEL[lvl]), xx, y, CHAIN_HEX[lvl]) + 10;
           if (real && (d?.closed || d?.noRoute)) { ctx.font = font(600, 22); ctx.fillText('🚧', xx, y); }  // like the page
-          else if (real && d?.minutes) { const sh = shownMin(d), faster = sh.m - d.minutes >= 5; ctx.font = font(600, 22); ctx.fillStyle = slowBy(d) >= 15 || (d.usual?.blocked && !caltransQuiet(x)) ? '#c62828' : d.usual?.blocked ? '#b26a00' : '#14202b';
-            ctx.fillText(d.usual?.blocked ? `🚗 ${blockedText(x)}${detourBlocked(d) ? '' : ` · ${t('detour')} ${fmtMin(d.minutes)}†`}` : sh.m == null ? `🚗 ${t('drive time unavailable')}`
-              : `🚗 ${fmtMin(sh.m)}†${sh.only ? ' (' + t('detour') + ')' : d.detour && !detourBlocked(d) ? ` (${faster ? t('faster detour: {t}', { t: fmtMin(d.minutes) }) : `${t('detour')}: ${fmtMin(d.minutes)}`})` : delayText(d) ? ' (' + delayText(d) + ')' : ''}`, xx, y); }
+          else if (real && d?.minutes) { const sh = shownMin(d), faster = sh.m - d.minutes >= 5; ctx.font = font(600, 22); ctx.fillStyle = d.usual?.blocked && !caltransQuiet(x) ? '#c62828' : d.usual?.blocked ? '#b26a00' : '#14202b';
+            // Like the page: the time in ink, its traffic delay amber or red.
+            const slow = !d.usual?.blocked && sh.m != null && !sh.only && !(d.detour && !detourBlocked(d)) ? delayText(d) : '';
+            const head = d.usual?.blocked ? `🚗 ${blockedText(x)}${detourBlocked(d) ? '' : ` · ${t('detour')} ${fmtMin(d.minutes)}†`}` : sh.m == null ? `🚗 ${t('drive time unavailable')}`
+              : `🚗 ${fmtMin(sh.m)}†${sh.only ? ' (' + t('detour') + ')' : d.detour && !detourBlocked(d) ? ` (${faster ? t('faster detour: {t}', { t: fmtMin(d.minutes) }) : `${t('detour')}: ${fmtMin(d.minutes)}`})` : ''}`;
+            ctx.fillText(head, xx, y);
+            if (slow) { const hx = xx + ctx.measureText(head).width + 8; ctx.fillStyle = slowBy(d) >= 15 ? '#c62828' : '#b26a00'; ctx.fillText(`(${slow})`, hx, y); } }
         }
         y += 8;
       }
@@ -2567,13 +2826,17 @@ async function buildBrief() {
     if (rt) {
       let rx = x0; const ry = y + 254;
       if (day !== dayKey(Date.now())) rx += put(t('Roads now:'), rx, ry, 24, 600, '#5b6875') + 10;
-      // Each direction: arrow, chain level, drive time (red when 15+ min over usual), with the † explained by the footer.
+      // Each direction: arrow, chain level, drive time, then its delay (amber from 5 min over usual, red from 15), with
+      // the † explained by the footer.
       for (const dir of ['up', 'home']) {
         const lvl = dir === 'up' ? rt.worst : rt.worstHome, d = drv(rt.id, dir);
         rx += put(dir === 'up' ? '↑' : '↓', rx, ry, 30, 700, '#5b6875') + 6;
         if (lvl >= 0) rx += pill(t(CHAIN_LABEL[lvl]), rx, ry, CHAIN_HEX[lvl]) + 8;
         if (d?.closed || d?.noRoute) rx += put('🚧', rx, ry, 26, 700, '#c62828') + 22;
-        else if (d?.minutes) { const sh = shownMin(d); rx += put(d.usual?.blocked ? t('blocked') : sh.m == null ? '—' : fmtMin(sh.m) + '†' + (sh.only ? ' ' + t('detour') : ''), rx, ry, 26, 700, slowBy(d) >= 15 || d.usual?.blocked ? '#c62828' : sh.only ? '#b45309' : '#14202b') + 22; }
+        else if (d?.minutes) { const sh = shownMin(d), slow = !d.usual?.blocked && sh.m != null && !sh.only ? slowBy(d) : 0;
+          rx += put(d.usual?.blocked ? t('blocked') : sh.m == null ? '—' : fmtMin(sh.m) + '†' + (sh.only ? ' ' + t('detour') : ''), rx, ry, 26, 700, d.usual?.blocked ? '#c62828' : sh.only ? '#b45309' : '#14202b');
+          // The time in ink, the delay after it amber or red, as on the page.
+          rx += (slow >= 5 ? 6 + put('+' + fmtMin(slow), rx + 6, ry, 22, 700, slow >= 15 ? '#c62828' : '#b45309') : 0) + 22; }
       }
       // Incidents always; the route and pass weather too when the line above held warnings instead.
       const bits = [rt.incidents?.length ? '⚠ ' + (rt.incidents.length === 1 ? t('1 incident') : t('{n} incidents', { n: rt.incidents.length })) : '', warn.length ? routeInfo : ''].filter(Boolean);
