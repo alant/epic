@@ -725,7 +725,9 @@ const BY_ID = Object.fromEntries(RESORTS.map(r => [r.id, r]));
 // own color (from its website, Dec 2026) with a white ring, under everything else, and a plain label wherever it has
 // room (placeOtherLabels()), so the three resorts' filled, labelled pins stay the ones that stand out. Base lodges, from
 // OpenStreetMap. The order is the labels' priority when they compete for room: Boreal first, since it's on the way to
-// Northstar (its dot is under the Boreal camera pin on I-80).
+// Northstar (its dot is under the Boreal camera pin on I-80). `over`: the dot sits over the camera and road pins instead,
+// where one would hide it completely: Sierra-at-Tahoe's base is on US-50, under its camera's pin, which left its label
+// beside nothing whenever they overlapped. A hovered or tapped pin still rises over it (RISE).
 const OTHER_RESORTS = [
   { name: 'Boreal', lat: 39.3361, lon: -120.3502, color: '#ffd200' },
   { name: 'Palisades Tahoe', lat: 39.1966, lon: -120.2345, color: '#004378', ikon: true },
@@ -737,7 +739,7 @@ const OTHER_RESORTS = [
   { name: 'Homewood', lat: 39.0856, lon: -120.1613, color: '#00132d' },
   { name: 'Diamond Peak', lat: 39.2541, lon: -119.9226, color: '#ff6900' },
   { name: 'Mt. Rose', lat: 39.3283, lon: -119.8853, color: '#00b7ea' },
-  { name: 'Sierra-at-Tahoe', lat: 38.8003, lon: -120.0808, color: '#152830', ikon: true },
+  { name: 'Sierra-at-Tahoe', lat: 38.8003, lon: -120.0808, color: '#152830', ikon: true, over: true },
 ];
 
 // Resort marks beside resort names in headings (cards, grid rows, charts, route tabs and card, pass table, share
@@ -2137,7 +2139,7 @@ function detourHits(d) {
     for (let m = 0; m <= r.len; m += 250) {
       const [y, x] = slice(r, m, m)[0];
       run = locate(line, y, x).off < 150 ? run + 1 : 0;
-      if (run >= 4) return true;
+      if (run >= 5) return true;  // 5 points 250 m apart: a kilometer
     }
     return false;
   })()).map(r => r.id);
@@ -2419,7 +2421,7 @@ function baseMap(id) {
   // There's no dark style, so dark mode inverts them with a CSS filter on the tile pane.
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(m);
-  const others = OTHER_RESORTS.map(o => L.marker([o.lat, o.lon], { icon: L.divIcon({ className: 'otherpin', html: `<i style="--oc:${o.color}"></i><span>${esc(o.name)}</span>`, iconSize: [12, 12] }), keyboard: false, zIndexOffset: -2000 })
+  const others = OTHER_RESORTS.map(o => L.marker([o.lat, o.lon], { icon: L.divIcon({ className: 'otherpin', html: `<i style="--oc:${o.color}"></i><span>${esc(o.name)}</span>`, iconSize: [12, 12] }), keyboard: false, zIndexOffset: o.over ? 5000 : -2000 })
     .bindTooltip(() => esc(o.ikon ? t('{name}: on the Ikon Pass', { name: o.name }) : o.name), { direction: 'top', offset: [0, -7] }).addTo(m));
   // Placed again whenever the view or the markers on it change (camera and road pins come and go), once per frame.
   let queued = 0;
