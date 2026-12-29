@@ -433,6 +433,7 @@
   .pin { background: var(--panel); color: var(--ink); border: 2px solid var(--pc, #333); border-radius: 50%; width: 22px !important; height: 22px !important;
     margin: -11px 0 0 -11px !important; display: flex; align-items: center; justify-content: center; font: 700 10px/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
   .pin.hl { background: var(--accent); color: #fff; transform: scale(1.25); z-index: 1000 !important; }
+  .closepin { display: grid; place-items: center; background: var(--panel); border: 2px solid var(--c5); border-radius: 50%; font-size: 14px; line-height: 1; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
   .resortpin { background: var(--rb); color: var(--rci); border: 1px solid var(--rc); border-radius: 6px; padding: 2px 6px; font: 700 11px/1.3 system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.4);
     width: auto !important; height: auto !important; transform: translate(-50%, -50%); display: inline-block; }
   /* The road map (#roadMap): the chain controls go full width above it, and the map (left) and the lists (right, like
@@ -471,6 +472,9 @@
   .popl { margin: 0; padding: 0 0 0 22px; list-style: none; font-size: 12px; max-width: 280px; }
   .popl li { position: relative; } .popl li > .ipin { position: absolute; left: -22px; top: 0; }
   .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--ink); }
+  .leaflet-popup-content { overflow-wrap: anywhere; }
+  /* Long tooltips wrap instead of running wider than a phone's map. */
+  .leaflet-tooltip { white-space: normal; width: max-content; max-width: min(280px, 70vw); }  /* a long URL or station name can't push it past the cap */
   .leaflet-container { background: var(--soft); font: inherit; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); } }
   :root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); }
@@ -2309,6 +2313,21 @@ function gmaps(r) {
 
 // ---------- map and cameras ----------
 let map, routeLayer, camLayer, markers = new Map();
+// Leaflet puts a tooltip beside the pointer without checking the map's edges: hovering NV-431 cut "NV-431 Mt Rose
+// Highway: …" off at the left (Dec 2026). So every tooltip on both maps is moved back inside its map after Leaflet
+// places it (its little arrow can then sit off the pointer, which is fine).
+if (window.L?.Tooltip) {
+  const place = L.Tooltip.prototype._setPosition;
+  L.Tooltip.prototype._setPosition = function (pos) {
+    place.call(this, pos);
+    const el = this._container, m = this._map;
+    if (!el || !m) return;
+    // Measured as drawn (Leaflet's CSS adds a 6 px margin on the pointer's side). The left edge wins if it can't fit.
+    const t = el.getBoundingClientRect(), b = m.getContainer().getBoundingClientRect(), shift = (lo, hi, min, max) => lo < min ? min - lo : hi > max ? Math.max(max - hi, min - lo) : 0;
+    const dx = shift(t.left, t.right, b.left + 4, b.right - 4), dy = shift(t.top, t.bottom, b.top + 4, b.bottom - 4);
+    if (dx || dy) L.DomUtil.setPosition(el, L.DomUtil.getPosition(el).add([dx, dy]));
+  };
+}
 // The camera map and the road map: OpenStreetMap tiles and the resort pins, fitted to the picked route.
 function baseMap(id) {
   const m = L.map(id, { scrollWheelZoom: false, zoomSnap: 0.5 });
@@ -2319,6 +2338,13 @@ function baseMap(id) {
   for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="resortpin" style="--rc:var(--${r.id});--rb:var(--${r.id}-pinbg, var(--${r.id}-bg, var(--${r.id})));--rci:var(--${r.id}-text, var(--${r.id}-ink, #fff))">${esc(r.name)}</span>` }), keyboard: false, zIndexOffset: -1000 }).addTo(m);  // under the pins, which are clickable
   m.fitBounds(L.latLngBounds(selRoute().line), { padding: [20, 20] });
   m.on('click', () => m.scrollWheelZoom.enable());
+  // A popup wider than the map can't be panned into view, and one side gets cut off: a phone's road map is ~314 px
+  // wide, and Leaflet's 300 px cap plus its own padding made 327. So each popup is capped at the map's width (less that
+  // padding, 46 px, and the 5 px pan margin each side) as it opens; update() lays it out again and pans it into view.
+  m.on('popupopen', e => {
+    const w = Math.max(120, Math.min(300, m.getSize().x - 60));
+    if (e.popup.options.maxWidth !== w) { e.popup.options.maxWidth = w; e.popup.update(); }
+  });
   return m;
 }
 function initMap() {
@@ -2332,19 +2358,40 @@ function initMap() {
 // closure it doesn't know about).
 const mapDetours = sel => ['up', 'home'].map(dir => ({ dir, d: drv(sel.id, dir) })).filter(x => x.d?.detour && !detourBlocked(x.d) && x.d.shape?.length > 1);
 // Every route in its chain levels (the picked one bold), and the picked route's detours dashed blue.
+// A closed stretch on a thin line (a lake road, or a route not picked) is easy to miss, as SR-89's half mile at Emerald
+// Bay was: a 🚧 sits in its middle, under the numbered pins. Next to each other, closed parts count as one stretch.
+function closedMarks(layer, r, segs, name) {
+  const runs = [];
+  for (const g of segs) if (g.s === CLOSED) { const last = runs.at(-1); if (last && g.a - last.b < 50) last.b = g.b; else runs.push({ a: g.a, b: g.b }); }
+  for (const x of runs) L.marker(slice(r, (x.a + x.b) / 2, (x.a + x.b) / 2)[0], { icon: L.divIcon({ className: 'closepin', html: '🚧', iconSize: [24, 24] }), keyboard: false, zIndexOffset: -500 })
+    .addTo(layer).bindTooltip(`${name}: ${t(CHAIN_TEXT[CLOSED])}`);
+}
+// Every line but the picked route: thin and partly see-through, so the picked one stands out.
+const THIN = { weight: 2.5, opacity: .6 };
 function drawRoutes(layer, sel, detours) {
   // The roads around the lake, under the routes: for driving between resorts or around a closed stretch.
-  for (const r of data.areaRoads || []) for (const s of r.segs ? bothWays(r) : [{ a: 0, b: r.len, s: null }])
-    L.polyline(slice(r, s.a, s.b), { color: s.s == null ? css('--cnone') : css(`--c${s.s}`), weight: 4, opacity: .75 }).addTo(layer)
-      .bindTooltip(`${r.name}: ${s.s == null ? t('no chain-control data') : t(CHAIN_TEXT[s.s])}`, { sticky: true });
-  for (const r of data.routes) {
+  // The Nevada ones (no Caltrans highways) have no live data at all: they point to Nevada 511, NDOT's own site, by
+  // tooltip and, for a tap on a phone, a popup with the link.
+  for (const r of data.areaRoads || []) for (const s of r.segs ? bothWays(r) : [{ a: 0, b: r.len, s: null }]) {
+    const line = L.polyline(slice(r, s.a, s.b), { color: s.s == null ? css('--cnone') : css(`--c${s.s}`), ...THIN }).addTo(layer);
+    if (r.highways.length) { line.bindTooltip(`${r.name}: ${s.s == null ? t('no chain-control data') : t(CHAIN_TEXT[s.s])}`, { sticky: true }); continue; }
+    line.bindTooltip(`${r.name}: ${t('no live data in Nevada, see nvroads.com')}`, { sticky: true })
+      .bindPopup(`<b>${esc(r.name)}</b><br>${esc(t('Nevada: no live data here.'))} <a href="https://www.nvroads.com/" target="_blank" rel="noopener">${esc(t('Check Nevada 511 (nvroads.com)'))}</a>`);
+  }
+  for (const r of data.areaRoads || []) if (r.segs) closedMarks(layer, r, bothWays(r), r.name);
+  // The picked route last, so nothing crosses it, over a casing (a light outline with a faint dark edge, in the page's
+  // panel color so it works in dark mode too): only a little thicker than the rest, it was hard to pick out (Dec 2026).
+  for (const r of [...data.routes.filter(r => r.id !== sel.id), sel]) {
     const active = r.id === sel.id;
     const segs = r.segs || [{ a: 0, b: r.len, s: null }];
+    if (active) for (const c of [{ color: '#000', weight: 12, opacity: .25 }, { color: css('--panel'), weight: 10, opacity: 1 }])
+      L.polyline(r.line, { ...c, interactive: false }).addTo(layer);
     for (const s of segs) {
       const color = s.s == null ? css('--cnone') : css(`--c${s.s}`);
-      L.polyline(slice(r, s.a, s.b), { color, weight: active ? 6 : 3, opacity: active ? .95 : .45 }).addTo(layer)
+      L.polyline(slice(r, s.a, s.b), { color, ...(active ? { weight: 6, opacity: 1 } : THIN) }).addTo(layer)
         .bindTooltip(`${t('{resort} via {route}', { resort: BY_ID[r.resort].name, route: r.name })}: ${s.s == null ? t('no chain-control data') : t(CHAIN_TEXT[s.s])}`, { sticky: true });
     }
+    if (!active && r.segs) closedMarks(layer, r, r.segs, t('{resort} via {route}', { resort: BY_ID[r.resort].name, route: r.name }));
   }
   for (const { dir, d } of detours) L.polyline(d.shape, { color: css('--detour'), weight: 4, opacity: .9, dashArray: '8 8' }).addTo(layer)
     .bindTooltip(`${dir === 'up' ? t('↑ Going up') : t('↓ Coming home')}: ${detourText(d)}`, { sticky: true });
