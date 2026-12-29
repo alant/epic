@@ -17,11 +17,10 @@ const CC_NO_DEW_DROP = CC.filter(c => c.location.locationName !== 'DEW DROP');
 // The page is shared by every test, so the drive times one test sets are cleared here too.
 function roads({ cc = CC, lcs = LCS, road = null } = {}) {
   const { data } = page;
-  data.routes = routes();
-  data.routes.forEach(page.prepRoute);
+  page.setRoutes(routes());
   Object.assign(data, { cc: structuredClone(cc), lcs: structuredClone(lcs), cctv: [], cms: [], road: structuredClone(road), drive: null });
   page.matchRoads();
-  return Object.fromEntries(data.routes.map(r => [r.id, r]));
+  return Object.fromEntries([...data.routes, ...data.alts].map(r => [r.id, r]));
 }
 // The saved SR-88 closure, in other directions.
 const closure = ({ dir }) => {
@@ -133,7 +132,7 @@ test("the usual way's delay from the fixed Worker's own answer (Kirkwood East go
   const d = page.drv('kirkwood-east', 'up');
   assert.equal(d.detour, true);
   assert.equal(page.slowBy(d), KE.usual.minutes - KE.usual.typical);
-  assert.match(page.driveHtml(page.data.routes.find(r => r.id === 'kirkwood-east'), 'up'), /\+57 min traffic/);
+  assert.match(page.driveHtml(page.data.alts.find(r => r.id === 'kirkwood-east'), 'up'), /\+57 min traffic/);
 });
 
 // The morning of 2026-12-27: the SR-88 lane closure was gone from the feed, but DEW DROP (eastbound) still said ROAD

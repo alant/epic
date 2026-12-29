@@ -8,8 +8,7 @@ const CC = fixture('cc-d10-2026-12-26.json');
 const ROAD = fixture('road-sr88-2026-12-27.json');
 const route = id => {
   const { data } = page;
-  data.routes = routes();
-  data.routes.forEach(page.prepRoute);
+  page.setRoutes(routes());
   Object.assign(data, { cc: structuredClone(CC), lcs: [], cctv: [], cms: [], road: structuredClone(ROAD), drive: null });
   page.matchRoads();
   return data.routes.find(r => r.id === id);
