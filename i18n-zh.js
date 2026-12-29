@@ -312,6 +312,7 @@ window.ZH = {
   "This route in Google Maps": "在谷歌地图中打开此路线",
   "Other way in: {route}": "另一条进山路线：{route}",
   "no live data in Nevada, see nvroads.com": "内华达州无实时数据，请查看 nvroads.com",
+  "{name}: on the Ikon Pass": "{name}：Ikon Pass 雪场",
   "Nevada: no live data here.": "内华达州：此处无实时数据。",
   "Check Nevada 511 (nvroads.com)": "查看内华达 511（nvroads.com）",
   "Shown while this way is closed, held or blocked": "此路线封闭、管制停车或不通时显示",
