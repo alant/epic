@@ -41,3 +41,12 @@ test("a closed station facing on past the pair keeps its own stretch closed", ()
   Object.assign(data, { cc });
   page.matchRoads();
 });
+
+test("roads that are no way around a highway in winter each say why, and take no chain level", () => {
+  const avoid = data.areaRoads.filter(r => r.avoid);
+  assert.deepEqual(avoid.map(r => r.id), ['old40', 'met']);
+  for (const r of avoid) {
+    assert.ok(page.AVOID[r.id], `AVOID has no reason for ${r.id}`);
+    assert.ok(Array.from(page.bothWays(r)).every(g => g.s == null), `${r.id} took a chain level`);
+  }
+});

@@ -41,6 +41,12 @@ const AREA = [
     via: [[-119.9727, 39.2508], [-119.7790, 39.4180]] },
   { id: 'nv-east', name: 'NV-28 → US-50 East Shore', from: 'Nevada state line', to: 'Stateline', highways: [],
     via: [[-120.0034, 39.2270], [-119.9147, 39.1040], [-119.94018, 38.9355]] },
+  // Roads beside a route that navigation apps can send people onto when it backs up, but that are no way around it in
+  // winter (`avoid`): the maps draw them dotted, with a 🚫 and the reason (AVOID in index.html), and no chain data.
+  { id: 'old40', avoid: true, name: 'Donner Pass Road (old US-40)', from: 'Soda Springs', to: 'Donner Lake', highways: [],
+    via: [[-120.3800, 39.3230], [-120.3181, 39.3171], [-120.2595, 39.3283], [-120.2329, 39.3248]] },
+  { id: 'met', avoid: true, name: 'Mormon Emigrant Trail', from: 'Sly Park', to: 'SR-88', highways: [],
+    via: [[-120.5744, 38.7200], [-120.2087, 38.6281]] },
 ];
 
 const toXY = ([lon, lat], lat0) => [lon * 111320 * Math.cos(lat0 * Math.PI / 180), lat * 110540];
@@ -90,6 +96,6 @@ if (only !== 'area') {
 }
 if (only !== 'routes') {
   const out = [];
-  for (const r of AREA) out.push({ id: r.id, name: r.name, from: r.from, to: r.to, highways: r.highways, line: (await shape(r)).line });
+  for (const r of AREA) out.push({ id: r.id, ...(r.avoid && { avoid: true }), name: r.name, from: r.from, to: r.to, highways: r.highways, line: (await shape(r)).line });
   await writeFile(new URL('../tahoe-roads.json', import.meta.url), JSON.stringify(out) + '\n');
 }
