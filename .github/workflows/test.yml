@@ -1,9 +1,11 @@
 name: Tests
 
+# On pull requests only: the `test` job is a required status check for merging into main (the "main" ruleset, which
+# also requires the branch to be up to date with main), so what lands on main has passed. A run after the merge
+# couldn't stop anything: Pages and the Worker deploy alongside it. workflow_dispatch runs it by hand.
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
