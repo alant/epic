@@ -428,4 +428,6 @@ window.ZH = {
   "Location is blocked for this site in your browser settings.": "浏览器设置已禁止本站获取位置。",
   "Your location isn't available right now.": "暂时无法获取你的位置。",
   "Your location": "你的位置",
+  "Caltrans reports nothing; TomTom finds no way this way": "Caltrans 未报告任何情况；但 TomTom 找不到走这条路线的路",
+  "Caltrans and CHP report no closure, traffic control or incident on this route, but TomTom finds no way along it, maybe from a closure only it knows about": "Caltrans 和 CHP 都没有报告这条路线有封路、交通管制或事故，但 TomTom 找不到沿这条路线走的路，可能是只有它知道的封路",
 };
