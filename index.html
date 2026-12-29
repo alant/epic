@@ -1975,12 +1975,17 @@ function detourHits(d) {
   hits.sort((a, b) => a.along - b.along);
   hits.worst = worst;
   // TomTom names a road only at a turn, so a highway the route just continues onto is missing (SR-49 becomes SR-20
-  // at Grass Valley): the roads of Caltrans' stations along the detour fill those in, each after the road before it.
+  // at Grass Valley): the roads of Caltrans' stations along the detour fill those in, each after the road before it
+  // (or before the road after it, or last: SR-49 has no stations). Only roads the detour runs along count, two stations
+  // a kilometer apart: a lone station at an interchange is another road's ("20/80 Junction" on SR-20, passed on I-80,
+  // 2026-12-28).
   const roads = [...(d.roads || [])];
-  for (const x of seen.sort((a, b) => a.along - b.along)) {
-    if (roads.includes(x.road)) continue;
-    const before = seen.filter(y => y.along < x.along && roads.includes(y.road)).at(-1);
-    roads.splice(before ? roads.indexOf(before.road) + 1 : 0, 0, x.road);
+  seen.sort((a, b) => a.along - b.along);
+  const along = road => { const xs = seen.filter(y => y.road === road); return xs.length > 1 && xs.at(-1).along - xs[0].along >= 1000; };
+  for (const x of seen) {
+    if (roads.includes(x.road) || !along(x.road)) continue;
+    const before = seen.filter(y => y.along < x.along && roads.includes(y.road)).at(-1), after = seen.find(y => y.along > x.along && roads.includes(y.road));
+    roads.splice(before ? roads.indexOf(before.road) + 1 : after ? roads.indexOf(after.road) : roads.length, 0, x.road);
   }
   hits.roads = roads;
   hitMemo.set(d, { cc: data.cc, hits });
@@ -2006,6 +2011,20 @@ function dirHtml(r, dir) {
   const lvl = dir === 'up' ? r.worst : r.worstHome;
   return `${esc((dir === 'up' ? t('↑ Going up') : t('↓ Coming home')))} ${lvl >= 0 ? badge(lvl) : badge(null)}${driveHtml(r, dir, true)}`;
 }
+// TomTom finds no way along this route (`usual.blocked`), but Caltrans, which wins over TomTom, has nothing that would
+// stop it: no closure or traffic control in place, nothing in its highway text that binds cars, and CHP has no
+// incident near it, every one of those sources having answered. On 2026-12-28 TomTom had Northstar's SR-267 north to
+// Truckee blocked coming home, with every Caltrans station on it at R0 and nothing else reported. Then the card leads
+// with Caltrans; with something reported, "this way looks blocked" stands. CHP's assists to Caltrans or a contractor
+// ("MZP-Assist CT with Maintenance", "CZP-Assist with Construction") aren't incidents: if that work closed anything,
+// the lane closure feed would say so.
+const chpAssist = i => /^[A-Z]ZP-/.test(i.x.type || '');
+function caltransQuiet(r) {
+  if (!data.road?.highways || !data.road.chp || !r.closures || feedGap(r, 'lcs').length) return false;
+  return !r.closures.some(x => x.c.closure.code1097?.isCode1097 === 'true' && x.c.closure.code1098?.isCode1098 !== 'true')
+    && r.highways.every(h => (data.road.highways[h] || []).every(sec => sec.items.every(truckOnly))) && !(r.incidents || []).some(i => !chpAssist(i));
+}
+const blockedText = r => caltransQuiet(r) ? t('Caltrans reports nothing; TomTom finds no way this way') : t('this way looks blocked');
 function driveHtml(r, dir = 'up', compact = false) {
   const d = drv(r.id, dir);
   // The Closed badge before it says why, so just the sign; the words are its tooltip.
@@ -2025,13 +2044,15 @@ function driveHtml(r, dir = 'up', compact = false) {
   // A blocked detour is left out.
   const u = d.usual, blocked = u?.blocked, sh = shownMin(d), dBlocked = detourBlocked(d);
   const slow = sh.only ? '' : delayText(d);  // the usual way's traffic, as on a leg that stays on the route
-  const head = blocked ? esc(t('this way looks blocked')) : sh.m == null ? esc(t('drive time unavailable'))
+  const quiet = blocked && caltransQuiet(r);
+  const head = blocked ? esc(blockedText(r)) : sh.m == null ? esc(t('drive time unavailable'))
     : `${esc(fmtMin(sh.m))}${fn()}${sh.only ? ` <small>(${esc(t('detour'))})</small>` : slow ? ` <small>(${esc(slow)})</small>` : ''}`;
-  const tip = t("TomTom's fastest way today leaves this route ({n}), likely around a closure or a jam", { n: miles(r.miles) })
+  const tip = quiet ? t('Caltrans and CHP report no closure, traffic control or incident on this route, but TomTom finds no way along it, maybe from a closure only it knows about')
+    : t("TomTom's fastest way today leaves this route ({n}), likely around a closure or a jam", { n: miles(r.miles) })
     + (!sh.only && u?.typical ? ' · ' + t('usually {t}', { t: fmtMin(u.typical) }) : '');
   const opt = dBlocked ? '' : detourText(d);
   const more = compact ? '' : [opt, old].filter(Boolean).join(' · ');
-  return ` <span class="drive ${blocked || (dBlocked && u?.minutes == null) || slowBy(d) >= 15 ? 'risk-high' : 'risk-mod'}" title="${esc(tip)}">🚗 ${head}${more ? ` <small>· ${esc(more)}</small>` : ''}</span>`;
+  return ` <span class="drive ${(blocked && !quiet) || (dBlocked && u?.minutes == null) || slowBy(d) >= 15 ? 'risk-high' : 'risk-mod'}" title="${esc(tip)}">🚗 ${head}${more ? ` <small>· ${esc(more)}</small>` : ''}</span>`;
 }
 // NWS forecast text gives temperatures as bare °F numbers ("high near 34", "wind chill values as low as -5"). Convert
 // them to the chosen unit and add it, only in sentences about temperature: the others carry mph, %, inches and times.
@@ -2102,7 +2123,8 @@ $('routes').addEventListener('click', e => { const sm = e.target.closest?.('[dat
 // A Caltrans highway-text item that only binds trucks ("All westbound trucks are required to stop at the brake check
 // area 0.5 mi west of Nyack", Dec 2026): cars drive past, so it's listed muted and doesn't open the list by itself.
 // Only a sentence whose subject is trucks counts; "Chains are required on all vehicles except …" binds everyone.
-const truckOnly = text => /^\W*(all\s+)?((east|west|north|south)bound\s+)?(trucks|commercial vehicles|big rigs|tractor[- ]trailers)\b/i.test(text);
+// Caltrans can lead with the direction: "**For Eastbound Traffic: Eastbound trucks are being screened at Applegate".
+const truckOnly = text => /^\W*(for\s+(east|west|north|south)bound\s+traffic\s*:\s*)?(all\s+)?((east|west|north|south)bound\s+)?(trucks|commercial vehicles|big rigs|tractor[- ]trailers)\b/i.test(text);
 function renderRoads() {
   if (!data.routes) return;
   if (!data.cc) { $('routes').innerHTML = `<p class="note">${esc(t('Loading Caltrans data…'))}</p>`; return; }
@@ -2395,8 +2417,8 @@ async function buildImage(mode) {
           ctx.font = font(500, 22); xx += ctx.measureText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home'))).width + 10;
           if (lvl >= 0) xx += pill(t(CHAIN_LABEL[lvl]), xx, y, CHAIN_HEX[lvl]) + 10;
           if (real && (d?.closed || d?.noRoute)) { ctx.font = font(600, 22); ctx.fillText('🚧', xx, y); }  // like the page
-          else if (real && d?.minutes) { const sh = shownMin(d), faster = sh.m - d.minutes >= 5; ctx.font = font(600, 22); ctx.fillStyle = slowBy(d) >= 15 || d.usual?.blocked ? '#c62828' : '#14202b';
-            ctx.fillText(d.usual?.blocked ? `🚗 ${t('this way looks blocked')}${detourBlocked(d) ? '' : ` · ${t('detour')} ${fmtMin(d.minutes)}†`}` : sh.m == null ? `🚗 ${t('drive time unavailable')}`
+          else if (real && d?.minutes) { const sh = shownMin(d), faster = sh.m - d.minutes >= 5; ctx.font = font(600, 22); ctx.fillStyle = slowBy(d) >= 15 || (d.usual?.blocked && !caltransQuiet(x)) ? '#c62828' : d.usual?.blocked ? '#b26a00' : '#14202b';
+            ctx.fillText(d.usual?.blocked ? `🚗 ${blockedText(x)}${detourBlocked(d) ? '' : ` · ${t('detour')} ${fmtMin(d.minutes)}†`}` : sh.m == null ? `🚗 ${t('drive time unavailable')}`
               : `🚗 ${fmtMin(sh.m)}†${sh.only ? ' (' + t('detour') + ')' : d.detour && !detourBlocked(d) ? ` (${faster ? t('faster detour: {t}', { t: fmtMin(d.minutes) }) : `${t('detour')}: ${fmtMin(d.minutes)}`})` : delayText(d) ? ' (' + delayText(d) + ')' : ''}`, xx, y); }
         }
         y += 8;
