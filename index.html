@@ -438,16 +438,19 @@
   .route .mapopts label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
   .route .mapopts .note { margin: 0; }
   .route .rbody.withmap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "chains chains" "map lists"; grid-template-rows: auto 1fr; }
-  .route .rbody.withmap > .rchains { grid-area: chains; } .route .rbody.withmap > .rlists { grid-area: lists; }
-  .route .rbody.withmap > #roadMapBox { grid-area: map; display: flex; flex-direction: column; margin-top: 10px; }
-  #roadMapBox > #roadMap { flex: 1; min-height: 420px; }
+  .route .rbody.withmap > .rchains { grid-area: chains; }
+  .route .rbody.withmap > .rlists { grid-area: lists; align-self: start; }  /* its own height, which the map grows to */
+  /* Its height (roadMapSize()): what the route's shape needs, growing with the lists up to the window's height. Beside
+     the lists it stays in view while they scroll past. */
+  .route .rbody.withmap > #roadMapBox { grid-area: map; margin-top: 10px; position: sticky; top: 8px; align-self: start; }
+  #roadMapBox > #roadMap { height: 340px; }
   .route .rbody.withmap > .rlists > .mapopts:first-child { margin-top: 10px; }  /* flush with the map's top */
   .locrow { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-top: 6px; font-size: 13px; }
   .locrow label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
   .locrow .note { margin: 0; }
   @media (max-width: 800px) {
     .route .rbody.withmap { grid-template-columns: minmax(0, 1fr); grid-template-areas: "chains" "lists" "map"; grid-template-rows: auto; }
-    #roadMapBox > #roadMap { flex: none; min-height: 0; height: 340px; }
+    .route .rbody.withmap > #roadMapBox { position: static; }
   }
   #roadMap { border-radius: 8px; border: 1px solid var(--line); z-index: 0; }
   .ipin { display: inline-flex !important; align-items: center; justify-content: center; width: 18px !important; height: 18px !important; border-radius: 50%;
@@ -2264,7 +2267,7 @@ function baseMap(id) {
   // There's no dark style, so dark mode inverts them with a CSS filter on the tile pane.
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(m);
-  for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="resortpin" style="--rc:var(--${r.id});--rb:var(--${r.id}-pinbg, var(--${r.id}-bg, var(--${r.id})));--rci:var(--${r.id}-text, var(--${r.id}-ink, #fff))">${esc(r.name)}</span>` }), keyboard: false }).addTo(m);
+  for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="resortpin" style="--rc:var(--${r.id});--rb:var(--${r.id}-pinbg, var(--${r.id}-bg, var(--${r.id})));--rci:var(--${r.id}-text, var(--${r.id}-ink, #fff))">${esc(r.name)}</span>` }), keyboard: false, zIndexOffset: -1000 }).addTo(m);  // under the pins, which are clickable
   m.fitBounds(L.latLngBounds(selRoute().line), { padding: [20, 20] });
   m.on('click', () => m.scrollWheelZoom.enable());
   return m;
@@ -2394,13 +2397,80 @@ function roadItems(r) {
 }
 const pinHtml = e => e.n ? `<span class="ipin k-${e.kind}">${e.n}</span>` : `<span class="ipin off" title="${esc(t('Not on the map: it names no place the map can find'))}">–</span>`;
 const pinLi = e => e.li.replace(/^<li([^>]*)>/, (m, a) => `<li${a} data-pin="${e.n ?? ''}">${pinHtml(e)}`);
-let roadMarkers = new Map();
+let roadMarkers = new Map(), roadLeaders;
+// Pins closer than `gap` px pushed apart, each held near its own spot by a spring, so pins at one station (three Caltrans
+// items naming Nyack, two CHP calls at one address) or a few hundred metres apart can all be read and clicked. Pins on
+// the same spot start fanned out around it, in a fixed order. Returns the new positions; a pin with room stays put.
+function spreadPins(pts, gap = 20) {
+  const p = pts.map(({ x, y }) => ({ x, y })), n = p.length;
+  for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) if (Math.abs(p[i].x - p[j].x) < .01 && Math.abs(p[i].y - p[j].y) < .01) {
+    p[i].x += Math.cos(i * 2.4) * gap / 2; p[i].y += Math.sin(i * 2.4) * gap / 2; break;
+  }
+  for (let it = 0; it < 80; it++) {
+    // The pull back first, so a round ends with the pins apart.
+    if (it) for (let i = 0; i < n; i++) { p[i].x += (pts[i].x - p[i].x) * .05; p[i].y += (pts[i].y - p[i].y) * .05; }
+    let moved = false;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const dx = p[j].x - p[i].x, dy = p[j].y - p[i].y, d = Math.hypot(dx, dy);
+      if (d >= gap) continue;
+      const k = (gap - d) / 2 / (d || 1), ux = d ? dx : 1, uy = d ? dy : 0;
+      p[i].x -= ux * k; p[i].y -= uy * k; p[j].x += ux * k; p[j].y += uy * k; moved = true;
+    }
+    if (!moved) break;
+  }
+  return p;
+}
+// Laid out again at each zoom, since pins that touch at one zoom are apart at the next. A moved pin keeps a thin line to a
+// dot at its real spot.
+function layoutPins() {
+  if (!roadMap || !roadLeaders) return;
+  roadLeaders.clearLayers();
+  const ms = [...roadMarkers.values()], at = ms.map(m => roadMap.latLngToLayerPoint(m._at));
+  spreadPins(at).forEach((q, i) => {
+    const m = ms[i], a = at[i];
+    if (Math.hypot(q.x - a.x, q.y - a.y) < 2) { m.setLatLng(m._at); return; }
+    const ll = roadMap.layerPointToLatLng(L.point(q.x, q.y)), c = css('--ink');
+    m.setLatLng(ll);
+    L.polyline([m._at, ll], { color: c, weight: 1.5, opacity: .7, interactive: false }).addTo(roadLeaders);
+    L.circleMarker(m._at, { radius: 2.5, color: c, weight: 0, fillOpacity: .9, interactive: false }).addTo(roadLeaders);
+  });
+}
+// The map's height. At least what the route's shape needs at the map's width, the route as wide as the map lets it
+// (280–520 px): taller doesn't zoom in, as the width already sets the zoom. Beside the lists (over 800px) it grows with
+// them, which helps once someone zooms in, but never past the window: it's sticky, so a taller map's bottom would never
+// come into view. Returns whether the route-fit height changed (a new width or route), which calls for a new fit; growing
+// with the lists only adds room around the view.
+const besideLists = () => matchMedia('(min-width: 801px)').matches;
+function roadMapSize() {
+  const box = $('roadMap'), w = box.clientWidth, bounds = roadMap._bounds;
+  if (!w || !bounds) return false;
+  const a = roadMap.project(bounds.getNorthWest(), 10), b = roadMap.project(bounds.getSouthEast(), 10);
+  const extra = roadMapEl.offsetHeight - box.offsetHeight;  // the location row under it
+  const cap = Math.max(innerHeight - 16 - extra, 280);      // sticky at top: 8px, with 8px to spare below
+  // The refit compares the uncapped height: the cap moves with the window's height (a phone's toolbar hiding as it
+  // scrolls) and the location row (its note wrapping), and neither is a reason to drop someone's pan and zoom.
+  const rawH = Math.round(Math.min(Math.max((w - 60) * (b.y - a.y) / Math.max(b.x - a.x, 1) + 80, 280), 520)), fitH = Math.min(rawH, cap);
+  const lists = besideLists() && $('routes').querySelector('.rlists');
+  const h = lists ? Math.round(Math.max(fitH, Math.min(lists.offsetHeight - 10 - extra, cap))) : fitH;
+  if (Math.abs(parseFloat(box.style.height) - h) >= 2 || !box.style.height) { box.style.height = `${h}px`; roadMap.invalidateSize(); }
+  const refit = rawH !== roadMap._fitH;
+  roadMap._fitH = rawH;
+  return refit;
+}
 function renderRoadMap() {
   if (!state.roadMap || roadMapEl.hidden || !data.routes || !window.L) return;
   let fit = false;
-  if (!roadMap) { roadMap = baseMap('roadMap'); roadLayer = L.layerGroup().addTo(roadMap); fit = true; }
-  else roadMap.invalidateSize();  // the card's height can change with each re-render
+  if (!roadMap) {
+    roadMap = baseMap('roadMap'); roadLayer = L.layerGroup().addTo(roadMap); roadLeaders = L.layerGroup().addTo(roadMap); fit = true;
+    roadMap.on('zoomend', layoutPins);
+  } else roadMap.invalidateSize();  // the card can change width with each re-render
   const sel = selRoute(), detours = mapDetours(sel), items = Object.values(roadItems(sel)).flat().filter(e => e.n);
+  const bounds = roadMap._bounds = L.latLngBounds([...sel.line, ...detours.flatMap(x => x.d.shape)]);
+  if (roadMapSize()) fit = true;
+  roadMapW = $('roadMap').clientWidth;  // so the observer's first call, right after this, isn't taken for a new width
+  roadMapRO.disconnect(); roadMapRO.observe($('roadMap'));  // the lists are new with each re-render
+  const lists = $('routes').querySelector('.rlists');
+  if (lists) roadMapRO.observe(lists);
   if (roadMap._route !== sel.id) { roadMap._route = sel.id; fit = true; }
   // Redrawn only when a pin or line changed, so an open popup survives the every-minute re-render; the popups' text
   // (a CHP update, Caltrans rewording an item, "12 min ago") is refreshed in place below.
@@ -2414,14 +2484,27 @@ function renderRoadMap() {
     for (const e of items) {
       const m = L.marker(e.at, { icon: L.divIcon({ className: `ipin k-${e.kind}`, html: String(e.n), iconSize: [18, 18] }), title: e.tip, riseOnHover: true, zIndexOffset: e.kind === 'chp' ? 1000 : 0 })
         .addTo(roadLayer).bindPopup('', { maxWidth: 300 });
+      m._at = L.latLng(e.at);
       m.on('click', () => hlRoad(e.n, true));
       roadMarkers.set(e.n, m);
     }
     drawHere();
+    if (!fit) layoutPins();  // a fit lays them out below
   }
   for (const e of items) roadMarkers.get(e.n)?.setPopupContent(`<ul class="popl"${e.kind === 'text' ? ' lang="en"' : ''}>${pinLi(e)}</ul>`);
-  if (fit) roadMap.fitBounds(L.latLngBounds([...sel.line, ...detours.flatMap(x => x.d.shape)]), { padding: [20, 20] });
+  if (fit) { roadMap.fitBounds(bounds, { padding: [30, 30] }); layoutPins(); }  // room for pins spread outward
 }
+// Sized again when the map's width changes (the window, or the card's layout at 800px: a new fit), a list opens or
+// closes (the map grows or shrinks with them), or the window's height changes (the cap).
+let roadMapW = 0, roadMapResize;
+const roadMapResized = () => { clearTimeout(roadMapResize); roadMapResize = setTimeout(() => {
+  if (!roadMap || roadMapEl.hidden) return;
+  const w = $('roadMap').clientWidth;
+  if (w !== roadMapW) { roadMapW = w; roadMap._route = null; renderRoadMap(); }
+  else if (roadMapSize()) roadMap.fitBounds(roadMap._bounds, { padding: [30, 30] });
+}, 100); };
+const roadMapRO = new ResizeObserver(roadMapResized);
+window.addEventListener('resize', roadMapResized);
 // A list entry and its pin, highlighted together. From a pin, a folded list opens to show its entry.
 function hlRoad(n, fromPin) {
   $('routes').querySelectorAll('li[data-pin].hl').forEach(e => e.classList.remove('hl'));

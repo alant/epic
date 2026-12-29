@@ -32,14 +32,14 @@ export function loadPage() {
     location: new URL('http://localhost:8787/'), history: stub(),
     localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
     matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }),
-    L: stub(), Sentry: stub(), ZH: {}, getComputedStyle: () => stub(), ResizeObserver: class { observe() {} },
-    IntersectionObserver: class { observe() {} }, HTMLElement: class {}, Image: class {},
+    L: stub(), Sentry: stub(), ZH: {}, getComputedStyle: () => stub(), ResizeObserver: class { observe() {} disconnect() {} },
+    addEventListener() {}, IntersectionObserver: class { observe() {} }, HTMLElement: class {}, Image: class {},
   };
   ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
   vm.createContext(ctx);
   vm.runInContext(main, ctx, { filename: 'index.html' });
   // Top-level const and function declarations are visible to a later script in the same context.
-  return vm.runInContext('({ data, matchRoads, detourHits, drv, detourBlocked, prepRoute, CHAIN, CLOSED, slowBy, delayText, driveHtml, closureItem, resortHtml, liftSpan, truckOnly, feedGap, feedCache, textSpot, locate, RESORTS })', ctx);
+  return vm.runInContext('({ data, matchRoads, detourHits, drv, detourBlocked, prepRoute, CHAIN, CLOSED, slowBy, delayText, driveHtml, closureItem, resortHtml, liftSpan, truckOnly, feedGap, feedCache, textSpot, locate, spreadPins, RESORTS })', ctx);
 }
 
 export const routes = () => JSON.parse(readFileSync(new URL('routes.json', root), 'utf8'));
