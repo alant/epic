@@ -440,4 +440,10 @@ window.ZH = {
   "Your location": "你的位置",
   "Caltrans reports nothing; TomTom finds no way this way": "Caltrans 未报告任何情况；但 TomTom 找不到走这条路线的路",
   "Caltrans and CHP report no closure, traffic control or incident on this route, but TomTom finds no way along it, maybe from a closure only it knows about": "Caltrans 和 CHP 都没有报告这条路线有封路、交通管制或事故，但 TomTom 找不到沿这条路线走的路，可能是只有它知道的封路",
+  "Detours are TomTom's fastest way from live traffic, not a recommendation. TomTom doesn't know chain controls, holds or which roads are plowed; the page checks a detour against Caltrans' chain stations, but many side roads have none, and Nevada roads have no data here. Before taking one, confirm it with Caltrans (<a href=\"https://quickmap.dot.ca.gov/\" target=\"_blank\" rel=\"noopener\">QuickMap</a>, or 1-800-427-7623), Google Maps, and in Nevada <a href=\"https://www.nvroads.com/\" target=\"_blank\" rel=\"noopener\">nvroads.com</a>. In a storm, the main highway with chains is often the safer way.": "绕行路线是 TomTom 根据实时路况算出的最快路线，并非推荐。TomTom 不知道防滑链管制、放行管制，也不知道哪些路已经除雪；本页会用 Caltrans 的防滑链检查站核对绕行路线，但很多小路没有检查站，内华达州的路这里也没有数据。走绕行路线之前，请先用 Caltrans（<a href=\"https://quickmap.dot.ca.gov/\" target=\"_blank\" rel=\"noopener\">QuickMap</a>，或拨打 1-800-427-7623）、Google 地图确认，内华达州请查 <a href=\"https://www.nvroads.com/\" target=\"_blank\" rel=\"noopener\">nvroads.com</a>。暴风雪中，装上防滑链走主干道往往更安全。",
+  "Detours are TomTom's suggestion: check Caltrans QuickMap before taking one.": "绕行路线由 TomTom 建议：走之前请先查看 Caltrans QuickMap。",
+  "TomTom's suggestion: check it before you go": "TomTom 的建议：出发前请先确认",
+  "no Caltrans chain station covers this stretch this way": "这个方向的这一段没有 Caltrans 防滑链检查站",
+  "road closed": "道路封闭",
+  "no chain station this way": "这个方向没有防滑链检查站",
 };
