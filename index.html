@@ -2159,9 +2159,12 @@ function signItem(x) {
 }
 const roadMapEl = $('roadMapBox');  // the map and its "Show my location" row
 function renderRoads() {
-  if (!data.routes) return;
-  if (!data.cc) { $('routes').innerHTML = `<p class="note">${esc(t('Loading Caltrans data…'))}</p>`; return; }
-  const refocus = document.activeElement?.id === 'roadMapOn';  // the re-render replaces it
+  // The location rows follow every call, even before the card can be drawn: the location code relies on that.
+  if (!data.routes) { renderLoc(null); return; }
+  if (!data.cc) { $('routes').innerHTML = `<p class="note">${esc(t('Loading Caltrans data…'))}</p>`; renderLoc(hereOn(selRoute())); return; }
+  // Focus survives the re-render: #roadMapOn is rebuilt, and the road map box (its location checkbox, the map's
+  // controls) is taken out and put back, which drops focus too.
+  const fa = document.activeElement, refocus = fa?.id === 'roadMapOn', keepFocus = fa && roadMapEl.contains(fa) ? fa : null;
   const at = c => `${esc(c.name)} (${esc(milepost(c.along))})`;
   const runHtml = (x, home) => `<li>${badge(x.s)} ${x.from === x.to ? `${esc(t('at'))} ${at(x.from)}` : home ? `${at(x.to)} → ${at(x.from)}` : `${at(x.from)} → ${at(x.to)}`}${
     x.since ? ` <span class="note">· ${esc(t('since {when}', { when: `${wdFmt.format(x.since)} ${timeFmt.format(x.since)}` }))}</span>` : ''}</li>`;
@@ -2215,6 +2218,7 @@ function renderRoads() {
   const slot = $('routes').querySelector('.rmapslot'), you0 = hereOn(selRoute());
   if (slot) { slot.replaceWith(roadMapEl); roadMapEl.hidden = false; } else { roadMapEl.hidden = true; $('roads').append(roadMapEl); }
   if (refocus) $('roadMapOn')?.focus();
+  else if (keepFocus && !roadMapEl.hidden) keepFocus.focus({ preventScroll: true });
   renderLoc(you0);
   renderRoadMap();
 }
@@ -2371,8 +2375,8 @@ function renderRoadMap() {
   else roadMap.invalidateSize();  // the card's height can change with each re-render
   const sel = selRoute(), detours = mapDetours(sel), items = Object.values(roadItems(sel)).flat().filter(e => e.n);
   if (roadMap._route !== sel.id) { roadMap._route = sel.id; fit = true; }
-  // Redrawn only when something on it changed, so an open popup survives the every-minute re-render (the popups'
-  // "12 min ago" catch up on the next Caltrans refresh).
+  // Redrawn only when a pin or line changed, so an open popup survives the every-minute re-render; the popups' text
+  // (a CHP update, Caltrans rewording an item, "12 min ago") is refreshed in place below.
   const key = `${sel.id}|${loaded.roads}|${data.driveAt || 0}|${detours.map(x => x.dir + x.d.miles).join()}|${isDark()}|${lang()}|${state.units.dist}|${items.map(e => [e.n, e.kind, e.at, e.tip]).join('|')}`;
   if (roadMap._epicKey !== key) {
     roadMap._epicKey = key;
@@ -2382,12 +2386,13 @@ function renderRoadMap() {
     for (const e of items) if (e.span) L.polyline(slice(sel, e.span.a, e.span.b), { color: css(e.kind === 'closed' ? '--c5' : '--warn'), weight: 10, opacity: .35 }).addTo(roadLayer);
     for (const e of items) {
       const m = L.marker(e.at, { icon: L.divIcon({ className: `ipin k-${e.kind}`, html: String(e.n), iconSize: [18, 18] }), title: e.tip, riseOnHover: true, zIndexOffset: e.kind === 'chp' ? 1000 : 0 })
-        .addTo(roadLayer).bindPopup(`<ul class="popl"${e.kind === 'text' ? ' lang="en"' : ''}>${pinLi(e)}</ul>`, { maxWidth: 300 });
+        .addTo(roadLayer).bindPopup('', { maxWidth: 300 });
       m.on('click', () => hlRoad(e.n, true));
       roadMarkers.set(e.n, m);
     }
     drawHere();
   }
+  for (const e of items) roadMarkers.get(e.n)?.setPopupContent(`<ul class="popl"${e.kind === 'text' ? ' lang="en"' : ''}>${pinLi(e)}</ul>`);
   if (fit) roadMap.fitBounds(L.latLngBounds([...sel.line, ...detours.flatMap(x => x.d.shape)]), { padding: [20, 20] });
 }
 // A list entry and its pin, highlighted together. From a pin, a folded list opens to show its entry.
@@ -2435,7 +2440,7 @@ const hereNote = you => locErr || (!state.loc ? '' : !you ? t('Finding you…')
   : you.on ? t('You: {mp}', { mp: milepost(you.along) }) : t('You are {d} from this route', { d: miles(you.off / 1609.34) }));
 function startLoc() {
   locErr = ''; hereFitted = false;
-  if (!navigator.geolocation) { locErr = t("This browser can't share your location."); return; }
+  if (!navigator.geolocation) { state.loc = false; savePrefs(); locErr = t("This browser can't share your location."); return; }
   if (locWatch != null) return;
   locWatch = navigator.geolocation.watchPosition(pos => {
     here = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy };
@@ -2482,9 +2487,13 @@ function renderLoc(you) {
 function resumeLoc() {
   renderLoc(null);
   if (!state.loc) return;
-  const q = navigator.permissions?.query?.({ name: 'geolocation' });
-  if (!q) { state.loc = false; return; }
-  q.then(p => { if (p.state === 'granted') startLoc(); else state.loc = false; renderRoads(); }, () => { state.loc = false; renderRoads(); });
+  // Not resumed (left unticked) unless the browser says it's allowed: without the Permissions
+  // API, or where it doesn't know 'geolocation' (it can throw or reject), asking would mean a prompt on load.
+  const no = () => { state.loc = false; renderRoads(); };
+  let q;
+  try { q = navigator.permissions?.query?.({ name: 'geolocation' }); } catch { q = null; }
+  if (!q) { no(); return; }
+  q.then(p => { if (p.state === 'granted') { startLoc(); renderRoads(); } else no(); }, no);
 }
 resumeLoc();
 
