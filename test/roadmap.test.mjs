@@ -31,3 +31,14 @@ test("a Caltrans text item goes at the first station it names, measured along th
 test('a text item that names no station stays off the map', () => {
   assert.equal(page.textSpot(route('kirkwood'), 'Is closed from 7 pm to 6 am nightly (Amador Co) - Due to construction'), null);
 });
+
+// Pins on one spot or a few pixels apart are spread so each can be read and clicked (2026-12-29: Northstar's three
+// Caltrans items naming Nyack sat on one spot with a message sign and a CHP call).
+test('pins that overlap are spread apart; one with room stays put', () => {
+  const pts = [{ x: 100, y: 100 }, { x: 100, y: 100 }, { x: 100, y: 100 }, { x: 105, y: 102 }, { x: 300, y: 300 }];
+  const out = page.spreadPins(pts, 20);
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++)
+    assert.ok(Math.hypot(out[i].x - out[j].x, out[i].y - out[j].y) >= 19, `${i}/${j} still overlap`);
+  for (let i = 0; i < 4; i++) assert.ok(Math.hypot(out[i].x - 100, out[i].y - 100) < 30, `${i} wandered off`);
+  assert.deepEqual({ ...out[4] }, { x: 300, y: 300 });
+});

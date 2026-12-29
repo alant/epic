@@ -39,7 +39,7 @@ export function loadPage() {
   vm.createContext(ctx);
   vm.runInContext(main, ctx, { filename: 'index.html' });
   // Top-level const and function declarations are visible to a later script in the same context.
-  return vm.runInContext('({ data, matchRoads, detourHits, drv, detourBlocked, prepRoute, CHAIN, CLOSED, slowBy, delayText, driveHtml, closureItem, resortHtml, liftSpan, truckOnly, feedGap, feedCache, textSpot, locate, RESORTS })', ctx);
+  return vm.runInContext('({ data, matchRoads, detourHits, drv, detourBlocked, prepRoute, CHAIN, CLOSED, slowBy, delayText, driveHtml, closureItem, resortHtml, liftSpan, truckOnly, feedGap, feedCache, textSpot, locate, spreadPins, RESORTS })', ctx);
 }
 
 export const routes = () => JSON.parse(readFileSync(new URL('routes.json', root), 'utf8'));
