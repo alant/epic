@@ -1,7 +1,9 @@
 // Regenerates routes.json: the mountain stretch of each drive, used to place chain controls, cameras and
-// message signs along a route. Not used by the site at runtime; run it only when a route changes.
+// message signs along a route, and tahoe-roads.json: the roads around the lake that no route takes (Northstar to
+// Heavenly either shore, SR-89 down to I-80 at Truckee), which the maps color by chain level too. Not used by the site
+// at runtime; run it only when a route or road changes.
 //
-// Usage: node tools/routes.mjs
+// Usage: node tools/routes.mjs [routes|area]   (both when neither is given)
 // Route shapes come from the public OSRM demo server (OpenStreetMap data), simplified to about 15 m.
 
 import { writeFile } from 'node:fs/promises';
@@ -15,9 +17,30 @@ const ROUTES = [
     via: [[-120.9300, 38.6650], [-119.9400, 38.9353]] },
   { id: 'kirkwood', resort: 'kirkwood', name: 'SR-88 (Carson Spur)', from: 'Jackson', highways: ['SR-88'],
     via: [[-120.7740, 38.3488], [-120.0667, 38.6847]] },
-  { id: 'kirkwood-east', resort: 'kirkwood', name: 'US-50 → SR-89 Luther Pass → SR-88', from: 'Shingle Springs',
+  // Kirkwood's other way in, from the east, for when the Carson Spur is closed: not a tab of its own (`alt` names the
+  // route it stands in for), shown on that route's card when its way is closed, held or blocked.
+  { id: 'kirkwood-east', resort: 'kirkwood', alt: 'kirkwood', name: 'US-50 → SR-89 Luther Pass → SR-88', from: 'Shingle Springs',
     highways: ['US-50', 'SR-89', 'SR-88'],
     via: [[-120.9300, 38.6650], [-119.9397, 38.7879], [-120.0667, 38.6847]] },
+];
+
+// Lake Tahoe roads off the routes, each between two junctions (lon,lat). `highways` as above; the Nevada side has no
+// Caltrans data, so it has none and is drawn as "no chain-control data".
+const AREA = [
+  { id: 'sr89-truckee', name: 'SR-89 Truckee → Tahoe City', from: 'Truckee', to: 'Tahoe City', highways: ['SR-89'],
+    via: [[-120.2030, 39.3290], [-120.1449, 39.1665]] },
+  { id: 'sr89-west', name: 'SR-89 West Shore', from: 'Tahoe City', to: 'South Lake Tahoe', highways: ['SR-89'],
+    via: [[-120.1449, 39.1665], [-120.0050, 38.9190]] },
+  { id: 'sr28', name: 'SR-28 North Shore', from: 'Tahoe City', to: 'Nevada state line', highways: ['SR-28'],
+    via: [[-120.1434, 39.1690], [-120.0034, 39.2270]] },
+  { id: 'sr267-south', name: 'SR-267 Brockway Summit', from: 'Northstar', to: 'Kings Beach', highways: ['SR-267'],
+    via: [[-120.1041, 39.2860], [-120.0263, 39.2385]] },
+  { id: 'luther-carson', name: 'SR-89 Luther Pass → SR-88 Carson Pass', from: 'Meyers', to: 'Kirkwood', highways: ['SR-89', 'SR-88'],
+    via: [[-120.02026, 38.84837], [-119.9397, 38.7879], [-120.07746, 38.70072]] },
+  { id: 'nv431', name: 'NV-431 Mt Rose Highway', from: 'Incline Village', to: 'I-580 (Reno)', highways: [],
+    via: [[-119.9727, 39.2508], [-119.7790, 39.4180]] },
+  { id: 'nv-east', name: 'NV-28 → US-50 East Shore', from: 'Nevada state line', to: 'Stateline', highways: [],
+    via: [[-120.0034, 39.2270], [-119.9147, 39.1040], [-119.94018, 38.9355]] },
 ];
 
 const toXY = ([lon, lat], lat0) => [lon * 111320 * Math.cos(lat0 * Math.PI / 180), lat * 110540];
@@ -44,16 +67,29 @@ function simplify(pts, tol) {
   return pts.filter((_, i) => keep[i]);
 }
 
-const out = [];
-for (const r of ROUTES) {
+async function shape(r) {
   const url = `https://router.project-osrm.org/route/v1/driving/${r.via.map(p => p.join(',')).join(';')}?overview=full&geometries=geojson`;
   const res = await fetch(url, { headers: { 'user-agent': 'epic.ahtang.com route generator' } });
   if (!res.ok) throw new Error(`OSRM: HTTP ${res.status} for ${r.id}`);
   const route = (await res.json()).routes?.[0];
   if (!route) throw new Error(`OSRM: no route for ${r.id}`);
   const line = simplify(route.geometry.coordinates, 15).map(([lon, lat]) => [+lat.toFixed(5), +lon.toFixed(5)]);
-  out.push({ id: r.id, resort: r.resort, name: r.name, from: r.from, highways: r.highways,
-    miles: Math.round(route.distance / 1609.34), minutes: Math.round(route.duration / 60), line });
   console.log(`${r.id}: ${route.geometry.coordinates.length} → ${line.length} points, ${Math.round(route.distance / 1609.34)} mi`);
+  return { route, line };
 }
-await writeFile(new URL('../routes.json', import.meta.url), JSON.stringify(out) + '\n');
+
+const only = process.argv[2];
+if (only !== 'area') {
+  const out = [];
+  for (const r of ROUTES) {
+    const { route, line } = await shape(r);
+    out.push({ id: r.id, resort: r.resort, ...(r.alt && { alt: r.alt }), name: r.name, from: r.from, highways: r.highways,
+      miles: Math.round(route.distance / 1609.34), minutes: Math.round(route.duration / 60), line });
+  }
+  await writeFile(new URL('../routes.json', import.meta.url), JSON.stringify(out) + '\n');
+}
+if (only !== 'routes') {
+  const out = [];
+  for (const r of AREA) out.push({ id: r.id, name: r.name, from: r.from, to: r.to, highways: r.highways, line: (await shape(r)).line });
+  await writeFile(new URL('../tahoe-roads.json', import.meta.url), JSON.stringify(out) + '\n');
+}

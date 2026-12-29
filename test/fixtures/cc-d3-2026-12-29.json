@@ -1,0 +1,770 @@
+[
+ {
+  "index": "3-ALP-89-23.6-N-237",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Luther Pass",
+   "nearbyPlace": "Markleeville",
+   "longitude": "-119.939680",
+   "latitude": "38.787944",
+   "elevation": "7732",
+   "direction": "North",
+   "county": "Alpine",
+   "route": "SR-89",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "23.60",
+   "alignment": "",
+   "milepost": "31.03"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "21:13:54"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-ED-89-5.8-S-236",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Christmas Valley",
+   "nearbyPlace": "South Lake Tahoe",
+   "longitude": "-120.014996",
+   "latitude": "38.812668",
+   "elevation": "6505",
+   "direction": "South",
+   "county": "El Dorado",
+   "route": "SR-89",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "5.80",
+   "alignment": "",
+   "milepost": "37.21"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "21:13:54"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-ED-89-13-N-235",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Ebrights",
+   "nearbyPlace": "South Lake Tahoe",
+   "longitude": "-120.072143",
+   "latitude": "38.933845",
+   "elevation": "6289",
+   "direction": "North",
+   "county": "El Dorado",
+   "route": "SR-89",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "13.00",
+   "alignment": "",
+   "milepost": "44.40"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:13:46"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-ED-89-15.3-N-234",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Emerald Bay",
+   "nearbyPlace": "South Lake Tahoe",
+   "longitude": "-120.085238",
+   "latitude": "38.951367",
+   "elevation": "6624",
+   "direction": "North",
+   "county": "El Dorado",
+   "route": "SR-89",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "15.30",
+   "alignment": "",
+   "milepost": "46.70"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "05:18:00"
+   },
+   "status": "RC",
+   "statusDescription": "Closed to traffic."
+  }
+ },
+ {
+  "index": "3-ED-89-19.3-N-232",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Bliss State Park",
+   "nearbyPlace": "Tahoma",
+   "longitude": "-120.100198",
+   "latitude": "38.975408",
+   "elevation": "6840",
+   "direction": "North",
+   "county": "El Dorado",
+   "route": "SR-89",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "19.30",
+   "alignment": "",
+   "milepost": "50.70"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "02:47:54"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-ED-89-19.3-S-233",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Bliss State Park",
+   "nearbyPlace": "Tahoma",
+   "longitude": "-120.100198",
+   "latitude": "38.975408",
+   "elevation": "6840",
+   "direction": "South",
+   "county": "El Dorado",
+   "route": "SR-89",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "19.30",
+   "alignment": "",
+   "milepost": "50.70"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "05:20:32"
+   },
+   "status": "RC",
+   "statusDescription": "Closed to traffic."
+  }
+ },
+ {
+  "index": "3-ED-89-21-S-231",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Harper's Grade",
+   "nearbyPlace": "Tahoma",
+   "longitude": "-120.109160",
+   "latitude": "38.995810",
+   "elevation": "6292",
+   "direction": "South",
+   "county": "El Dorado",
+   "route": "SR-89",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "21.00",
+   "alignment": "",
+   "milepost": "52.40"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "16:58:05"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-ED-89-27.05-S-230",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Tahoma ( Co line / Sugar Pine )",
+   "nearbyPlace": "Tahoma",
+   "longitude": "-120.123930",
+   "latitude": "39.063550",
+   "elevation": "6332",
+   "direction": "South",
+   "county": "El Dorado",
+   "route": "SR-89",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "27.05",
+   "alignment": "",
+   "milepost": "58.45"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-26",
+    "statusTime": "08:30:37"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-NEV-89-R000.85-N-223",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Prosser Dam Road - Truckee",
+   "nearbyPlace": "Truckee",
+   "longitude": "-120.172420",
+   "latitude": "39.341420",
+   "elevation": "5977",
+   "direction": "North",
+   "county": "Nevada",
+   "route": "SR-89",
+   "routeSuffix": "",
+   "postmilePrefix": "R",
+   "postmile": "0.85",
+   "alignment": "",
+   "milepost": "81.39"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "21:26:32"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-NEV-267-M0.1-S-248",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Truckee - Jct I-80 (aka - Bypass)",
+   "nearbyPlace": "Truckee",
+   "longitude": "-120.167199",
+   "latitude": "39.337031",
+   "elevation": "5967",
+   "direction": "South",
+   "county": "Nevada",
+   "route": "SR-267",
+   "routeSuffix": "",
+   "postmilePrefix": "M",
+   "postmile": "0.10",
+   "alignment": "",
+   "milepost": "0.10"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "22:25:13"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-PLA-28-0.22-E-125",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Tahoe City (SR28/89 Jct)",
+   "nearbyPlace": "Tahoe City",
+   "longitude": "-120.143396",
+   "latitude": "39.169015",
+   "elevation": "6256",
+   "direction": "East",
+   "county": "Placer",
+   "route": "SR-28",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "0.22",
+   "alignment": "",
+   "milepost": "0.14"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "05:47:15"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-PLA-28-4.3-E-127",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Lardin Way (Dollar Hill)",
+   "nearbyPlace": "Carnelian Bay",
+   "longitude": "-120.093070",
+   "latitude": "39.207873",
+   "elevation": "6295",
+   "direction": "East",
+   "county": "Placer",
+   "route": "SR-28",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "4.30",
+   "alignment": "",
+   "milepost": "4.21"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "05:47:15"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-PLA-28-4.22-W-126",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Lardin Way (Dollar Hill)",
+   "nearbyPlace": "Tahoe City",
+   "longitude": "-120.094146",
+   "latitude": "39.207083",
+   "elevation": "6272",
+   "direction": "West",
+   "county": "Placer",
+   "route": "SR-28",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "4.22",
+   "alignment": "",
+   "milepost": "4.13"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "05:47:15"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-PLA-28-11-W-128",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Nevada Stateline",
+   "nearbyPlace": "Kings Beach",
+   "longitude": "-120.006496",
+   "latitude": "39.227059",
+   "elevation": "6391",
+   "direction": "West",
+   "county": "Placer",
+   "route": "SR-28",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "11.00",
+   "alignment": "",
+   "milepost": "10.91"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "05:47:15"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-PLA-89-0-N-229",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Tahoma - Eldo / Placer Co Line",
+   "nearbyPlace": "Tahoma",
+   "longitude": "-120.128440",
+   "latitude": "39.067440",
+   "elevation": "6305",
+   "direction": "North",
+   "county": "Placer",
+   "route": "SR-89",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "0.00",
+   "alignment": "",
+   "milepost": "58.80"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "22:45:41"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-PLA-89-8.44-S-228",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Tahoe City",
+   "nearbyPlace": "Tahoe City",
+   "longitude": "-120.143960",
+   "latitude": "39.166290",
+   "elevation": "6243",
+   "direction": "South",
+   "county": "Placer",
+   "route": "SR-89",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "8.44",
+   "alignment": "",
+   "milepost": "67.24"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "22:45:41"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-PLA-89-8.69-N-227",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Tahoe City",
+   "nearbyPlace": "Tahoe City",
+   "longitude": "-120.146960",
+   "latitude": "39.166100",
+   "elevation": "6246",
+   "direction": "North",
+   "county": "Placer",
+   "route": "SR-89",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "8.69",
+   "alignment": "",
+   "milepost": "67.55"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "22:45:41"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-PLA-89-13.52-S-226",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Olympic Valley",
+   "nearbyPlace": "Olympic Valley",
+   "longitude": "-120.200860",
+   "latitude": "39.202120",
+   "elevation": "6171",
+   "direction": "South",
+   "county": "Placer",
+   "route": "SR-89",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "13.52",
+   "alignment": "",
+   "milepost": "72.38"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "22:45:41"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-PLA-89-13.84-N-225",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Olympic Valley",
+   "nearbyPlace": "Tahoe City",
+   "longitude": "-120.198800",
+   "latitude": "39.206480",
+   "elevation": "6131",
+   "direction": "North",
+   "county": "Placer",
+   "route": "SR-89",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "13.84",
+   "alignment": "",
+   "milepost": "72.70"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "21:27:52"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-PLA-89-21.56-S-224",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Truckee - West River St",
+   "nearbyPlace": "Truckee",
+   "longitude": "-120.203960",
+   "latitude": "39.315220",
+   "elevation": "5928",
+   "direction": "South",
+   "county": "Placer",
+   "route": "SR-89",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "21.56",
+   "alignment": "",
+   "milepost": "80.42"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "21:27:52"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-PLA-267-0.277-S-263",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Truckee Airport Rd",
+   "nearbyPlace": "Truckee",
+   "longitude": "-120.148180",
+   "latitude": "39.314381",
+   "elevation": "5918",
+   "direction": "South",
+   "county": "Placer",
+   "route": "SR-267",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "0.28",
+   "alignment": "",
+   "milepost": "2.08"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "22:25:13"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-PLA-267-1.89-S-262",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Martis Creek",
+   "nearbyPlace": "Truckee",
+   "longitude": "-120.123446",
+   "latitude": "39.302809",
+   "elevation": "5833",
+   "direction": "South",
+   "county": "Placer",
+   "route": "SR-267",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "1.89",
+   "alignment": "",
+   "milepost": "3.70"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "22:25:13"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-PLA-267-3.85-S-247",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Northstar Rd",
+   "nearbyPlace": "Truckee",
+   "longitude": "-120.104110",
+   "latitude": "39.286015",
+   "elevation": "6200",
+   "direction": "South",
+   "county": "Placer",
+   "route": "SR-267",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "3.85",
+   "alignment": "",
+   "milepost": "5.63"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "22:25:13"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-PLA-267-8.719-N-246",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "09:03:01"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Kings Beach - (Jct. 267/28 - Stewart Way)",
+   "nearbyPlace": "Kings Beach",
+   "longitude": "-120.037951",
+   "latitude": "39.252740",
+   "elevation": "6538",
+   "direction": "North",
+   "county": "Placer",
+   "route": "SR-267",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "8.72",
+   "alignment": "",
+   "milepost": "10.52"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "22:25:13"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ }
+]
