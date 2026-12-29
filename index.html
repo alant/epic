@@ -2447,12 +2447,14 @@ function roadMapSize() {
   const a = roadMap.project(bounds.getNorthWest(), 10), b = roadMap.project(bounds.getSouthEast(), 10);
   const extra = roadMapEl.offsetHeight - box.offsetHeight;  // the location row under it
   const cap = Math.max(innerHeight - 16 - extra, 280);      // sticky at top: 8px, with 8px to spare below
-  const fitH = Math.round(Math.min(Math.max((w - 60) * (b.y - a.y) / Math.max(b.x - a.x, 1) + 80, 280), 520, cap));
+  // The refit compares the uncapped height: the cap moves with the window's height (a phone's toolbar hiding as it
+  // scrolls) and the location row (its note wrapping), and neither is a reason to drop someone's pan and zoom.
+  const rawH = Math.round(Math.min(Math.max((w - 60) * (b.y - a.y) / Math.max(b.x - a.x, 1) + 80, 280), 520)), fitH = Math.min(rawH, cap);
   const lists = besideLists() && $('routes').querySelector('.rlists');
   const h = lists ? Math.round(Math.max(fitH, Math.min(lists.offsetHeight - 10 - extra, cap))) : fitH;
   if (Math.abs(parseFloat(box.style.height) - h) >= 2 || !box.style.height) { box.style.height = `${h}px`; roadMap.invalidateSize(); }
-  const refit = fitH !== roadMap._fitH;
-  roadMap._fitH = fitH;
+  const refit = rawH !== roadMap._fitH;
+  roadMap._fitH = rawH;
   return refit;
 }
 function renderRoadMap() {
@@ -2465,6 +2467,7 @@ function renderRoadMap() {
   const sel = selRoute(), detours = mapDetours(sel), items = Object.values(roadItems(sel)).flat().filter(e => e.n);
   const bounds = roadMap._bounds = L.latLngBounds([...sel.line, ...detours.flatMap(x => x.d.shape)]);
   if (roadMapSize()) fit = true;
+  roadMapW = $('roadMap').clientWidth;  // so the observer's first call, right after this, isn't taken for a new width
   roadMapRO.disconnect(); roadMapRO.observe($('roadMap'));  // the lists are new with each re-render
   const lists = $('routes').querySelector('.rlists');
   if (lists) roadMapRO.observe(lists);
