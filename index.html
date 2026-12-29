@@ -2377,7 +2377,7 @@ function renderRoadMap() {
   if (roadMap._route !== sel.id) { roadMap._route = sel.id; fit = true; }
   // Redrawn only when a pin or line changed, so an open popup survives the every-minute re-render; the popups' text
   // (a CHP update, Caltrans rewording an item, "12 min ago") is refreshed in place below.
-  const key = `${sel.id}|${loaded.roads}|${data.driveAt || 0}|${detours.map(x => x.dir + x.d.miles).join()}|${isDark()}|${lang()}|${state.units.dist}|${items.map(e => [e.n, e.kind, e.at, e.tip]).join('|')}`;
+  const key = `${sel.id}|${loaded.roads}|${data.driveAt || 0}|${detours.map(x => x.dir + x.d.miles).join()}|${isDark()}|${lang()}|${state.units.dist}|${items.map(e => [e.n, e.kind, e.at, e.tip, e.span ? [e.span.a, e.span.b] : '']).join('|')}`;
   if (roadMap._epicKey !== key) {
     roadMap._epicKey = key;
     roadLayer.clearLayers(); roadMarkers.clear();
@@ -2410,6 +2410,7 @@ function hlRoad(n, fromPin) {
 }
 $('routes').addEventListener('mouseover', e => { const li = e.target.closest('li[data-pin]'); if (li?.dataset.pin) hlRoad(+li.dataset.pin, false); });
 $('routes').addEventListener('click', e => {
+  if (roadMapEl.contains(e.target)) return;  // a popup's own entry: it's already open, and panning back would undo a drag
   const li = e.target.closest('li[data-pin]'), m = li?.dataset.pin && roadMarkers.get(+li.dataset.pin);
   if (!m || e.target.closest('a')) return;
   roadMap.panTo(m.getLatLng()); m.openPopup(); hlRoad(+li.dataset.pin, false);
@@ -2443,12 +2444,14 @@ function startLoc() {
   if (!navigator.geolocation) { state.loc = false; savePrefs(); locErr = t("This browser can't share your location."); return; }
   if (locWatch != null) return;
   locWatch = navigator.geolocation.watchPosition(pos => {
+    const hadErr = !!locErr;
     here = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy };
     locErr = '';
     drawHere();
-    // The card (milepost, strip mark) is redrawn only when that moves a tenth of a mile or so, not on every fix.
-    const you = data.routes && data.cc ? hereOn(selRoute()) : null, k = you ? (you.on ? `on${Math.round(you.along / 160)}` : `off${Math.round(you.off / 1609)}`) : '';
-    if (k !== hereKey) { hereKey = k; renderRoads(); }
+    // The card (milepost, strip mark) is redrawn only when that moves a tenth of a mile or so, not on every fix, or to
+    // clear an error a fix just recovered from. Only the route line is needed, not Caltrans' data.
+    const you = data.routes ? hereOn(selRoute()) : null, k = you ? (you.on ? `on${Math.round(you.along / 160)}` : `off${Math.round(you.off / 1609)}`) : '';
+    if (hadErr || k !== hereKey) { hereKey = k; renderRoads(); }
     // The first fix near the route brings it into both maps' view; from far away (the Bay Area) the route stays framed.
     if (!hereFitted && you && you.off < 50000) {
       hereFitted = true;
@@ -2489,11 +2492,12 @@ function resumeLoc() {
   if (!state.loc) return;
   // Not resumed (left unticked) unless the browser says it's allowed: without the Permissions
   // API, or where it doesn't know 'geolocation' (it can throw or reject), asking would mean a prompt on load.
-  const no = () => { state.loc = false; renderRoads(); };
+  // Someone can untick it before the answer comes back; then it stays off.
+  const no = () => { if (!state.loc) return; state.loc = false; renderRoads(); };
   let q;
   try { q = navigator.permissions?.query?.({ name: 'geolocation' }); } catch { q = null; }
   if (!q) { no(); return; }
-  q.then(p => { if (p.state === 'granted') { startLoc(); renderRoads(); } else no(); }, no);
+  q.then(p => { if (!state.loc) return; if (p.state === 'granted') { startLoc(); renderRoads(); } else no(); }, no);
 }
 resumeLoc();
 
