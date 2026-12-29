@@ -32,8 +32,8 @@ export function loadPage() {
     location: new URL('http://localhost:8787/'), history: stub(),
     localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
     matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }),
-    L: stub(), Sentry: stub(), ZH: {}, getComputedStyle: () => stub(), ResizeObserver: class { observe() {} },
-    IntersectionObserver: class { observe() {} }, HTMLElement: class {}, Image: class {},
+    L: stub(), Sentry: stub(), ZH: {}, getComputedStyle: () => stub(), ResizeObserver: class { observe() {} disconnect() {} },
+    addEventListener() {}, IntersectionObserver: class { observe() {} }, HTMLElement: class {}, Image: class {},
   };
   ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
   vm.createContext(ctx);
