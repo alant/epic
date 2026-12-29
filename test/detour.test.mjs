@@ -230,3 +230,55 @@ test('closures name their source only when the list mixes text and lane closures
   const lane = roads().kirkwood.closures.map(x => text(page.closureItem(x, false)));
   assert.doesNotMatch(lane.join(' '), /from Caltrans/);
 });
+
+// 2026-12-28: TomTom sent Northstar coming home SR-267 south → SR-28 → SR-89 → I-80 (98 mi, its usual way "blocked",
+// with every Caltrans station on SR-267 at R0). The detour stays on I-80 to Auburn, but it passes the "20/80 Junction"
+// station on SR-20 (westbound, at the interchange), so the text ended "→ I-80 → SR-20". A road is filled in only when
+// the detour runs along it: two of its stations a kilometer or more apart.
+const NS_HOME = fixture('drive-northstar-home-2026-12-28.json');
+test("a highway's lone station at a junction doesn't add it to the detour's roads (2026-12-28)", () => {
+  roads({ cc: fixture('cc-d3-2026-12-28.json'), lcs: [] });
+  page.data.drive = { northstar: { home: structuredClone(NS_HOME) } };
+  const d = page.drv('northstar', 'home');
+  assert.deepEqual(Array.from(d.hits.roads), ['SR-267', 'SR-28', 'SR-89', 'I-80']);
+});
+test('a highway the detour runs along is still filled in', () => {
+  // SR-49 becoming SR-20 at Grass Valley: a detour along SR-20 from Grass Valley to the I-80 junction passes many of
+  // its stations, so it's added after SR-49 even though TomTom never names it.
+  const cc = fixture('cc-d3-2026-12-28.json');
+  roads({ cc, lcs: [] });
+  const sr20 = cc.filter(c => c.location.route === 'SR-20' && c.location.direction === 'East' && +c.location.longitude > -121.07).map(c => [+c.location.latitude, +c.location.longitude]).sort((a, b) => a[1] - b[1]);
+  const d = { minutes: 200, miles: 90, roads: ['SR-49'], shape: [[39.21, -121.07], ...sr20] };
+  assert.deepEqual(Array.from(page.detourHits(d).roads), ['SR-49', 'SR-20']);
+});
+
+// The same day: TomTom had Northstar's usual way home blocked, while Caltrans and CHP reported nothing on the route.
+// Caltrans wins over TomTom, so the card leads with it (amber); anything reported keeps "this way looks blocked" (red).
+function nsHome({ items = [], incidents = [] } = {}) {
+  const { northstar } = roads({ cc: fixture('cc-d3-2026-12-28.json'), lcs: [], road: { highways: { 'I-80': [{ items }], 'SR-267': [] }, chp: [] } });
+  page.feedCache.lcs3 = [];
+  northstar.incidents = incidents;
+  page.data.drive = { northstar: { home: structuredClone(NS_HOME) } };
+  return page.driveHtml(northstar, 'home');
+}
+test("TomTom's block with nothing from Caltrans or CHP says so, Caltrans first (2026-12-28)", () => {
+  const html = nsHome();
+  assert.match(html, /Caltrans reports nothing; TomTom finds no way this way/);
+  assert.doesNotMatch(html, /risk-high/);
+});
+test("TomTom's block stays \"looks blocked\" when CHP or Caltrans has something", () => {
+  assert.match(nsHome({ incidents: [{ x: { type: '1183-Trfc Collision-Unkn Inj', t: Date.now() } }] }), /this way looks blocked/);
+  assert.match(nsHome({ items: ['Is closed from Truckee to Northstar (Nevada Co) - Due to a traffic collision'] }), /this way looks blocked/);
+  // A truck-only item doesn't count: cars drive past it.
+  assert.match(nsHome({ items: ['All westbound trucks are required to stop at the brake check area 0.5 mi west of Nyack (Placer Co)'] }), /Caltrans reports nothing/);
+});
+test('truck screening and CHP assists to Caltrans work leave Caltrans quiet (2026-12-28, live)', () => {
+  // What the page had that afternoon: I-80 truck screening, written with a direction first, and CHP standing by at
+  // the Applegate screening. Both kept "this way looks blocked" before.
+  const items = ['**For Eastbound Traffic: Eastbound trucks are being screened at Applegate (Placer Co) - Drivers must have maximum chains in their possession in order to proceed - Permit loads are prohibited',
+    '**For Westbound Traffic: Westbound trucks are being screened 5 mi west of Reno /at Mogul/ (Washoe Co) - Drivers must have maximum chains in their possession in order to proceed - Permit loads are prohibited'];
+  assert.equal(page.truckOnly(items[0]), true);
+  assert.match(nsHome({ items, incidents: [{ x: { type: 'MZP-Assist CT with Maintenance', location: 'I80 E / Applegate Exit', t: Date.now() } }] }), /Caltrans reports nothing/);
+  // A direction lead-in doesn't make a sentence about everyone truck-only.
+  assert.equal(page.truckOnly('**For Westbound Traffic: Chains are required on all vehicles except 4-wheel-drive vehicles with snow tires'), false);
+});
