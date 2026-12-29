@@ -2372,9 +2372,10 @@ function baseMap(id) {
   // Placed again whenever the view or the markers on it change (camera and road pins come and go), once per frame.
   let queued = 0;
   m.on('zoomend moveend resize layeradd layerremove', () => { queued ||= requestAnimationFrame(() => { queued = 0; placeOtherLabels(m, others); }); });
-  for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="resortpin" style="--rc:var(--${r.id});--rb:var(--${r.id}-pinbg, var(--${r.id}-bg, var(--${r.id})));--rci:var(--${r.id}-text, var(--${r.id}-ink, #fff))">${esc(r.name)}</span>` }), keyboard: false, interactive: false, zIndexOffset: 10000 }).addTo(m);
+  for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="resortpin" style="--rc:var(--${r.id});--rb:var(--${r.id}-pinbg, var(--${r.id}-bg, var(--${r.id})));--rci:var(--${r.id}-text, var(--${r.id}-ink, #fff))">${esc(r.name)}</span>`, iconSize: [0, 0] }), keyboard: false, interactive: false, zIndexOffset: 10000 }).addTo(m);
   // Over every pin, so a camera pin can't hide the resort's name (Northstar's sat under camera 15), and not interactive,
-  // so taps and hovers go through to the pin underneath, which then rises over it (RISE).
+  // so taps and hovers go through to the pin underneath, which then rises over it (RISE). A 0×0 box centers the pill on
+  // the base (Leaflet's default 12 px box put it 6 px up and left).
   m.fitBounds(L.latLngBounds(selRoute().line), { padding: [20, 20] });
   m.on('click', () => m.scrollWheelZoom.enable());
   // A popup wider than the map can't be panned into view, and one side gets cut off: a phone's road map is ~314 px
@@ -2393,7 +2394,8 @@ function baseMap(id) {
 // instead of piling up, and a dot under a camera pin still gets its name beside that pin.
 function placeOtherLabels(m, others) {
   const box = m.getContainer().getBoundingClientRect(), rect = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
-  const taken = [...m.getPane('markerPane').children].filter(e => !e.classList.contains('otherpin')).map(rect)
+  // A resort's pill (.resortpin) is wider than its marker's box, so it's measured itself.
+  const taken = [...m.getPane('markerPane').children].filter(e => !e.classList.contains('otherpin')).map(e => rect(e.querySelector('.resortpin') || e))
     .concat(others.map(k => k.getElement()?.querySelector('i')).filter(Boolean).map(rect));
   for (const k of others) {
     const el = k.getElement(), span = el?.querySelector('span');
