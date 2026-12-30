@@ -38,6 +38,17 @@ test('abbreviated months, month-like words and times', () => {
   assert.deepEqual(datesIn('closed Sept 3 and May 2', NOW), ['2026-09-03', '2027-05-02']);
 });
 
+test('a reopening date in the same sentence stays open', () => {
+  const slide = Title => ({ Slides: [{ Title, IsActive: true }] });
+  assert.deepEqual(closures(slide('Northstar will be closed 12/30, reopening Thursday 12/31.'), 'Northstar', NOW).map(x => x.date), ['2026-12-30']);
+  assert.deepEqual(closures(slide('Heavenly is closed 12/30 and will open 12/31'), 'Heavenly', NOW).map(x => x.date), ['2026-12-30']);
+});
+
+test('"through" counts from today in Pacific time, PDT included', () => {
+  // 12:30 AM PDT on 4/1 is 7:30 UTC; a fixed UTC−8 made it still 3/31 and added that day.
+  assert.deepEqual(datesIn('closed through 4/2', Date.parse('2027-04-01T00:30:00-07:00')), ['2027-04-01', '2027-04-02']);
+});
+
 test('dates', () => {
   assert.deepEqual(datesIn('closed 12/30 - 1/1', NOW), ['2026-12-30', '2026-12-31', '2027-01-01']);
   assert.deepEqual(datesIn('closed on Wednesday, December 30', NOW), ['2026-12-30']);

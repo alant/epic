@@ -1861,7 +1861,7 @@ function renderGrid() {
       if (!d) return '<td></td>';
       const risk = riskOf(s.gust, s.hold);
       const blocked = blockedPasses(r.id, k), shut = closedOn(r.id, k);
-      return `<td data-day="${k}" class="${k === state.day ? 'sel' : ''} ${blocked.length && selPass() ? 'blk' : ''}"${shut ? ` title="${esc(shut.title)}"` : blocked.length ? ` title="${esc(t('Blackout for:') + ' ' + blocked.map(p => t(p.name)).join(t(', ')))}"` : ''}><span class="ic" title="${esc(wx(s.baseCode)[1])}">${wx(s.baseCode)[0]}</span><br>
+      return `<td data-day="${k}" class="${k === state.day ? 'sel' : ''} ${!shut && blocked.length && selPass() ? 'blk' : ''}"${shut ? ` title="${esc(shut.title)}"` : blocked.length ? ` title="${esc(t('Blackout for:') + ' ' + blocked.map(p => t(p.name)).join(t(', ')))}"` : ''}><span class="ic" title="${esc(wx(s.baseCode)[1])}">${wx(s.baseCode)[0]}</span><br>
         <span class="sn ${d.snow >= 6 ? 'big' : ''}">${inch(d.snow)}${lenShort()}</span>
         ${s.gust != null ? `<span class="gu risk-${risk}">${spd(s.gust)} ${spdU()}</span>` : ''}
         <span class="tp">${b ? degPair(b.hi, b.lo) : ''}</span>

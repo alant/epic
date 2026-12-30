@@ -43,7 +43,7 @@ export function datesIn(text, now = Date.now()) {
   }
   // "Closed through 1/1" / "until January 1" with no start: from today (Pacific) to that day.
   if (found.length === 1 && /\b(?:through|thru|until)\s+(?:\w+day,?\s+)?$/i.test(text.slice(0, found[0].at))) {
-    const today = new Date(now - 8 * 3600e3).toISOString().slice(0, 10);
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(now);  // PDT too
     for (let t = Date.parse(today + 'T12:00:00Z'), n = 0; t < Date.parse(found[0].key + 'T12:00:00Z') && n < 7; t += 864e5, n++) out.push(new Date(t).toISOString().slice(0, 10));
   }
   return [...new Set(out)].sort();
@@ -62,8 +62,11 @@ export function closures(hero, name, now = Date.now()) {
     const title = plain(s.Title), body = plain(s.Body);
     // Not after an abbreviated month: "Northstar closed Dec. 30" split there loses its date.
     for (const sentence of `${title}. ${body}`.split(/(?<!\b(?:jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.)(?<=[.!?])\s+/i)) {
-      if (!who.test(sentence)) continue;
-      for (const date of datesIn(sentence, now)) if (!out.has(date)) out.set(date, { date, title, text: body.slice(0, 400) });
+      const m = who.exec(sentence);
+      if (!m) continue;
+      // Up to any reopening after it: "closed 12/30, reopening Thursday 12/31" is closed on the 30th only.
+      const end = m.index + m[0].length, closedPart = sentence.slice(0, end) + sentence.slice(end).split(/\b(?:re-?open\w*|back\s+open|open(?:s|ing)?)\b/i)[0];
+      for (const date of datesIn(closedPart, now)) if (!out.has(date)) out.set(date, { date, title, text: body.slice(0, 400) });
     }
   }
   return [...out.values()].sort((a, b) => a.date.localeCompare(b.date));
