@@ -1,5 +1,4 @@
-// The other ski areas' labels (placeOtherLabels()) and the 🚧 beside the resort pills (placeClosedMarks()), on boxes
-// measured in headless Chrome on the camera map, Heavenly picked, 390 px wide, 2026-12-30 (map-relative px).
+// The other ski areas' labels (placeOtherLabels()), on boxes measured in headless Chrome on the camera map, Heavenly picked, 390 px wide, 2026-12-30 (map-relative px).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadPage } from './harness.mjs';
@@ -39,20 +38,4 @@ test('a label with no room but off the right edge is cut off there: "Diamond Pe"
   const tight = other([340, 352, 24, 36], 75, 13);
   page.placeOtherLabels(fakeMap([marker([227, 338, 14, 34], true), marker([241, 357, 43, 55]), marker([260, 357, 0, 22])]), [tight.k]);
   assert.ok(!tight.span.on);
-});
-
-test("a 🚧 under a resort's pill moves out from under it; one grazing a pill's edge stays (2026-12-30)", () => {
-  // SR-89 Luther Pass → SR-88 Carson Pass, closed Carson Pass to Kirkwood: every point of it under Kirkwood's pill.
-  // SR-89 West Shore at Emerald Bay: 2 px under the edge of Heavenly's.
-  const pt = (x, y) => ({ x, y, equals: o => o.x === x && o.y === y });
-  const mk = spots => { const el = { style: {} }; let ll = spots[0]; return { spots, el, getElement: () => el, getLatLng: () => ll, setLatLng: v => { ll = v; } }; };
-  const luther = mk([pt(294, 214), pt(295, 213), pt(291, 214), pt(303, 208), pt(280, 210)]), shore = mk([pt(262, 129), pt(263, 128)]);
-  const pills = Object.values(PILLS).map(([l, r, t, b]) => box(l, t, r, b));
-  page.placeClosedMarks({ getContainer: () => box(0, 0, 358, 360), getSize: () => ({ y: 360 }), getPane: () => ({ querySelectorAll: () => pills }),
-    latLngToContainerPoint: p => p, eachLayer: f => [luther, shore].forEach(f) });
-  // Its middle point, drawn just below the pill (bottom 229): 214 + 29 - 12 = the icon's top at 231.
-  assert.equal(luther.getLatLng().x, 294);
-  assert.equal(214 + parseFloat(luther.el.style.marginTop), 231);
-  assert.equal(shore.getLatLng().x, 262);
-  assert.equal(shore.el.style.marginTop, '-12px');
 });

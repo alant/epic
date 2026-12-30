@@ -2546,7 +2546,7 @@ function baseMap(id) {
     .bindTooltip(() => esc(o.ikon ? t('{name}: on the Ikon Pass', { name: o.name }) : o.name), { direction: 'top', offset: [0, -7] }).addTo(m));
   // Placed again whenever the view or the markers on it change (camera and road pins come and go), once per frame.
   let queued = 0;
-  m.on('zoomend moveend resize layeradd layerremove', () => { queued ||= requestAnimationFrame(() => { queued = 0; placeClosedMarks(m); placeOtherLabels(m, others); }); });
+  m.on('zoomend moveend resize layeradd layerremove', () => { queued ||= requestAnimationFrame(() => { queued = 0; placeOtherLabels(m, others); }); });
   for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="resortpin" style="--rc:var(--${r.id});--rb:var(--${r.id}-pinbg, var(--${r.id}-bg, var(--${r.id})));--rci:var(--${r.id}-text, var(--${r.id}-ink, #fff))">${esc(r.name)}</span>`, iconSize: [0, 0] }), keyboard: false, interactive: false, zIndexOffset: 10000 }).addTo(m);
   // Over every pin, so a camera pin can't hide the resort's name (Northstar's sat under camera 15), and not interactive,
   // so taps and hovers go through to the pin underneath, which then rises over it (RISE). A 0×0 box centers the pill on
@@ -2615,37 +2615,11 @@ const mapDetours = sel => ['up', 'home'].map(dir => ({ dir, d: drv(sel.id, dir) 
 // Every route in its chain levels (the picked one bold), and the picked route's detours dashed blue.
 // A closed stretch on a thin line (a lake road, or a route not picked) is easy to miss, as SR-89's half mile at Emerald
 // Bay was: a 🚧 sits in its middle, under the numbered pins. Next to each other, closed parts count as one stretch.
-// `spots` are other points along the stretch, nearest the middle first, for placeClosedMarks().
 function closedMarks(layer, r, segs, name) {
   const runs = [];
   for (const g of segs) if (g.s === CLOSED) { const last = runs.at(-1); if (last && g.a - last.b < 50) last.b = g.b; else runs.push({ a: g.a, b: g.b }); }
-  for (const x of runs) {
-    const mk = L.marker(slice(r, (x.a + x.b) / 2, (x.a + x.b) / 2)[0], { icon: L.divIcon({ className: 'closepin', html: '🚧', iconSize: [24, 24] }), keyboard: false, zIndexOffset: -500 });
-    mk.spots = Array.from({ length: 21 }, (_, i) => i).sort((i, j) => Math.abs(i - 10) - Math.abs(j - 10)).map(i => { const at = x.a + (x.b - x.a) * i / 20; return slice(r, at, at)[0]; });
-    mk.addTo(layer).bindTooltip(`${name}: ${t(CHAIN_TEXT[CLOSED])}`);
-  }
-}
-// A 🚧 whose middle is under a resort's pill (drawn over every pin) moves along its stretch to the nearest point the
-// pills leave clear: on 2026-12-30 SR-89 Luther Pass → SR-88 Carson Pass was closed from Carson Pass to Kirkwood, and
-// its 🚧 sat behind Kirkwood's pill. When the whole stretch is under one (that one, at most zooms), the 🚧 goes just
-// below the pill, or above it at the map's bottom edge. Redone with the labels, since the pills keep their size as the
-// map zooms.
-function placeClosedMarks(m) {
-  const box = m.getContainer().getBoundingClientRect(), H = m.getSize().y;
-  const pills = [...m.getPane('markerPane').querySelectorAll('.resortpin')].map(e => e.getBoundingClientRect())
-    .map(r => ({ l: r.left - box.left, r: r.right - box.left, t: r.top - box.top, b: r.bottom - box.top }));
-  // Within g px of the 🚧's middle: 14 is its whole box with a margin, 6 its middle, so a pill grazing its edge (SR-89
-  // West Shore's beside Heavenly's) doesn't move it.
-  const under = (p, g = 14) => pills.find(o => p.x - g < o.r && o.l < p.x + g && p.y - g < o.b && o.t < p.y + g);
-  m.eachLayer(l => {
-    if (!l.spots) return;
-    const clear = l.spots.find(ll => !under(m.latLngToContainerPoint(ll))) || l.spots.find(ll => !under(m.latLngToContainerPoint(ll), 6)), to = clear || l.spots[0];
-    if (!l.getLatLng().equals(to)) l.setLatLng(to);
-    const el = l.getElement(), p = m.latLngToContainerPoint(to), o = !clear && under(p, 6);
-    // The icon's own offset (Leaflet sets margin-top from its 24 px box's anchor), moved past the pill.
-    const dy = !o ? 0 : o.b + 14 + 12 <= H ? o.b + 14 - p.y : o.t - 14 - p.y;
-    if (el) el.style.marginTop = `${dy - 12}px`;
-  });
+  for (const x of runs) L.marker(slice(r, (x.a + x.b) / 2, (x.a + x.b) / 2)[0], { icon: L.divIcon({ className: 'closepin', html: '🚧', iconSize: [24, 24] }), keyboard: false, zIndexOffset: -500 })
+    .addTo(layer).bindTooltip(`${name}: ${t(CHAIN_TEXT[CLOSED])}`);
 }
 // Why each `avoid` road in tahoe-roads.json is no way around its highway.
 const AVOID = {
