@@ -1866,7 +1866,7 @@ function renderGrid() {
         ${s.gust != null ? `<span class="gu risk-${risk}">${spd(s.gust)} ${spdU()}</span>` : ''}
         <span class="tp">${b ? degPair(b.hi, b.lo) : ''}</span>
         ${b && b.rain >= 0.05 ? `<span class="rn">${esc(t('rain {n}', { n: inch(b.rain) + lenShort() }))}</span>` : ''}
-        ${shut ? `<span class="bo">🚫 ${esc(t('closed'))}</span>` : blocked.length ? `<span class="bo">⛔ ${esc(selPass() ? t('blackout') : t('{n} passes', { n: blocked.length }))}</span>` : ''}</td>`;
+        ${shut ? `<span class="bo">🚫 ${esc(t('closed'))}</span>` : blocked.length ? `<span class="bo">⛔ ${esc(selPass() ? t('blackout') : (blocked.length === 1 ? t('1 pass') : t('{n} passes', { n: blocked.length })))}</span>` : ''}</td>`;
     }).join('') + '</tr>';
   }
   $('grid').innerHTML = html + '</tbody>';
@@ -3217,7 +3217,7 @@ async function buildBrief() {
     if (risk === 'high' && !shut) warn.push('💨 ' + t('Wind holds <em>likely</em> {when}', { when: holdWhen(st)?.when ?? '' }).replace(/<\/?em>/g, ''));
     if (holdsToday(r.id).length) warn.push('🚡 ' + (holdsToday(r.id).length === 1 ? t('1 lift on hold') : t('{n} lifts on hold', { n: holdsToday(r.id).length })));
     if (st?.baseRain >= 0.05) warn.push('🌧 ' + t('rain at base {n}', { n: snow(st.baseRain) }));
-    if (blocked.length && !shut) warn.push('⛔ ' + (selPass() ? t('{pass} blackout', { pass: t(selPass().name) }) : t('Blackout: {n} passes', { n: blocked.length })));
+    if (blocked.length && !shut) warn.push('⛔ ' + (selPass() ? t('{pass} blackout', { pass: t(selPass().name) }) : (blocked.length === 1 ? t('Blackout: 1 pass') : t('Blackout: {n} passes', { n: blocked.length }))));
     for (const al of alerts.slice(0, 1)) warn.push('⚠ ' + t(al.event));
     // The line under the numbers: warnings when there are any, otherwise the route and its pass weather.
     const rt0 = data.routes.filter(x2 => x2.resort === r.id)[0], pw0 = rt0 && passNow((ROUTE_PASSES[rt0.id] || [])[0]);
