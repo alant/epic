@@ -1098,7 +1098,8 @@ async function fetchJson(url, kind, { retry = true, timeout = 45000 } = {}) {
 }
 function fail(kind, err, el) {
   report(kind, err.message, err.level || 'error');
-  if (el) el.innerHTML = `<p class="note">${esc(t("Couldn't load {what}:", { what: kind }))} ${esc(err.message)}</p>`;
+  // The message starts with the kind for Sentry; on the page "Couldn't load {what}:" already says it.
+  if (el) el.innerHTML = `<p class="note">${esc(t("Couldn't load {what}:", { what: kind }))} ${esc(err.message.replace(kind + ': ', ''))}</p>`;
 }
 
 // ---------- theme ----------
@@ -1156,7 +1157,7 @@ async function loadWeather() {
   if (hit) ({ res, at } = stored);
   else {
     if (Date.now() < wxWaitUntil)
-      throw new SourceError(`open-meteo: over its rate limit (HTTP 429), not asking again until ${timeFmt.format(wxWaitUntil)}`, 'warning');
+      throw new SourceError(`open-meteo: over its free limit for this network (HTTP 429), trying again at ${timeFmt.format(wxWaitUntil)}`, 'warning');
     try { res = await fetchJson(url, 'open-meteo'); }
     catch (err) { if (err.retryAfter) waitWx(Date.now() + err.retryAfter * 1000); throw err; }
     if (wxWaitUntil) waitWx(0);
@@ -1913,6 +1914,14 @@ function renderCards() {
 }
 
 // ---------- rendering: 10-day grid ----------
+// What the 10-day grid says while there's no forecast: still loading, Open-Meteo over its limit (with when the page asks
+// again), or not answering (tick() retries every minute). 2026-12-30: the grid just vanished during a 429.
+function gridGap() {
+  if (!wxFailed) return t('Loading…');
+  return Date.now() < wxWaitUntil
+    ? t("No forecast right now: Open-Meteo's free limit for this network is used up (HTTP 429). Trying again at {time}.", { time: timeFmt.format(wxWaitUntil) })
+    : t("No forecast right now: Open-Meteo didn't answer. Trying again every minute.");
+}
 function renderGrid() {
   const days = availableDays();
   if (!days.length) return;
@@ -3459,7 +3468,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('shareM
 
 // ---------- orchestration ----------
 function renderAll() {
-  if (data.wx) { renderDays(); renderGrid(); renderCharts(); }
+  renderDays();  // without a forecast too: it falls back to the next 10 days
+  if (data.wx) { renderGrid(); renderCharts(); }
+  else $('grid').innerHTML = `<tbody><tr><td class="note">${esc(gridGap())}</td></tr></tbody>`;
   // The hourly chart's note and legend carry units, so they're set here rather than marked data-t.
   // Resorts with their own hold level (RESORTS[].hold) are named after the usual one.
   const own = RESORTS.filter(r => r.hold).map(r => t('{resort} {g}', { resort: r.name, g: `${spd(r.hold)} ${spdU()}` })).join(t(', '));
@@ -3511,13 +3522,13 @@ function renderUpdated() {
 // already finished before the click.
 function refreshWeather() { return busy.wx ||= weatherRound().finally(() => { busy.wx = false; }); }
 function refreshRoads() { return busy.roads ||= roadsRound().finally(() => { busy.roads = false; }); }
-let wxRoundAt = 0;
+let wxRoundAt = 0, wxFailed = false;
 async function weatherRound() {
   const start = wxRoundAt = Date.now(), done = () => { renderAll(); renderUpdated(); };
   let forecast = false;
   try {
     await Promise.all([
-      loadWeather().then(at => { forecast = true; loaded.wx = at; }, err => fail('open-meteo', err, $('charts'))).then(done),
+      loadWeather().then(at => { forecast = true; loaded.wx = at; wxFailed = false; }, err => { wxFailed = true; fail('open-meteo', err, $('charts')); }).then(done),
       loadNws().then(done),
       loadSnotel().then(() => { data.snotelState = 'ok'; }, err => { if (data.snotelState !== 'ok') data.snotelState = 'error'; fail('snotel', err); }).then(done),
     ]);

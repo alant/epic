@@ -12,3 +12,28 @@ test('the day picker has 10 days without a forecast', () => {
   assert.equal(new Set(days).size, 10);
   assert.deepEqual(days, [...days].sort());
 });
+
+// The fallback above was in place, but renderAll() still drew the picker only with a forecast, so it stayed empty.
+test('renderAll() draws the day picker without a forecast', () => {
+  const page = loadPage({ elements: ['days'] });
+  page.data.wx = null;
+  page.renderAll();
+  const html = page.el.days.innerHTML;
+  assert.equal(typeof html, 'string');
+  assert.equal((html.match(/<button /g) || []).length, 10);
+  assert.equal((html.match(/aria-pressed="true"/g) || []).length, 1);
+});
+
+// Without a forecast the 10-day grid says why instead of vanishing.
+test('the 10-day grid says why it is empty', () => {
+  const page = loadPage({ elements: ['grid'] });
+  page.data.wx = null;
+  page.renderAll();
+  assert.match(page.el.grid.innerHTML, /Loading…/);
+  page.setWx(true);
+  page.renderAll();
+  assert.match(page.el.grid.innerHTML, /Open-Meteo didn&#39;t answer\. Trying again every minute\./);
+  page.setWx(true, Date.now() + 3600e3);
+  page.renderAll();
+  assert.match(page.el.grid.innerHTML, /free limit for this network is used up \(HTTP 429\)\. Trying again at \d/);
+});
