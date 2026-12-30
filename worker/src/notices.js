@@ -5,8 +5,12 @@
 // terrain page carried. Pure functions, so the tests can run them (index.js imports cloudflare:workers).
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
-const plain = html => String(html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'")
-  .replace(/[​ ]/g, ' ').replace(/\s+/g, ' ').trim();
+// HTML entities a CMS writes, numeric ones included: "December 30&ndash;31" hid its range sign from datesIn().
+const ENTITIES = { nbsp: ' ', amp: '&', quot: '"', apos: "'", lsquo: "'", rsquo: "'", ldquo: '"', rdquo: '"', ndash: '–', mdash: '—', hellip: '…' };
+const plain = html => String(html || '').replace(/<[^>]*>/g, ' ')
+  .replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (e, d, x, n) => { const c = d ? +d : x ? parseInt(x, 16) : null;
+    return c != null ? (c <= 0x10ffff ? String.fromCodePoint(c) : e) : ENTITIES[n.toLowerCase()] ?? e; })
+  .replace(/[\u200b\u00a0]/g, ' ').replace(/\s+/g, ' ').trim();
 
 // Month and day → "2026-12-30", in the year that puts it nearest to now (a notice is about the coming days, or today
 // late at night; 12/30 read on 1/2 is last year's).
@@ -21,11 +25,13 @@ function dayOf(mon, day, now) {
 export function datesIn(text, now = Date.now()) {
   const found = [];
   // Month names in full or the usual abbreviations only: a 3-letter prefix and any letters read "maybe 2" as May 2.
-  const re = /\b(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?\b|\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/gi;
+  const re = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b|\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/gi;
   for (let m; (m = re.exec(text));) {
-    const mon = m[1] ? +m[1] - 1 : MONTHS.findIndex(x => x.startsWith(m[3].toLowerCase().slice(0, 3)));
-    const day = +(m[2] ?? m[4]);
-    const key = dayOf(mon, day, now);
+    const mon = m[1] ? +m[1] - 1 : MONTHS.findIndex(x => x.startsWith(m[4].toLowerCase().slice(0, 3)));
+    const day = +(m[2] ?? m[5]);
+    // A year given is kept ("closed 12/30/25" left up a year on isn't this 12/30); otherwise the nearest one.
+    const yr = m[3] && (m[3].length === 2 ? 2000 + +m[3] : +m[3]), d = yr && new Date(Date.UTC(yr, mon, day));
+    const key = yr ? (d.getUTCMonth() === mon && d.getUTCDate() === day ? d.toISOString().slice(0, 10) : null) : dayOf(mon, day, now);
     if (key) found.push({ key, mon, at: m.index, end: m.index + m[0].length });
   }
   // "December 30-31": a bare day after a range sign, in the same month.

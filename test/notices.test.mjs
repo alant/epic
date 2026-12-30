@@ -49,6 +49,22 @@ test('"through" counts from today in Pacific time, PDT included', () => {
   assert.deepEqual(datesIn('closed through 4/2', Date.parse('2027-04-01T00:30:00-07:00')), ['2027-04-01', '2027-04-02']);
 });
 
+test('an explicit year is kept', () => {
+  assert.deepEqual(datesIn('Northstar closed 12/30/2025', NOW), ['2025-12-30']);
+  assert.deepEqual(datesIn('Northstar closed 12/30/25', NOW), ['2025-12-30']);
+  assert.deepEqual(datesIn('closed 2/30/2027', NOW), []);
+  assert.deepEqual(datesIn('closed 12/31/2026 - 1/1/2027', NOW), ['2026-12-31', '2027-01-01']);
+});
+
+test('dash entities in the slide HTML', () => {
+  const slide = Body => ({ Slides: [{ Title: 'Storm update', Body, IsActive: true }] });
+  assert.deepEqual(closures(slide('<p>Northstar will be closed December 30&ndash;31.</p>'), 'Northstar', NOW).map(x => x.date), ['2026-12-30', '2026-12-31']);
+  assert.deepEqual(closures(slide('<p>Northstar will be closed 12/30&#8211;1/1.</p>'), 'Northstar', NOW).map(x => x.date), ['2026-12-30', '2026-12-31', '2027-01-01']);
+  assert.deepEqual(closures(slide('<p>Northstar will be closed 12/30&#x2014;12/31.</p>'), 'Northstar', NOW).map(x => x.date), ['2026-12-30', '2026-12-31']);
+  // A malformed entity stays as it is instead of throwing.
+  assert.deepEqual(closures(slide('<p>Northstar will be closed 12/30 &#99999999;</p>'), 'Northstar', NOW).map(x => x.date), ['2026-12-30']);
+});
+
 test('dates', () => {
   assert.deepEqual(datesIn('closed 12/30 - 1/1', NOW), ['2026-12-30', '2026-12-31', '2027-01-01']);
   assert.deepEqual(datesIn('closed on Wednesday, December 30', NOW), ['2026-12-30']);
