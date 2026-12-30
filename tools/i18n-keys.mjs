@@ -23,6 +23,8 @@ const lists = {
 };
 // AVOID's reasons, quoted either way (one has an apostrophe).
 for (const m of html.match(/const AVOID = \{([\s\S]*?)\};/)[1].matchAll(/:\s*(['"])((?:(?!\1).)*)\1/g)) keys.add(m[2]);
+// The other way in's headings (ALT_HEAD, ALT_WHY): their values, not the 'up,home' keys.
+for (const name of ['ALT_HEAD', 'ALT_WHY']) for (const m of html.match(new RegExp(`const ${name} = \\{(.*?)\\};`))[1].matchAll(/:\s*'([^']+)'/g)) keys.add(m[1]);
 for (const s of Object.values(lists)) for (const m of s.matchAll(/'([^']+)'/g)) if (!/^(high|mod|low)$/.test(m[1])) keys.add(m[1]);
 // Caltrans, NWS and resort values shown through t(): directions, closure types, common alert names, snow surfaces.
 for (const k of ['Saturday restriction', 'holiday blackout', 'North', 'South', 'East', 'West', 'Both directions', 'Full', 'One-Way Traffic', 'Alternating Lanes', 'Traffic Break',

@@ -1,0 +1,1058 @@
+[
+ {
+  "index": "10-ALP-88-0.1-E-14E",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "KIRKWOOD (ALP)",
+   "nearbyPlace": "Kirkwood",
+   "longitude": "-120.071500",
+   "latitude": "38.702700",
+   "elevation": "7723",
+   "direction": "East",
+   "county": "Alpine",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "0.10",
+   "alignment": "",
+   "milepost": "96.19"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "22:05:36"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-ALP-88-1.9-E-1",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "EAST OF CAPLES LAKE - CARSON PASS",
+   "nearbyPlace": "Markleeville",
+   "longitude": "-120.043000",
+   "latitude": "38.706480",
+   "elevation": "7880",
+   "direction": "East",
+   "county": "Alpine",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "1.90",
+   "alignment": "",
+   "milepost": "97.99"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-11-18",
+    "statusTime": "22:42:33"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "10-ALP-88-8.1-W-15W",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "RED LAKE CREEK",
+   "nearbyPlace": "Markleeville",
+   "longitude": "-119.955230",
+   "latitude": "38.713620",
+   "elevation": "7457",
+   "direction": "West",
+   "county": "Alpine",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "8.10",
+   "alignment": "",
+   "milepost": "104.77"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "22:05:36"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-ALP-88-8.11-W-2",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "RED LAKE CREEK - CARSON PASS",
+   "nearbyPlace": "Markleeville",
+   "longitude": "-119.955220",
+   "latitude": "38.713630",
+   "elevation": "7457",
+   "direction": "West",
+   "county": "Alpine",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "8.11",
+   "alignment": "",
+   "milepost": "104.78"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-27",
+    "statusTime": "14:04:46"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "10-ALP-88-12.9-W-16W",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "PICKETT'S JUNCTION",
+   "nearbyPlace": "Markleeville",
+   "longitude": "-119.927800",
+   "latitude": "38.775100",
+   "elevation": "7096",
+   "direction": "West",
+   "county": "Alpine",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "12.90",
+   "alignment": "",
+   "milepost": "109.57"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "22:05:36"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-ALP-88-13.4-E-16E",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "PICKETT'S JUNCTION",
+   "nearbyPlace": "Markleeville",
+   "longitude": "-119.922700",
+   "latitude": "38.776700",
+   "elevation": "7112",
+   "direction": "East",
+   "county": "Alpine",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "13.40",
+   "alignment": "",
+   "milepost": "110.07"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "17:20:18"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-ALP-88-17.9-W-17W",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "CRYSTAL SPRINGS",
+   "nearbyPlace": "Markleeville",
+   "longitude": "-119.845150",
+   "latitude": "38.767240",
+   "elevation": "5951",
+   "direction": "West",
+   "county": "Alpine",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "17.90",
+   "alignment": "",
+   "milepost": "114.57"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "16:42:07"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-ALP-88-22.9-W-18W",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "PAYNESVILLE",
+   "nearbyPlace": "Markleeville",
+   "longitude": "-119.779130",
+   "latitude": "38.812600",
+   "elevation": "5095",
+   "direction": "West",
+   "county": "Alpine",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "22.90",
+   "alignment": "",
+   "milepost": "119.57"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "11:41:14"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "10-AMA-88-20-E-01E",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "6 MILES EO JACKSON",
+   "nearbyPlace": "Jackson",
+   "longitude": "-120.687600",
+   "latitude": "38.385300",
+   "elevation": "1784",
+   "direction": "East",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "20.00",
+   "alignment": "",
+   "milepost": "45.37"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-02-19",
+    "statusTime": "15:08:52"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "10-AMA-88-23.85-E-02E",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "PINE GROVE",
+   "nearbyPlace": "Pine Grove",
+   "longitude": "-120.650300",
+   "latitude": "38.407900",
+   "elevation": "2575",
+   "direction": "East",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "23.85",
+   "alignment": "",
+   "milepost": "49.22"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-02-19",
+    "statusTime": "15:08:52"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "10-AMA-88-26.8-W-02W",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "RED CORRAL",
+   "nearbyPlace": "Pine Grove",
+   "longitude": "-120.611200",
+   "latitude": "38.415100",
+   "elevation": "2664",
+   "direction": "West",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "26.80",
+   "alignment": "",
+   "milepost": "52.17"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-02-19",
+    "statusTime": "15:08:52"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "10-AMA-88-27-E-03E",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "RED CORRAL",
+   "nearbyPlace": "Pioneer",
+   "longitude": "-120.609100",
+   "latitude": "38.418080",
+   "elevation": "2687",
+   "direction": "East",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "27.00",
+   "alignment": "",
+   "milepost": "52.37"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-02-19",
+    "statusTime": "15:08:52"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "10-AMA-88-30.1-E-03EA",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "CEDAR MILL",
+   "nearbyPlace": "Pioneer",
+   "longitude": "-120.561130",
+   "latitude": "38.434140",
+   "elevation": "3064",
+   "direction": "East",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "30.10",
+   "alignment": "",
+   "milepost": "55.36"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "06:58:44"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "10-AMA-88-31.8-W-03W",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "BUCKHORN",
+   "nearbyPlace": "Pioneer",
+   "longitude": "-120.536600",
+   "latitude": "38.443300",
+   "elevation": "3405",
+   "direction": "West",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "31.80",
+   "alignment": "",
+   "milepost": "57.04"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-11-20",
+    "statusTime": "11:42:00"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "10-AMA-88-32.1-E-04E",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "BUCKHORN",
+   "nearbyPlace": "Pioneer",
+   "longitude": "-120.531600",
+   "latitude": "38.445100",
+   "elevation": "3438",
+   "direction": "East",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "32.10",
+   "alignment": "",
+   "milepost": "57.34"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "11:42:00"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "10-AMA-88-34.7-E-05E",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "OK CORRAL",
+   "nearbyPlace": "Pioneer",
+   "longitude": "-120.524300",
+   "latitude": "38.477000",
+   "elevation": "3818",
+   "direction": "East",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "34.70",
+   "alignment": "",
+   "milepost": "59.93"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "09:47:19"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "10-AMA-88-38.3-E-06E",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "DEW DROP",
+   "nearbyPlace": "Pioneer",
+   "longitude": "-120.482500",
+   "latitude": "38.514300",
+   "elevation": "4242",
+   "direction": "East",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "38.30",
+   "alignment": "",
+   "milepost": "63.53"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "16:42:07"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-AMA-88-41.8-W-06W",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "COOK'S STATION",
+   "nearbyPlace": "Somerset",
+   "longitude": "-120.432400",
+   "latitude": "38.527200",
+   "elevation": "5029",
+   "direction": "West",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "41.80",
+   "alignment": "",
+   "milepost": "66.95"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "10:05:02"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "10-AMA-88-42.2-E-07E",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "COOK'S STATION",
+   "nearbyPlace": "Pioneer",
+   "longitude": "-120.426900",
+   "latitude": "38.528800",
+   "elevation": "5026",
+   "direction": "East",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "42.20",
+   "alignment": "",
+   "milepost": "67.35"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "12:46:20"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-AMA-88-45.4-W-07W",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "HAM'S STATION",
+   "nearbyPlace": "Pioneer",
+   "longitude": "-120.377260",
+   "latitude": "38.544630",
+   "elevation": "5462",
+   "direction": "West",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "45.40",
+   "alignment": "",
+   "milepost": "70.39"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "12:46:20"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-AMA-88-45.75-E-08E",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "HAM'S STATION",
+   "nearbyPlace": "Pioneer",
+   "longitude": "-120.371030",
+   "latitude": "38.544620",
+   "elevation": "5413",
+   "direction": "East",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "45.75",
+   "alignment": "",
+   "milepost": "70.73"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "20:16:54"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-AMA-88-49.7-W-08W",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "LUMBER YARD",
+   "nearbyPlace": "Meiss",
+   "longitude": "-120.306540",
+   "latitude": "38.547960",
+   "elevation": "6512",
+   "direction": "West",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "49.70",
+   "alignment": "",
+   "milepost": "74.69"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "20:16:54"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-AMA-88-50.7-E-09E",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "LUMBER YARD",
+   "nearbyPlace": "Grizzly Flats",
+   "longitude": "-120.293820",
+   "latitude": "38.556250",
+   "elevation": "6545",
+   "direction": "East",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "50.70",
+   "alignment": "",
+   "milepost": "75.69"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "20:16:54"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-AMA-88-52.8-E-09EA",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "PEDDLER VISTA",
+   "nearbyPlace": "Kit Carson",
+   "longitude": "-120.269300",
+   "latitude": "38.563400",
+   "elevation": "6830",
+   "direction": "East",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "52.80",
+   "alignment": "",
+   "milepost": "77.78"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "19:42:26"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-AMA-88-59.4-W-09W",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "IRON MT RD",
+   "nearbyPlace": "Kit Carson",
+   "longitude": "-120.200050",
+   "latitude": "38.624980",
+   "elevation": "7604",
+   "direction": "West",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "59.40",
+   "alignment": "",
+   "milepost": "84.39"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "19:42:26"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-AMA-88-59.5-E-10E",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "IRON MT RD",
+   "nearbyPlace": "Kit Carson",
+   "longitude": "-120.198200",
+   "latitude": "38.625150",
+   "elevation": "7595",
+   "direction": "East",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "59.50",
+   "alignment": "",
+   "milepost": "84.48"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "19:42:26"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-AMA-88-65.8-W-10W",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "SILVER LAKE",
+   "nearbyPlace": "Pioneer",
+   "longitude": "-120.122230",
+   "latitude": "38.667610",
+   "elevation": "7319",
+   "direction": "West",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "65.80",
+   "alignment": "",
+   "milepost": "90.78"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "19:42:27"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-AMA-88-65.81-E-11E",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "SILVER LAKE",
+   "nearbyPlace": "Pioneer",
+   "longitude": "-120.122180",
+   "latitude": "38.667760",
+   "elevation": "7319",
+   "direction": "East",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "65.81",
+   "alignment": "",
+   "milepost": "90.80"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "00:44:04"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-AMA-88-68.6-E-12E",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "MARTIN MEADOW",
+   "nearbyPlace": "Pioneer",
+   "longitude": "-120.120100",
+   "latitude": "38.696900",
+   "elevation": "7621",
+   "direction": "East",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "68.60",
+   "alignment": "",
+   "milepost": "93.06"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "00:43:40"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-AMA-88-69.4-E-3",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "2 MILES WO KIRKWOOD - CARSON SPUR",
+   "nearbyPlace": "Pioneer",
+   "longitude": "-120.108980",
+   "latitude": "38.705560",
+   "elevation": "7972",
+   "direction": "East",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "69.40",
+   "alignment": "",
+   "milepost": "93.86"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "17:48:58"
+   },
+   "status": "ROAD CLOSED",
+   "statusDescription": "Closed to traffic."
+  }
+ },
+ {
+  "index": "10-AMA-88-71.2-W-12W",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "KIRKWOOD",
+   "nearbyPlace": "Kirkwood",
+   "longitude": "-120.080170",
+   "latitude": "38.699970",
+   "elevation": "7811",
+   "direction": "West",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "71.20",
+   "alignment": "",
+   "milepost": "95.64"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "00:43:40"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-AMA-88-71.3-E-13E",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "KIRKWOOD",
+   "nearbyPlace": "Kirkwood",
+   "longitude": "-120.078200",
+   "latitude": "38.700400",
+   "elevation": "7775",
+   "direction": "East",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "71.30",
+   "alignment": "",
+   "milepost": "95.74"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "00:43:40"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "10-AMA-88-71.35-W-4",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:42:02"
+  },
+  "location": {
+   "district": "10",
+   "locationName": "KIRKWOOD - CARSON SPUR",
+   "nearbyPlace": "Pioneer",
+   "longitude": "-120.078300",
+   "latitude": "38.700500",
+   "elevation": "7775",
+   "direction": "West",
+   "county": "Amador",
+   "route": "SR-88",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "71.35",
+   "alignment": "",
+   "milepost": "95.79"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "17:48:58"
+   },
+   "status": "ROAD CLOSED",
+   "statusDescription": "Closed to traffic."
+  }
+ }
+]

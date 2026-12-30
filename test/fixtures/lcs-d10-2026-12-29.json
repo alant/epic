@@ -1,0 +1,95 @@
+[
+ {
+  "index": "T88GA-0002-2026-12-29-17:01:00",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "18:38:02",
+   "recordEpoch": "1798598282"
+  },
+  "location": {
+   "travelFlowDirection": "East",
+   "begin": {
+    "beginDistrict": "10",
+    "beginLocationName": "Dew Drop Road (East)",
+    "beginFreeFormDescription": "",
+    "beginNearbyPlace": "Volcano",
+    "beginLongitude": "-120.479546",
+    "beginLatitude": "38.514234",
+    "beginElevation": "4363",
+    "beginDirection": "",
+    "beginCounty": "Amador",
+    "beginRoute": "SR-88",
+    "beginRouteSuffix": "",
+    "beginPostmilePrefix": "",
+    "beginPostmile": "38.508",
+    "beginAlignment": "",
+    "beginMilepost": "Not Reported"
+   },
+   "end": {
+    "endDistrict": "10",
+    "endLocationName": "Dew Drop Road (East)",
+    "endFreeFormDescription": "",
+    "endNearbyPlace": "Volcano",
+    "endLongitude": "-120.479546",
+    "endLatitude": "38.514234",
+    "endElevation": "4363",
+    "endDirection": "",
+    "endCounty": "Amador",
+    "endRoute": "SR-88",
+    "endRouteSuffix": "",
+    "endPostmilePrefix": "",
+    "endPostmile": "38.508",
+    "endAlignment": "",
+    "endMilepost": "Not Reported"
+   }
+  },
+  "closure": {
+   "closureID": "T88GA",
+   "logNumber": "2",
+   "closureTimestamp": {
+    "closureRequestDate": "2026-12-29",
+    "closureRequestTime": "17:07:15",
+    "closureRequestEpoch": "1798592835",
+    "closureStartDate": "2026-12-29",
+    "closureStartTime": "17:01:00",
+    "closureStartEpoch": "1798592460",
+    "closureEndDate": "2999-12-31",
+    "closureEndTime": "23:59:00",
+    "closureEndEpoch": "32503708740",
+    "isClosureEndIndefinite": "true"
+   },
+   "facility": "Conventional Hwy",
+   "typeOfClosure": "Full",
+   "typeOfWork": "Winter Closure",
+   "durationOfClosure": "Long Term",
+   "estimatedDelay": "Not Reported",
+   "lanesClosed": "All",
+   "totalExistingLanes": "2",
+   "isCHINReportable": "true",
+   "code1097": {
+    "isCode1097": "true",
+    "code1097Timestamp": {
+     "code1097Date": "2026-12-29",
+     "code1097Time": "17:09:41",
+     "code1097Epoch": "1798592981"
+    }
+   },
+   "code1098": {
+    "isCode1098": "false",
+    "code1098Timestamp": {
+     "code1098Date": "",
+     "code1098Time": "",
+     "code1098Epoch": ""
+    }
+   },
+   "code1022": {
+    "isCode1022": "false",
+    "code1022Timestamp": {
+     "code1022Date": "",
+     "code1022Time": "",
+     "code1022Epoch": ""
+    }
+   }
+  }
+ }
+]
