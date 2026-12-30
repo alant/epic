@@ -1158,6 +1158,9 @@ function wxQuery() {
 async function workerWx(query, fresh) {
   const j = await fetchJson(`${API}/v1/forecast${fresh ? '?fresh=1' : ''}`, 'epic-api-forecast', { retry: false, timeout: 25000 });
   if (j?.query !== query) throw new SourceError("epic-api-forecast: the Worker's FORECAST_QUERY isn't the page's forecast request", 'error');
+  // A copy the Worker kept after Open-Meteo failed (keepGoodForecast()) is still used, but reported, so Sentry hears of
+  // it and the Refresh button doesn't call an hours-old forecast up to date.
+  if (j.errors?.length) report('epic-api-forecast', `epic-api-forecast: kept an older forecast (${j.errors.join('; ')})`, 'warning');
   return { res: j.res, at: j.fetched };
 }
 async function loadWeather(fresh = false) {
@@ -3545,13 +3548,16 @@ function renderUpdated() {
 // `fresh` (the Refresh button) asks the Worker for a new forecast; a click that joins a round in progress gets that one.
 function refreshWeather(fresh = false) { return busy.wx ||= weatherRound(fresh).finally(() => { busy.wx = false; }); }
 function refreshRoads() { return busy.roads ||= roadsRound().finally(() => { busy.roads = false; }); }
-let wxRoundAt = 0, wxFailed = false;
+// loaded.wx is when the forecast was fetched (the Worker's copy can be up to 15 minutes old, or hours when it kept one
+// after Open-Meteo failed), for "Updated: forecast"; wxOkAt is when this page last got one, for tick(). Scheduling on
+// loaded.wx made a kept copy look stale right after loading, so every tab reloaded the weather every minute.
+let wxRoundAt = 0, wxOkAt = 0, wxFailed = false;
 async function weatherRound(fresh) {
   const start = wxRoundAt = Date.now(), done = () => { renderAll(); renderUpdated(); };
   let forecast = false;
   try {
     await Promise.all([
-      loadWeather(fresh).then(at => { forecast = true; loaded.wx = at; wxFailed = false; }, err => { wxFailed = true; fail('open-meteo', err, $('charts')); }).then(done),
+      loadWeather(fresh).then(at => { forecast = true; loaded.wx = at; wxOkAt = Date.now(); wxFailed = false; }, err => { wxFailed = true; fail('open-meteo', err, $('charts')); }).then(done),
       loadNws().then(done),
       loadSnotel().then(() => { data.snotelState = 'ok'; }, err => { if (data.snotelState !== 'ok') data.snotelState = 'error'; fail('snotel', err); }).then(done),
     ]);
@@ -3599,7 +3605,7 @@ function tick() {
   if (Date.now() - loaded.roads > ROADS_EVERY) refreshRoads();
   // A stale forecast is retried every minute, except while Open-Meteo asked us to wait: then the round (NWS, SNOTEL)
   // runs every WX_EVERY, and loadWeather() skips the request.
-  if (Date.now() - loaded.wx > WX_EVERY && (Date.now() > wxWaitUntil || Date.now() - wxRoundAt > WX_EVERY)) refreshWeather();
+  if (Date.now() - wxOkAt > WX_EVERY && (Date.now() > wxWaitUntil || Date.now() - wxRoundAt > WX_EVERY)) refreshWeather();
 }
 setInterval(tick, 60e3);
 document.addEventListener('visibilitychange', tick);
