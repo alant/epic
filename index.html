@@ -89,6 +89,7 @@
     --northstar-text: #8a5a1f;  /* the gold darkened for small text on white (5.9:1; #bd7f32 is 3.4:1), used by the map pin */
     --heavenly-pinbg: #c62828;  /* the red darkened behind the pin's white 11px label (5.6:1; #ea2d2e is 4.3:1) */
     --snowbar: #9aaabb;  /* snowfall bars: neutral, so they don't read as a resort's color */
+    --snowax: #5f7387;   /* the hourly charts' snowfall scale, lines and labels: the bars' family, darker to read */
     --c0: #3d8b5a; --c1: #c99400; --c2: #e06c00; --c3: #d32f2f; --c4: #a3195b; --c5: #6b21a8; --cnone: #9aa5b1;
     --good: #1e7d46; --warn: #b26a00; --bad: #c62828; --badbg: #fdecec; --warnbg: #fff4e0;
     color-scheme: light;
@@ -96,12 +97,12 @@
   /* Dark follows the system unless the Theme control picked Light or Dark (data-theme on <html>). */
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) { --bg: #0f151b; --panel: #18212a; --ink: #e6edf3; --muted: #9aa7b3; --line: #2a3642; --accent: #6cb6ff;
-      --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #bd7f32; --heavenly: #ea2d2e; --kirkwood: #e9e6e3; --kirkwood-ink: #231f20; --snowbar: #5d6d7e; --detour: #6ea8ff;
+      --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #bd7f32; --heavenly: #ea2d2e; --kirkwood: #e9e6e3; --kirkwood-ink: #231f20; --snowbar: #5d6d7e; --snowax: #a3b4c6; --detour: #6ea8ff;
       --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c4: #f472b6; --c5: #c084fc; --cnone: #64717e;
       --good: #5fd08f; --warn: #f2b33d; --bad: #ff6b6b; --badbg: #3a1d20; --warnbg: #3a2c12; color-scheme: dark; }
   }
   :root[data-theme="dark"] { --bg: #0f151b; --panel: #18212a; --ink: #e6edf3; --muted: #9aa7b3; --line: #2a3642; --accent: #6cb6ff;
-    --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #bd7f32; --heavenly: #ea2d2e; --kirkwood: #e9e6e3; --kirkwood-ink: #231f20; --snowbar: #5d6d7e; --detour: #6ea8ff;
+    --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #bd7f32; --heavenly: #ea2d2e; --kirkwood: #e9e6e3; --kirkwood-ink: #231f20; --snowbar: #5d6d7e; --snowax: #a3b4c6; --detour: #6ea8ff;
     --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c4: #f472b6; --c5: #c084fc; --cnone: #64717e;
     --good: #5fd08f; --warn: #f2b33d; --bad: #ff6b6b; --badbg: #3a1d20; --warnbg: #3a2c12; color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -320,6 +321,11 @@
     border-radius: 6px; padding: 4px 8px; font-size: 12px; width: max-content; box-shadow: 0 2px 8px rgba(0,0,0,.15); font-variant-numeric: tabular-nums; }
   .chart .tip span { white-space: nowrap; }
   .axis { font-size: 10px; fill: var(--muted); }
+  .axis.hold { fill: var(--bad); font-weight: 600; }  /* the wind-hold line's number, in the line's color */
+  /* The snowfall scale's labels (renderCharts()): a 0-high strip pinned to the left edge over the chart. */
+  .chart .sax { position: sticky; left: 0; width: 0; height: 0; z-index: 1; }
+  .chart .sax span { position: absolute; left: 2px; font-size: 10px; font-weight: 600; line-height: 12px; color: var(--snowax); white-space: nowrap;
+    text-shadow: 0 0 2px var(--panel), 0 0 2px var(--panel), 0 0 3px var(--panel); pointer-events: none; }
   .chart .past { opacity: .4; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); padding: 0 10px 8px; }
   .legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
@@ -389,6 +395,7 @@
   /* The other way in (altHtml): set apart under the route's own chain list. */
   .route li.althead { list-style: none; margin: 12px 0 4px -18px; padding-top: 10px; border-top: 1px solid var(--line); font-weight: 600; }
   .route li.althead small { display: block; font-weight: 400; color: var(--muted); }
+  .dirbadges { display: inline-flex; gap: 3px; flex-shrink: 0; }
   .drive small { font-weight: 400; color: var(--muted); }
   .drive.risk-high { color: var(--bad) !important; } .drive.risk-mod { color: var(--warn) !important; }
   .drive small .risk-high { color: var(--bad); font-weight: 600; } .drive small .risk-mod { color: var(--warn); font-weight: 600; }
@@ -414,6 +421,8 @@
   .route .none { color: var(--muted); font-size: 12px; margin-top: 6px; padding-left: 1.1em; }
   .route .none::before { content: '–'; display: inline-block; width: 1.1em; margin-left: -1.1em; opacity: .7; }
   .keys { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  /* Grey has no level to name, so its key is a piece of the strip itself (same 10 px height). */
+  .keybar { display: inline-block; width: 28px; height: 10px; vertical-align: middle; }
 
   /* Map and cameras */
   .mapwrap { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; }
@@ -607,7 +616,7 @@
       <span><span class="badge s3">R3</span> <span data-t>chains on all vehicles</span></span>
       <span><span class="badge s4" data-t>Held</span> <span data-t>traffic held at the checkpoint</span></span>
       <span><span class="badge s5" data-t>Closed</span> <span data-t>road closed</span></span>
-      <span><span class="badge sx" data-t>no data</span> <span data-t>no chain station this way</span></span>
+      <span><span class="keybar sx" aria-hidden="true"></span> <span data-t>no chain station on this stretch</span></span>
     </div>
     <div class="routes" id="routes"></div>
     <!-- The road map. renderRoads() moves it into the route card, next to the lists, while "Show the road reports below on a map" is on. -->
@@ -1252,6 +1261,7 @@ function slice(r, a, b) {
   pts.push(at(b));
   return pts;
 }
+const GATE = 4000;  // m: a checkpoint this close to the resort is at its turnoff (Northstar Rd, Kirkwood)
 const NEAR = 600;  // m: divided highways and interchange ramps sit a few hundred meters off the drawn line
 const onRoute = (r, loc) => r.highways.includes(loc.route);
 
@@ -1325,6 +1335,14 @@ function matchRoads() {
     const all = [...pts.values()].sort((a, b) => a.along - b.along);
     r.controls = all.filter(c => c.up != null).map(c => ({ ...c, s: c.up, since: c.upSince }));
     r.homeControls = all.filter(c => c.home != null).map(c => ({ ...c, s: c.home, since: c.homeSince }));
+    // A checkpoint at the resort's own turnoff controls the traffic going on past it, not the way in: on 2026-12-29
+    // "KIRKWOOD - CARSON SPUR" (westbound) closed SR-88 from Kirkwood over the Carson Spur, and the way in from the east,
+    // which turns off there, showed its last 2 mi closed (the route's last mile, on Kirkwood Meadows Drive, also picked
+    // up "2 MILES WO KIRKWOOD"). So going up, checkpoints under GATE from the resort are left out, except the going-up
+    // end of a held or closed pair (below), which closes the way in itself: from the west, the Carson Spur lies between
+    // "2 MILES WO KIRKWOOD" and Kirkwood. Coming home they count, since everyone leaving passes them.
+    const pairEnd = c => c.s >= 4 && r.homeControls.some(h => h.s === c.s && h.along > c.along + 400);
+    if (!r.area) r.controls = r.controls.filter(c => r.len - c.along >= GATE || pairEnd(c));
     // Segments: going up, each station's level holds until the next station; coming home, until the previous one.
     r.segs = segments(r, r.controls, false);
     r.homeSegs = segments(r, r.homeControls, true);
@@ -1414,10 +1432,14 @@ function matchRoads() {
       // Chain stations inside it go (their levels are left over from before it closed, and nobody can drive
       // there); its two ends stand in for them, so the chain list says "Closed Dew Drop → Kirkwood".
       const ts = cl.code1097?.code1097Timestamp, since = pacific(ts?.code1097Date, ts?.code1097Time) || +cl.closureTimestamp.closureStartEpoch * 1000 || null;
-      const ends = [{ name: x.names[0], along: x.a, s: CLOSED, since, span: true }, { name: x.names[1], along: b, s: CLOSED, since, span: true }];
+      // A closure at one spot (begin and end the same: "Dew Drop Road (East)", eastbound, 2026-12-29) is a gate, like a
+      // lone closed checkpoint: it closes the road from there on (below), where a 1 m span showed nothing on the strip.
+      const gate = !r.area && x.b - x.a < 400;
+      const ends = gate ? [{ name: x.names[0], along: x.a, s: CLOSED, since }]
+        : [{ name: x.names[0], along: x.a, s: CLOSED, since, span: true }, { name: x.names[1], along: b, s: CLOSED, since, span: true }];
       const cut = cps => [...cps.filter(c => c.along < x.a - 300 || c.along > b + 300), ...ends].sort((m, n) => m.along - n.along);
-      if (both || ways.has('up')) { r.segs = overlay(r.segs, x.a, b, CLOSED); r.controls = cut(r.controls); r.worst = CLOSED; r.closedUp = true; }
-      if (both || ways.has('home')) { r.homeSegs = overlay(r.homeSegs, x.a, b, CLOSED); r.homeControls = cut(r.homeControls); r.worstHome = CLOSED; r.closedHome = true; }
+      if (both || ways.has('up')) { if (!gate) r.segs = overlay(r.segs, x.a, b, CLOSED); r.controls = cut(r.controls); r.worst = CLOSED; r.closedUp = true; }
+      if (both || ways.has('home')) { if (!gate) r.homeSegs = overlay(r.homeSegs, x.a, b, CLOSED); r.homeControls = cut(r.homeControls); r.worstHome = CLOSED; r.closedHome = true; }
     }
     // A checkpoint closed going up with no closed one after it coming home, so no pair to say where the closure ends:
     // nobody gets past it, so it's closed from there to the resort, not just to the next station, whose level is left
@@ -1574,6 +1596,14 @@ function cmsText(c) {
 const mi = m => Math.round(m / (km() ? 1000 : 1609.34));   // distance along a route, in the chosen unit
 const milepost = m => km() ? t('km {n}', { n: mi(m) }) : t('mi {n}', { n: mi(m) });
 const badge = s => s == null ? `<span class="badge sx">${esc(t('no data'))}</span>` : `<span class="badge s${s}" title="${esc(t(CHAIN_TEXT[s]))}">${esc(t(CHAIN_LABEL[s]))}</span>`;
+// A route's level in its tab and card heading: one badge when both directions agree, else one each, "↑ Closed ↓ R2", so
+// a closure going up only (SR-88 at Dew Drop, eastbound, 2026-12-29) doesn't read as the road closed both ways.
+function routeBadges(r) {
+  const up = r.worst >= 0 ? r.worst : null, home = r.worstHome >= 0 ? r.worstHome : null;
+  if (up === home) return badge(up);
+  const one = (s, dir) => `<span class="badge ${s == null ? 'sx' : `s${s}`}" title="${esc(`${t(dir)}: ${s == null ? t('no data') : t(CHAIN_TEXT[s])}`)}">${dir === 'Going up' ? '↑' : '↓'} ${esc(s == null ? t('no data') : t(CHAIN_LABEL[s]))}</span>`;
+  return `<span class="dirbadges">${one(up, 'Going up')}${one(home, 'Coming home')}</span>`;
+}
 
 // ---------- derived weather numbers ----------
 function hoursOf(series) {
@@ -1844,6 +1874,14 @@ function renderCharts() {
   const x = tm => (tm - start) / (end - start) * W;
   const yG = g => top + (1 - g / gMax) * (H - top - bottom);
   const yS = s => (s / sMax) * (H - top - bottom);
+  // The snowfall scale: up to three faint lines at round amounts in the chosen unit (0.5, 1, 1.5 in/hr; 1, 2, 3 in/hr;
+  // 2, 4, 6 cm/hr), labelled once at the left with the unit, lines and labels in --snowax, while the wind-hold line and
+  // its number at the right are red, so the two scales don't mix. The labels stay at the
+  // left edge as the chart scrolls sideways (.sax is sticky, like the title): on a phone it starts near the current
+  // hour, where a label at the chart's own left end would be out of view. Repeating them every day looked cluttered.
+  const f = cm() ? 2.54 : 1, step = [0.5, 1, 2, 5, 10, 20].find(v => sMax * f / v < 4) || 50;
+  const ticks = Array.from({ length: Math.floor(sMax * f / step + 1e-9) }, (_, i) => (i + 1) * step);
+  const yT = v => H - bottom - yS(v / f);
   const selA = state.day ? new Date(state.day + 'T00:00:00-08:00').getTime() : 0;
   const box = $('charts'), keep = box.dataset.drawn ? box.scrollLeft : null;
   box.innerHTML = RESORTS.map(r => {
@@ -1856,17 +1894,19 @@ function renderCharts() {
     const past = hs.filter(h => h.t <= nowH), next = hs.filter(h => h.t >= nowH);
     const days = Array.from({ length: DAYS }, (_, i) => { const tm = start + i * 864e5; const k = dayKey(tm + 12 * 3.6e6);
       return `<line x1="${x(tm)}" x2="${x(tm)}" y1="${top}" y2="${H - bottom}" stroke="var(--line)"/><text class="axis${tm + 864e5 <= today0 + 1 ? ' past' : ''}" x="${x(tm) + 4}" y="${H - 3}">${esc(dayName(k))} ${mdFmt.format(tm + 12 * 3.6e6)}</text>`; }).join('');
+    const scale = ticks.map(v => `<line x1="0" x2="${W}" y1="${yT(v).toFixed(1)}" y2="${yT(v).toFixed(1)}" stroke="var(--snowax)" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>`).join('');
+    const sax = `<div class="sax" aria-hidden="true">${ticks.map(v => `<span style="top:${(yT(v) - 6).toFixed(1)}px">${v} ${esc(lenU())}</span>`).join('')}</div>`;
     const sel = selA >= start && selA < end ? `<rect x="${x(selA + 9 * 3.6e6)}" y="${top}" width="${x(selA + 16 * 3.6e6) - x(selA + 9 * 3.6e6)}" height="${H - top - bottom}" fill="none" stroke="var(--accent)" stroke-dasharray="3 3"/>` : '';
     const sum = list => list.reduce((s, h) => s + h.snow, 0);
     const fut = hs.filter(h => h.t >= now);
-    return `<div class="chart" data-id="${r.id}" style="width:${W}px"><div class="t">${markHtml(r.id)}${esc(r.name)} <span>${esc(t('{p} since {day} · {n} more through {end}', { p: snow(sum(hs.filter(h => h.t < now))), day: dayLabel(dayKey(start + 12 * 3.6e6)), n: snow(sum(fut)), end: dayLabel(dayKey(end - 12 * 3.6e6)) }))}${gustRange(r.id)}</span></div>
-      <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${night}${days}${bars}
+    return `<div class="chart" data-id="${r.id}" style="width:${W}px"><div class="t">${markHtml(r.id)}${esc(r.name)} <span>${esc(t('{p} since {day} · {n} more through {end}', { p: snow(sum(hs.filter(h => h.t < now))), day: dayLabel(dayKey(start + 12 * 3.6e6)), n: snow(sum(fut)), end: dayLabel(dayKey(end - 12 * 3.6e6)) }))}${gustRange(r.id)}</span></div>${sax}
+      <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${night}${days}${scale}${bars}
         <line x1="0" x2="${W}" y1="${yG(holdAt(r.id))}" y2="${yG(holdAt(r.id))}" stroke="var(--bad)" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>
         <path class="past" d="${path(past)}" fill="none" stroke="var(--${r.id})" stroke-width="2" vector-effect="non-scaling-stroke"/>
         <path d="${path(next)}" fill="none" stroke="var(--${r.id})" stroke-width="2" vector-effect="non-scaling-stroke"/>
         <line x1="${x(now).toFixed(1)}" x2="${x(now).toFixed(1)}" y1="${top}" y2="${H - bottom}" stroke="var(--accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${sel}
         <line class="cross" x1="0" x2="0" y1="${top}" y2="${H - bottom}" stroke="var(--muted)" vector-effect="non-scaling-stroke" visibility="hidden"/>
-        <text class="axis" x="${W - 2}" y="${yG(holdAt(r.id)) - 3}" text-anchor="end">${spd(holdAt(r.id))}</text></svg>
+        <text class="axis hold" x="${W - 2}" y="${yG(holdAt(r.id)) - 3}" text-anchor="end">${spd(holdAt(r.id))}</text></svg>
       <div class="tip"></div></div>`;
   }).join('');
   // When it scrolls, start with the current hour near the left edge (the forecast matters most), then keep the
@@ -2170,6 +2210,10 @@ const detourBlocked = d => d.detour && (d.hits?.length > 0 || d.hits?.avoid?.len
 const altOf = r => data.alts?.find(a => a.alt === r.id);
 const wayShut = (r, dir) => { const d = drv(r.id, dir); return !!(d?.closed || d?.noRoute || d?.usual?.blocked); };
 const altShown = r => { const a = altOf(r); return a && (wayShut(r, 'up') || wayShut(r, 'home')) ? a : null; };
+// The directions this way is shut in, the ones the other way is shown for.
+const altDirs = r => ['up', 'home'].filter(d => wayShut(r, d));
+const ALT_HEAD = { up: 'Other way in: {route}', home: 'Other way home: {route}', 'up,home': 'Other way in and home: {route}' };
+const ALT_WHY = { up: '{route} is shut going up', home: '{route} is shut coming home', 'up,home': '{route} is shut both ways' };
 // One direction of one route: chain-control level and live drive time.
 function dirHtml(r, dir) {
   const lvl = dir === 'up' ? r.worst : r.worstHome;
@@ -2345,25 +2389,27 @@ function renderRoads() {
     links = `${esc(t('Caltrans highway conditions:'))} ${r.highways.filter(h => HIGHWAY_LINKS[h]).map(h => `<a href="https://roads.dot.ca.gov/?roadnumber=${HIGHWAY_LINKS[h]}" target="_blank" rel="noopener">${esc(h)}</a>`).join(' · ')} · <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">QuickMap</a> · <a href="${gmaps(r)}" target="_blank" rel="noopener">${esc(t('This route in Google Maps'))}</a>`;
     // Each direction's bar, under its heading, with the route's two ends under it (Auburn on the left both ways, so
     // the bars line up with each other and the mileposts).
-    const strip = (segs, cps, cams) => `<li class="strip">${stripSvg(r, segs, cps, you?.on ? you.along : null, cams)}
-      <div class="note ends"><span>${esc(r.from)}</span><span>${esc(res.name)}</span></div></li>`;
-    // The other way in, under this one's chain list: its passes, each direction's level and time, and its stretches
-    // with chains or worse (R0 stretches add nothing to the badge).
+    const strip = (segs, cps, cams, rt = r) => `<li class="strip">${stripSvg(rt, segs, cps, rt === r && you?.on ? you.along : null, cams)}
+      <div class="note ends"><span>${esc(rt.from)}</span><span>${esc(res.name)}</span></div></li>`;
+    // The other way in, under this one's chain list, laid out like it: its passes, then only the directions this way is
+    // shut in (altDirs()), each with its level, time, strip and stretches with chains or worse (R0 stretches add nothing
+    // to the badge). Both directions with their mileposts on a second route read as a puzzle (2026-12-29).
     // A run between two stations a few hundred meters apart ("KIRKWOOD (ALP) → KIRKWOOD", both mi 87) says nothing.
-    const alt = altShown(r), altRuns = runs => runs.filter(x => x.s > 0 && (x.from === x.to || Math.abs(x.to.along - x.from.along) >= 800)).map(runHtml).join('');
-    const altHtml = !alt ? '' : `<li class="althead" title="${esc(t('Shown while this way is closed, held or blocked'))}">${esc(t('Other way in: {route}', { route: alt.name }))}
-        <small>${esc(t('from {from}, {n}', { from: alt.from, n: miles(alt.miles) }))} · <a href="${gmaps(alt)}" target="_blank" rel="noopener">${esc(t('in Google Maps'))}</a></small></li>
+    const alt = altShown(r), dirs = alt ? altDirs(r) : [], altRuns = runs => runs.filter(x => x.s > 0 && (x.from === x.to || Math.abs(x.to.along - x.from.along) >= 800)).map(runHtml).join('');
+    const altHtml = !alt ? '' : `<li class="althead">${esc(t(ALT_HEAD[dirs.join()], { route: alt.name }))}
+        <small>${esc(t(ALT_WHY[dirs.join()], { route: r.name }))} · ${esc(t('from {from}, {n}', { from: alt.from, n: miles(alt.miles) }))} · <a href="${gmaps(alt)}" target="_blank" rel="noopener">${esc(t('in Google Maps'))}</a></small></li>
       ${(ROUTE_PASSES[alt.id] || []).map(passHtml).join('')}
-      <li>${esc(t('↑ Going up'))} ${badge(alt.worst >= 0 ? alt.worst : null)}${driveHtml(alt, 'up')}</li>${altRuns(runsOf(alt.controls))}
-      <li>${esc(t('↓ Coming home'))} ${badge(alt.worstHome >= 0 ? alt.worstHome : null)}${driveHtml(alt, 'home')}</li>${altRuns(runsOf([...alt.homeControls].reverse()))}`;
+      ${dirs.map(d => `<li class="dirhead">${esc(d === 'up' ? t('↑ Going up') : t('↓ Coming home'))} ${badge((d === 'up' ? alt.worst : alt.worstHome) >= 0 ? (d === 'up' ? alt.worst : alt.worstHome) : null)}${driveHtml(alt, d)}</li>
+        ${strip(d === 'up' ? alt.upSegs : alt.homeSegs, d === 'up' ? alt.controls : alt.homeControls, false, alt)}
+        ${altRuns(d === 'up' ? runsOf(alt.controls) : runsOf([...alt.homeControls].reverse())) || `<li>${esc(t('No chain controls right now.'))}</li>`}`).join('')}`;
     return `<article class="panel route" style="--rc:var(--${r.resort})">
-      <h3>${markHtml(r.resort)}${badge(r.worst >= 0 ? r.worst : null)} ${esc(t('{resort} via {route}', { resort: res.name, route: r.name }))} <small>${esc(t('from {from}, {n}', { from: r.from, n: miles(r.miles) }))}</small></h3>
+      <h3>${markHtml(r.resort)}${routeBadges(r)} ${esc(t('{resort} via {route}', { resort: res.name, route: r.name }))} <small>${esc(t('from {from}, {n}', { from: r.from, n: miles(r.miles) }))}</small></h3>
       <div class="rbody${items ? ' withmap' : ''}"><div class="rchains"><ul>
         ${(ROUTE_PASSES[r.id] || []).map(passHtml).join('')}
-        <li class="dirhead">${esc(t('Going up'))} ${r.worst >= 0 ? badge(r.worst) : ''}${driveHtml(r, 'up')}</li>
+        <li class="dirhead">${esc(t('↑ Going up'))} ${r.worst >= 0 ? badge(r.worst) : ''}${driveHtml(r, 'up')}</li>
         ${strip(r.upSegs, r.controls, true)}
         ${up.length ? up.map(runHtml).join('') + (gap('cc') ? `<li class="note">${esc(gap('cc'))}</li>` : '') : `<li${gap('cc') ? ' class="note"' : ''}>${esc(gap('cc') || (r.controls.length ? t('No chain controls right now.') : t('No chain-control stations reported on this route.')))}</li>`}
-        <li class="dirhead">${esc(t('Coming home'))} ${r.worstHome >= 0 ? badge(r.worstHome) : ''}${driveHtml(r, 'home')}</li>
+        <li class="dirhead">${esc(t('↓ Coming home'))} ${r.worstHome >= 0 ? badge(r.worstHome) : ''}${driveHtml(r, 'home')}</li>
         ${strip(r.homeSegs, r.homeControls, false)}
         ${home.length ? home.map(runHtml).join('') + (gap('cc') ? `<li class="note">${esc(gap('cc'))}</li>` : '') : `<li${gap('cc') ? ' class="note"' : ''}>${esc(gap('cc') || t('No chain controls right now.'))}</li>`}
         ${altHtml}
@@ -2444,8 +2490,8 @@ function baseMap(id) {
   });
   return m;
 }
-// Each other ski area's label goes right of its dot, else left, above or below (a little farther off when that's
-// taken, as when a dot sits among camera pins), wherever it overlaps no marker (the
+// Each other ski area's label goes right of its dot, else left, above or below (centered or off to one side, a little
+// farther off when that's taken, as when a dot sits among camera pins), wherever it overlaps no marker (the
 // three resorts' pins, camera and road pins, the dots) and no label placed before it, and stays inside the map;
 // otherwise it's left out (the dot and its tooltip stay). So the Donner Summit cluster labels itself as the map zooms in
 // instead of piling up, and a dot under a camera pin still gets its name beside that pin.
@@ -2458,7 +2504,12 @@ function placeOtherLabels(m, others) {
     const el = k.getElement(), span = el?.querySelector('span');
     if (!span) continue;
     const d = rect(el.querySelector('i')), w = span.offsetWidth, h = span.offsetHeight, cx = (d.l + d.r) / 2, cy = (d.t + d.b) / 2;
-    const at = [[d.r + 3, cy - h / 2], [d.l - 3 - w, cy - h / 2], ...[1, 9, 17].flatMap(g => [[cx - w / 2, d.t - g - h], [cx - w / 2, d.b + g]])]
+    // Above or below, centered first, then running off to the right or left of the dot, so it can clear a pin on one side
+    // without going farther out: Sierra-at-Tahoe's dot sits between camera pins on US-50 with Kirkwood's label 22 px
+    // below, and centered under the dot its label always hit one or the other, 9 px down it missed Kirkwood's by under
+    // the 1 px margin, so there's a 4 px step too (Dec 2026).
+    const xs = [cx - w / 2, d.l, d.r - w];
+    const at = [[d.r + 3, cy - h / 2], [d.l - 3 - w, cy - h / 2], ...[1, 4, 9, 17].flatMap(g => xs.flatMap(x => [[x, d.t - g - h], [x, d.b + g]]))]
       .map(([x, y]) => ({ l: x, r: x + w, t: y, b: y + h }))
       .find(r => r.l >= box.left && r.r <= box.right && r.t >= box.top && r.b <= box.bottom
         && !taken.some(o => r.l < o.r + 2 && o.l - 2 < r.r && r.t < o.b + 1 && o.t - 1 < r.b));
@@ -2534,7 +2585,7 @@ function drawRoutes(layer, sel, detours) {
 const selRoute = () => data.routes.find(r => r.id === state.route) || data.routes[0];
 function renderTabs() {
   $('tabs').innerHTML = data.routes.map(r => `<button type="button" data-route="${r.id}" aria-pressed="${r.id === selRoute().id}">
-    ${markHtml(r.resort)}${badge(r.worst >= 0 ? r.worst : null)}<span>${esc(BY_ID[r.resort].name)} · ${esc(r.name)}${r.incidents?.length ? ` <b class="risk-high">⚠ ${r.incidents.length}</b>` : ''}</span></button>`).join('');
+    ${markHtml(r.resort)}${routeBadges(r)}<span>${esc(BY_ID[r.resort].name)} · ${esc(r.name)}${r.incidents?.length ? ` <b class="risk-high">⚠ ${r.incidents.length}</b>` : ''}</span></button>`).join('');
 }
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-route]');
@@ -3005,7 +3056,8 @@ async function buildImage(mode) {
           const leg = dir => { const d = drv(a.id, dir), lvl = dir === 'up' ? a.worst : a.worstHome, sh = d?.minutes != null && shownMin(d);
             const drive = d?.closed || d?.noRoute ? '🚧' : d?.usual?.blocked ? `🚗 ${blockedText(a)}` : sh?.m != null ? `🚗 ${fmtMin(sh.m)}†${sh.only ? ` (${t('detour')})` : ''}` : '';
             return `${dir === 'up' ? '↑' : '↓'} ${lvl >= 0 ? t(CHAIN_LABEL[lvl]) : ''} ${drive}`.replace(/\s+/g, ' ').trim(); };
-          y += 6; text(`${t('Other way in: {route}', { route: a.name })} · ${leg('up')} · ${leg('home')}`, P + 20, 21, 600, '#5b6875', W - 2 * P - 40);
+          const dirs = altDirs(x);
+          y += 6; text(`${t(ALT_HEAD[dirs.join()], { route: a.name })} · ${dirs.map(leg).join(' · ')}`, P + 20, 21, 600, '#5b6875', W - 2 * P - 40);
         }
         y += 8;
       }
