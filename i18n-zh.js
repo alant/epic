@@ -91,6 +91,8 @@ window.ZH = {
   'Loading Caltrans data…': '正在加载 Caltrans 数据…',
   'Loading cameras…': '正在加载摄像头…',
   'Loading…': '加载中…',
+  "No forecast right now: Open-Meteo's free limit for this network is used up (HTTP 429). Trying again at {time}.": '暂无预报：Open-Meteo 对当前网络的免费调用额度已用完（HTTP 429），将于 {time} 重试。',
+  "No forecast right now: Open-Meteo didn't answer. Trying again every minute.": '暂无预报：Open-Meteo 没有响应，每分钟重试一次。',
   'Measured snow depth: <a href="https://www.nrcs.usda.gov/resources/data-and-reports/snow-and-climate-monitoring" target="_blank" rel="noopener">USDA NRCS SNOTEL</a> (provisional data). Chain controls, message signs, lane closures and cameras: <a href="https://cwwp2.dot.ca.gov/" target="_blank" rel="noopener">Caltrans</a>. Map and route shapes: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (routes via OSRM).':
     '实测积雪：<a href="https://www.nrcs.usda.gov/resources/data-and-reports/snow-and-climate-monitoring" target="_blank" rel="noopener">USDA NRCS SNOTEL</a>（临时数据）。防滑链管制、电子路牌、车道封闭和摄像头：<a href="https://cwwp2.dot.ca.gov/" target="_blank" rel="noopener">Caltrans</a>。地图与路线：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者（路线由 OSRM 生成）。',
   'Measured snow, last 24h': '过去 24 小时实测新雪',

@@ -20,15 +20,24 @@ function stub() {
   });
 }
 
-export function loadPage() {
+// A stand-in element that keeps what the page sets on it (innerHTML, …), for a test that checks what got rendered.
+function element() {
+  const props = {};
+  return new Proxy(props, { get: (_, k) => k in props ? props[k] : stub()[k], set: (_, k, v) => { props[k] = v; return true; } });
+}
+
+// `elements`: ids whose element keeps what's set on it, returned as `page.el[id]`; every other element is a stub.
+export function loadPage({ elements = [] } = {}) {
   const store = new Map();
+  const el = Object.fromEntries(elements.map(id => [id, element()]));
+  const document = new Proxy(stub(), { get: (t, k) => k === 'getElementById' ? id => el[id] ?? stub() : t[k] });
   const ctx = {
     console, URL, URLSearchParams, Intl, Date, Math, JSON, Promise, Map, Set, WeakMap, Symbol, Array, Object, String, Number,
     Boolean, RegExp, Error, TypeError, Proxy, Reflect, encodeURIComponent, decodeURIComponent, structuredClone,
     setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {},
     requestAnimationFrame: () => 0, queueMicrotask,
     fetch: () => new Promise(() => {}),
-    document: stub(), navigator: { language: 'en-US', languages: ['en-US'], userAgent: 'node' },
+    document, navigator: { language: 'en-US', languages: ['en-US'], userAgent: 'node' },
     location: new URL('http://localhost:8787/'), history: stub(),
     localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
     matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }),
@@ -39,7 +48,8 @@ export function loadPage() {
   vm.createContext(ctx);
   vm.runInContext(main, ctx, { filename: 'index.html' });
   // Top-level const and function declarations are visible to a later script in the same context.
-  return vm.runInContext('({ data, matchRoads, detourHits, drv, detourBlocked, prepRoute, CHAIN, CLOSED, slowBy, delayText, driveHtml, closureItem, resortHtml, liftSpan, truckOnly, feedGap, feedCache, camBadge, textSpot, locate, spreadPins, bothWays, setRoutes, altShown, RESORTS, AVOID, detourText, closedOn, closedFlag, placeOtherLabels, availableDays })', ctx);
+  const page = vm.runInContext('({ data, matchRoads, detourHits, drv, detourBlocked, prepRoute, CHAIN, CLOSED, slowBy, delayText, driveHtml, closureItem, resortHtml, liftSpan, truckOnly, feedGap, feedCache, camBadge, textSpot, locate, spreadPins, bothWays, setRoutes, altShown, RESORTS, AVOID, detourText, closedOn, closedFlag, placeOtherLabels, availableDays, renderAll, setWx: (failed, wait = 0) => { wxFailed = failed; wxWaitUntil = wait; } })', ctx);
+  return Object.assign(page, { el });
 }
 
 export const routes = () => JSON.parse(readFileSync(new URL('routes.json', root), 'utf8'));
