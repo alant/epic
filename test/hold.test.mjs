@@ -29,3 +29,16 @@ test('US-50 is held from Echo Summit to Meyers both ways, not on to Heavenly', (
   assert.equal(r.worst, HELD);
   assert.equal(r.worstHome, HELD);
 });
+
+// A camera just past a checkpoint, where no station covers the road, takes that checkpoint's level: "Hwy 50 at Meyers"
+// is 260 m on the lake side of the Meyers station, where westbound traffic was held, and said "no data" (2026-12-29).
+test('the Meyers camera is Held with the Meyers checkpoint', () => {
+  Object.assign(data, { cctv: fixture('cctv-d3-2026-12-29-meyers.json') });
+  page.matchRoads();
+  const r = data.routes.find(r => r.id === 'heavenly');
+  const cam = name => r.cams.find(c => c.c.location.locationName === name);
+  assert.equal(cam('Hwy 50 at Meyers').s, HELD);
+  assert.equal(cam('Hwy 50 at Echo Summit').s, HELD);
+  // Pioneer Trail, 1.3 km on, is past any checkpoint: still no data.
+  assert.equal(cam('Pioneer_Trail_ED50_EB_1').s, null);
+});

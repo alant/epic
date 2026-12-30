@@ -1,0 +1,186 @@
+[
+ {
+  "index": "36",
+  "recordTimestamp": {
+   "recordDate": "2026-09-02",
+   "recordTime": "05:05:48",
+   "recordEpoch": "1788350748"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Hwy 50 at Meyers",
+   "nearbyPlace": "Meyers",
+   "longitude": "-120.022959",
+   "latitude": "38.850899",
+   "elevation": "6345",
+   "direction": "West",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "70.58",
+   "alignment": "",
+   "milepost": "98.75"
+  },
+  "inService": "true",
+  "imageData": {
+   "imageDescription": "",
+   "streamingVideoURL": "https://wzmedia.dot.ca.gov/D3/50_Meyers_ED50_WB.stream/playlist.m3u8",
+   "static": {
+    "currentImageUpdateFrequency": "1",
+    "currentImageURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atmeyers/hwy50atmeyers.jpg",
+    "referenceImageUpdateFrequency": "15",
+    "referenceImage1UpdateAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atmeyers/previous/hwy50atmeyers-1.jpg",
+    "referenceImage2UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atmeyers/previous/hwy50atmeyers-2.jpg",
+    "referenceImage3UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atmeyers/previous/hwy50atmeyers-3.jpg",
+    "referenceImage4UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atmeyers/previous/hwy50atmeyers-4.jpg",
+    "referenceImage5UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atmeyers/previous/hwy50atmeyers-5.jpg",
+    "referenceImage6UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atmeyers/previous/hwy50atmeyers-6.jpg",
+    "referenceImage7UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atmeyers/previous/hwy50atmeyers-7.jpg",
+    "referenceImage8UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atmeyers/previous/hwy50atmeyers-8.jpg",
+    "referenceImage9UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atmeyers/previous/hwy50atmeyers-9.jpg",
+    "referenceImage10UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atmeyers/previous/hwy50atmeyers-10.jpg",
+    "referenceImage11UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atmeyers/previous/hwy50atmeyers-11.jpg",
+    "referenceImage12UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atmeyers/previous/hwy50atmeyers-12.jpg"
+   }
+  }
+ },
+ {
+  "index": "106",
+  "recordTimestamp": {
+   "recordDate": "2025-03-20",
+   "recordTime": "12:05:08",
+   "recordEpoch": "1742497508"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Hwy 50 at Echo Summit",
+   "nearbyPlace": "South Lake Tahoe",
+   "longitude": "-120.02928",
+   "latitude": "38.81321",
+   "elevation": "7427",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "66.84",
+   "alignment": "",
+   "milepost": "95"
+  },
+  "inService": "true",
+  "imageData": {
+   "imageDescription": "",
+   "streamingVideoURL": "https://wzmedia.dot.ca.gov/D3/50_Echo_Summit_ED50_EB.stream/playlist.m3u8",
+   "static": {
+    "currentImageUpdateFrequency": "1",
+    "currentImageURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atechosummit/hwy50atechosummit.jpg",
+    "referenceImageUpdateFrequency": "15",
+    "referenceImage1UpdateAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atechosummit/previous/hwy50atechosummit-1.jpg",
+    "referenceImage2UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atechosummit/previous/hwy50atechosummit-2.jpg",
+    "referenceImage3UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atechosummit/previous/hwy50atechosummit-3.jpg",
+    "referenceImage4UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atechosummit/previous/hwy50atechosummit-4.jpg",
+    "referenceImage5UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atechosummit/previous/hwy50atechosummit-5.jpg",
+    "referenceImage6UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atechosummit/previous/hwy50atechosummit-6.jpg",
+    "referenceImage7UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atechosummit/previous/hwy50atechosummit-7.jpg",
+    "referenceImage8UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atechosummit/previous/hwy50atechosummit-8.jpg",
+    "referenceImage9UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atechosummit/previous/hwy50atechosummit-9.jpg",
+    "referenceImage10UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atechosummit/previous/hwy50atechosummit-10.jpg",
+    "referenceImage11UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atechosummit/previous/hwy50atechosummit-11.jpg",
+    "referenceImage12UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy50atechosummit/previous/hwy50atechosummit-12.jpg"
+   }
+  }
+ },
+ {
+  "index": "209",
+  "recordTimestamp": {
+   "recordDate": "2025-03-20",
+   "recordTime": "12:06:28",
+   "recordEpoch": "1742497588"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Pioneer_Trail_ED50_EB_1",
+   "nearbyPlace": "South Lake Tahoe",
+   "longitude": "-120.0118354",
+   "latitude": "38.85815257",
+   "elevation": "6351",
+   "direction": "",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "71.389",
+   "alignment": "R",
+   "milepost": "99.550"
+  },
+  "inService": "true",
+  "imageData": {
+   "imageDescription": "",
+   "streamingVideoURL": "https://wzmedia.dot.ca.gov/D3/50_Pioneer_Trail_ED50_EB_1.stream/playlist.m3u8",
+   "static": {
+    "currentImageUpdateFrequency": "1",
+    "currentImageURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb1/pioneertrailed50eb1.jpg",
+    "referenceImageUpdateFrequency": "15",
+    "referenceImage1UpdateAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb1/previous/pioneertrailed50eb1-1.jpg",
+    "referenceImage2UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb1/previous/pioneertrailed50eb1-2.jpg",
+    "referenceImage3UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb1/previous/pioneertrailed50eb1-3.jpg",
+    "referenceImage4UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb1/previous/pioneertrailed50eb1-4.jpg",
+    "referenceImage5UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb1/previous/pioneertrailed50eb1-5.jpg",
+    "referenceImage6UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb1/previous/pioneertrailed50eb1-6.jpg",
+    "referenceImage7UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb1/previous/pioneertrailed50eb1-7.jpg",
+    "referenceImage8UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb1/previous/pioneertrailed50eb1-8.jpg",
+    "referenceImage9UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb1/previous/pioneertrailed50eb1-9.jpg",
+    "referenceImage10UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb1/previous/pioneertrailed50eb1-10.jpg",
+    "referenceImage11UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb1/previous/pioneertrailed50eb1-11.jpg",
+    "referenceImage12UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb1/previous/pioneertrailed50eb1-12.jpg"
+   }
+  }
+ },
+ {
+  "index": "212",
+  "recordTimestamp": {
+   "recordDate": "2025-03-20",
+   "recordTime": "12:05:46",
+   "recordEpoch": "1742497546"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Pioneer_Trail_ED50_EB_2",
+   "nearbyPlace": "South Lake Tahoe",
+   "longitude": "-120.01187043478093",
+   "latitude": "38.85832341784164",
+   "elevation": "6351",
+   "direction": "",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "71.389",
+   "alignment": "R",
+   "milepost": "99.550"
+  },
+  "inService": "true",
+  "imageData": {
+   "imageDescription": "",
+   "streamingVideoURL": "https://wzmedia.dot.ca.gov/D3/50_Pioneer_Trail_ED50_EB_2.stream/playlist.m3u8",
+   "static": {
+    "currentImageUpdateFrequency": "1",
+    "currentImageURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb2/pioneertrailed50eb2.jpg",
+    "referenceImageUpdateFrequency": "15",
+    "referenceImage1UpdateAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb2/previous/pioneertrailed50eb2-1.jpg",
+    "referenceImage2UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb2/previous/pioneertrailed50eb2-2.jpg",
+    "referenceImage3UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb2/previous/pioneertrailed50eb2-3.jpg",
+    "referenceImage4UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb2/previous/pioneertrailed50eb2-4.jpg",
+    "referenceImage5UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb2/previous/pioneertrailed50eb2-5.jpg",
+    "referenceImage6UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb2/previous/pioneertrailed50eb2-6.jpg",
+    "referenceImage7UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb2/previous/pioneertrailed50eb2-7.jpg",
+    "referenceImage8UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb2/previous/pioneertrailed50eb2-8.jpg",
+    "referenceImage9UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb2/previous/pioneertrailed50eb2-9.jpg",
+    "referenceImage10UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb2/previous/pioneertrailed50eb2-10.jpg",
+    "referenceImage11UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb2/previous/pioneertrailed50eb2-11.jpg",
+    "referenceImage12UpdatesAgoURL": "https://cwwp2.dot.ca.gov/data/d3/cctv/image/pioneertrailed50eb2/previous/pioneertrailed50eb2-12.jpg"
+   }
+  }
+ }
+]
