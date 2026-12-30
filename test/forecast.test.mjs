@@ -40,3 +40,20 @@ test('a forecast the Worker kept after a failure is used and reported', async ()
   assert.equal(at, 1);
   assert.ok(page.lastFailAt() > before);
 });
+
+// While Open-Meteo has this visitor waiting (a 429), a stale forecast is still retried every minute through the Worker,
+// which doesn't use the visitor's quota, without re-running NWS and SNOTEL (they keep their 15-minute round).
+test('during the 429 wait, the minute retry asks the Worker only', async () => {
+  const asked = [];
+  const page = loadPage({ fetch: url => { asked.push(String(url)); return new Promise(() => {}); } });
+  await new Promise(r => setImmediate(r));
+  asked.length = 0;
+  page.busy.wx = false;
+  page.setWx(true, Date.now() + 3600e3);
+  page.setWxOkAt(Date.now() - 20 * 60e3);
+  page.setWxRoundAt(Date.now() - 60e3);
+  page.tick();
+  await new Promise(r => setImmediate(r));
+  assert.ok(asked.some(u => u.includes('/v1/forecast')), 'the Worker is asked');
+  assert.ok(!asked.some(u => /weather\.gov|wcc\.sc\.egov/.test(u)), 'NWS and SNOTEL wait for their round');
+});

@@ -3546,20 +3546,24 @@ function renderUpdated() {
 // button reports: comparing loaded.* with the click time would call a joined round failed when its main load had
 // already finished before the click.
 // `fresh` (the Refresh button) asks the Worker for a new forecast; a click that joins a round in progress gets that one.
-function refreshWeather(fresh = false) { return busy.wx ||= weatherRound(fresh).finally(() => { busy.wx = false; }); }
+// `onlyForecast` (tick() during Open-Meteo's 429 wait) skips NWS and SNOTEL, which keep their WX_EVERY rounds.
+function refreshWeather(fresh = false, onlyForecast = false) { return busy.wx ||= weatherRound(fresh, onlyForecast).finally(() => { busy.wx = false; }); }
 function refreshRoads() { return busy.roads ||= roadsRound().finally(() => { busy.roads = false; }); }
 // loaded.wx is when the forecast was fetched (the Worker's copy can be up to 15 minutes old, or hours when it kept one
 // after Open-Meteo failed), for "Updated: forecast"; wxOkAt is when this page last got one, for tick(). Scheduling on
 // loaded.wx made a kept copy look stale right after loading, so every tab reloaded the weather every minute.
 let wxRoundAt = 0, wxOkAt = 0, wxFailed = false;
-async function weatherRound(fresh) {
-  const start = wxRoundAt = Date.now(), done = () => { renderAll(); renderUpdated(); };
+async function weatherRound(fresh, onlyForecast) {
+  const start = Date.now(), done = () => { renderAll(); renderUpdated(); };
+  if (!onlyForecast) wxRoundAt = start;
   let forecast = false;
   try {
     await Promise.all([
       loadWeather(fresh).then(at => { forecast = true; loaded.wx = at; wxOkAt = Date.now(); wxFailed = false; }, err => { wxFailed = true; fail('open-meteo', err, $('charts')); }).then(done),
-      loadNws().then(done),
-      loadSnotel().then(() => { data.snotelState = 'ok'; }, err => { if (data.snotelState !== 'ok') data.snotelState = 'error'; fail('snotel', err); }).then(done),
+      ...onlyForecast ? [] : [
+        loadNws().then(done),
+        loadSnotel().then(() => { data.snotelState = 'ok'; }, err => { if (data.snotelState !== 'ok') data.snotelState = 'error'; fail('snotel', err); }).then(done),
+      ],
     ]);
   } catch (err) { console.error(err); }
   return forecast && lastFailAt < start;
@@ -3603,9 +3607,13 @@ const ROADS_EVERY = 5 * 60e3, WX_EVERY = 15 * 60e3;
 function tick() {
   if (document.hidden) return;
   if (Date.now() - loaded.roads > ROADS_EVERY) refreshRoads();
-  // A stale forecast is retried every minute, except while Open-Meteo asked us to wait: then the round (NWS, SNOTEL)
-  // runs every WX_EVERY, and loadWeather() skips the request.
-  if (Date.now() - wxOkAt > WX_EVERY && (Date.now() > wxWaitUntil || Date.now() - wxRoundAt > WX_EVERY)) refreshWeather();
+  // A stale forecast is retried every minute. While Open-Meteo asked this visitor to wait, the minute's retry asks only
+  // for the forecast (the Worker doesn't use the visitor's quota, and loadWeather() skips the direct request), and the
+  // full round with NWS and SNOTEL runs every WX_EVERY; otherwise a Worker hiccup held the forecast back 15 minutes.
+  if (Date.now() - wxOkAt > WX_EVERY) {
+    if (Date.now() > wxWaitUntil || Date.now() - wxRoundAt > WX_EVERY) refreshWeather();
+    else refreshWeather(false, true);
+  }
 }
 setInterval(tick, 60e3);
 document.addEventListener('visibilitychange', tick);

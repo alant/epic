@@ -80,7 +80,9 @@ async function checks() {
   // limit, and visitors are calling Open-Meteo themselves.
   const om = await json('https://epic-api.whatup.workers.dev/v1/forecast', 'epic-api /v1/forecast');
   if (!om.res?.[0]?.hourly?.time?.length) throw new Error(`epic-api /v1/forecast: no forecast (${om.error || 'no hourly data'})`);
-  if (Date.now() - om.fetched > 3600e3) throw new Error(`epic-api /v1/forecast: last fetched ${Math.round((Date.now() - om.fetched) / 60e3)} min ago (${(om.errors || []).join('; ') || 'no errors listed'})`);
+  // Written so a missing or non-numeric `fetched` fails too (NaN > 3600e3 would pass).
+  const omAge = Date.now() - om.fetched;
+  if (!(omAge <= 3600e3)) throw new Error(`epic-api /v1/forecast: last fetched ${Number.isFinite(omAge) ? `${Math.round(omAge / 60e3)} min ago` : 'at an unknown time'} (${(om.errors || []).join('; ') || 'no errors listed'})`);
   const img = await get('https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy80atdonnersummit/hwy80atdonnersummit.jpg', 'camera image');
   if (!(img.headers.get('content-type') || '').startsWith('image/')) throw new Error('camera image: not an image');
   return `ok, ${routes.length} routes, ${cams} I-80 cameras, ${road.chp.length} CHP incidents, 3 resort reports, forecast`;
