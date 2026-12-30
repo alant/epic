@@ -2563,33 +2563,43 @@ function baseMap(id) {
   return m;
 }
 // Each other ski area's label goes right of its dot, else left, above or below (centered or off to one side, a little
-// farther off when that's taken, as when a dot sits among camera pins), wherever it overlaps no marker (the
-// three resorts' pins, camera and road pins, the dots) and no label placed before it, and stays inside the map;
-// otherwise it's left out (the dot and its tooltip stay). So the Donner Summit cluster labels itself as the map zooms in
-// instead of piling up, and a dot under a camera pin still gets its name beside that pin.
+// farther off when that's taken, as when a dot sits among camera pins), wherever it overlaps no marker (the three resorts' pins, camera and road
+// pins, the dots) and no label placed before it, and stays inside the map. Failing that, a label that fits only by
+// running off the map's right edge is cut off there ("Diamond Pe", Dec 2026); otherwise it's left out (the dot and its
+// tooltip stay). So the Donner Summit cluster labels itself as the map zooms in instead of piling up, and a dot under a
+// camera pin still gets its name beside that pin. Round markers (pins, dots, 🚧, 🚫) are tested as circles, not their
+// square boxes: on 2026-12-30 the corners of camera pins 22 and 24 and of Kirkwood's 🚧 left Sierra-at-Tahoe's label no
+// spot that a circle test finds free.
 function placeOtherLabels(m, others) {
   const box = m.getContainer().getBoundingClientRect(), rect = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+  const shape = (e, pill) => { const r = rect(e); return { ...r, round: !pill && Math.abs((r.r - r.l) - (r.b - r.t)) < 2 }; };
   // A resort's pill (.resortpin) is wider than its marker's box, so it's measured itself.
-  const taken = [...m.getPane('markerPane').children].filter(e => !e.classList.contains('otherpin')).map(e => rect(e.querySelector('.resortpin') || e))
-    .concat(others.map(k => k.getElement()?.querySelector('i')).filter(Boolean).map(rect));
+  const taken = [...m.getPane('markerPane').children].filter(e => !e.classList.contains('otherpin')).map(e => { const p = e.querySelector('.resortpin'); return shape(p || e, !!p); })
+    .concat(others.map(k => k.getElement()?.querySelector('i')).filter(Boolean).map(e => shape(e)));
+  const hits = (r, o) => {
+    if (!o.round) return r.l < o.r + 2 && o.l - 2 < r.r && r.t < o.b + 1 && o.t - 1 < r.b;
+    const rad = (o.r - o.l) / 2, cx = o.l + rad, cy = (o.t + o.b) / 2;
+    return Math.hypot(Math.max(r.l - cx, 0, cx - r.r), Math.max(r.t - cy, 0, cy - r.b)) < rad + 1;
+  };
+  const free = r => r.l >= box.left && r.t >= box.top && r.b <= box.bottom && !taken.some(o => hits(r, o));
   for (const k of others) {
     const el = k.getElement(), span = el?.querySelector('span');
     if (!span) continue;
     const d = rect(el.querySelector('i')), w = span.offsetWidth, h = span.offsetHeight, cx = (d.l + d.r) / 2, cy = (d.t + d.b) / 2;
     // Above or below, centered first, then running off to the right or left of the dot, so it can clear a pin on one side
     // without going farther out: Sierra-at-Tahoe's dot sits between camera pins on US-50 with Kirkwood's label 22 px
-    // below, and centered under the dot its label always hit one or the other, 9 px down it missed Kirkwood's by under
-    // the 1 px margin, so there's a 4 px step too (Dec 2026).
+    // below, so there are small steps (Dec 2026).
     const xs = [cx - w / 2, d.l, d.r - w];
-    const at = [[d.r + 3, cy - h / 2], [d.l - 3 - w, cy - h / 2], ...[1, 4, 9, 17].flatMap(g => xs.flatMap(x => [[x, d.t - g - h], [x, d.b + g]]))]
-      .map(([x, y]) => ({ l: x, r: x + w, t: y, b: y + h }))
-      .find(r => r.l >= box.left && r.r <= box.right && r.t >= box.top && r.b <= box.bottom
-        && !taken.some(o => r.l < o.r + 2 && o.l - 2 < r.r && r.t < o.b + 1 && o.t - 1 < r.b));
-    span.classList.toggle('on', !!at);
-    if (!at) continue;
-    taken.push(at);
+    const at = [[d.r + 3, cy - h / 2], [d.l - 3 - w, cy - h / 2], ...[1, 2, 3, 4, 6, 9, 13, 17].flatMap(g => xs.flatMap(x => [[x, d.t - g - h], [x, d.b + g]]))]
+      .map(([x, y]) => ({ l: x, r: x + w, t: y, b: y + h }));
+    // Cut off at the right edge: only positions that start at the dot or right of it, with a few letters showing.
+    const spot = at.find(r => r.r <= box.right && free(r))
+      || at.filter(r => r.l >= d.l - 1 && r.r > box.right && box.right - r.l >= Math.min(w, 36)).map(r => ({ ...r, r: box.right })).find(free);
+    span.classList.toggle('on', !!spot);
+    if (!spot) continue;
+    taken.push(spot);
     const e = el.getBoundingClientRect();
-    span.style.left = `${at.l - e.left}px`; span.style.top = `${at.t - e.top}px`;
+    span.style.left = `${spot.l - e.left}px`; span.style.top = `${spot.t - e.top}px`;
   }
 }
 function initMap() {
