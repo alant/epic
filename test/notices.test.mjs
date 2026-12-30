@@ -56,6 +56,13 @@ test('an explicit year is kept', () => {
   assert.deepEqual(datesIn('Northstar closed December 30, 2025', NOW), ['2025-12-30']);
   assert.deepEqual(datesIn('Northstar closed Dec. 30, 2025', NOW), ['2025-12-30']);
   assert.deepEqual(datesIn('closed Dec 30 1500 hrs', NOW), ['2026-12-30']);
+  // No year: a day the month doesn't have is dropped, not rolled over.
+  assert.deepEqual(datesIn('closed 4/31', NOW), []);
+  assert.deepEqual(datesIn('closed 2/30', NOW), []);
+  assert.deepEqual(datesIn('closed 4/30–31', NOW), ['2027-04-30']);
+  // 2/29 only in a leap year: none of 2025–2027 has one, while in February 2028 it's that week.
+  assert.deepEqual(datesIn('closed 2/29', NOW), []);
+  assert.deepEqual(datesIn('closed 2/29', Date.parse('2028-02-20T12:00:00-08:00')), ['2028-02-29']);
   assert.deepEqual(datesIn('closed 12/31/2026 - 1/1/2027', NOW), ['2026-12-31', '2027-01-01']);
 });
 

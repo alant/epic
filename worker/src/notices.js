@@ -16,9 +16,11 @@ const plain = html => String(html || '').replace(/<[^>]*>/g, ' ')
 // late at night; 12/30 read on 1/2 is last year's).
 function dayOf(mon, day, now) {
   if (!(mon >= 0 && mon < 12 && day >= 1 && day <= 31)) return null;
+  // Only years the date exists in: "4/31" would roll over to 5/1, and 2/29 is only in leap years.
   const y = new Date(now).getUTCFullYear();
-  const best = [y - 1, y, y + 1].map(yy => Date.UTC(yy, mon, day)).sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0];
-  return new Date(best).toISOString().slice(0, 10);
+  const ok = [y - 1, y, y + 1].map(yy => new Date(Date.UTC(yy, mon, day))).filter(d => d.getUTCMonth() === mon && d.getUTCDate() === day);
+  if (!ok.length) return null;
+  return ok.sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0].toISOString().slice(0, 10);
 }
 // Every date a sentence names: "12/30", "December 30", "Dec. 30", and ranges between two of them ("12/30–12/31",
 // "December 30 through January 1", "December 30-31"), up to a week, and from today for "closed through 1/1".
