@@ -90,7 +90,11 @@
     --heavenly-pinbg: #c62828;  /* the red darkened behind the pin's white 11px label (5.6:1; #ea2d2e is 4.3:1) */
     --snowbar: #9aaabb;  /* snowfall bars: neutral, so they don't read as a resort's color */
     --snowax: #5f7387;   /* the hourly charts' snowfall scale, lines and labels: the bars' family, darker to read */
-    --c0: #3d8b5a; --c1: #c99400; --c2: #e06c00; --c3: #d32f2f; --c4: #a3195b; --c5: #6b21a8; --cnone: #9aa5b1;
+    /* Held and Closed have no hue of their own: the map's tiles already use pink (motorways) and purple (airports), and
+       the other hues are R0–R3, the detour and water. Closed is the ink (black, white in dark mode), the strongest "no
+       road"; Held is red-and-ink stripes on the strip and the map, a step short of it (Dec 2026). Its pill, the size of
+       the others, is striped around an ink box that just fits the word: text over the stripes was hard to read. */
+    --c0: #3d8b5a; --c1: #c99400; --c2: #e06c00; --c3: #d32f2f; --c4: #1c1c1c; --c5: #1c1c1c; --c5-ink: #fff; --cnone: #9aa5b1;
     --good: #1e7d46; --warn: #b26a00; --bad: #c62828; --badbg: #fdecec; --warnbg: #fff4e0;
     color-scheme: light;
   }
@@ -98,12 +102,12 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) { --bg: #0f151b; --panel: #18212a; --ink: #e6edf3; --muted: #9aa7b3; --line: #2a3642; --accent: #6cb6ff;
       --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #bd7f32; --heavenly: #ea2d2e; --kirkwood: #e9e6e3; --kirkwood-ink: #231f20; --snowbar: #5d6d7e; --snowax: #a3b4c6; --detour: #6ea8ff;
-      --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c4: #f472b6; --c5: #c084fc; --cnone: #64717e;
+      --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c4: #f2f2f2; --c5: #f2f2f2; --c5-ink: #1b1b1b; --cnone: #64717e;
       --good: #5fd08f; --warn: #f2b33d; --bad: #ff6b6b; --badbg: #3a1d20; --warnbg: #3a2c12; color-scheme: dark; }
   }
   :root[data-theme="dark"] { --bg: #0f151b; --panel: #18212a; --ink: #e6edf3; --muted: #9aa7b3; --line: #2a3642; --accent: #6cb6ff;
     --soft: #1f2a35; --night: rgba(0, 0, 0, .28); --northstar: #bd7f32; --heavenly: #ea2d2e; --kirkwood: #e9e6e3; --kirkwood-ink: #231f20; --snowbar: #5d6d7e; --snowax: #a3b4c6; --detour: #6ea8ff;
-    --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c4: #f472b6; --c5: #c084fc; --cnone: #64717e;
+    --c0: #5fbf80; --c1: #f2c230; --c2: #ff9a3c; --c3: #ff5c5c; --c4: #f2f2f2; --c5: #f2f2f2; --c5-ink: #1b1b1b; --cnone: #64717e;
     --good: #5fd08f; --warn: #f2b33d; --bad: #ff6b6b; --badbg: #3a1d20; --warnbg: #3a2c12; color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
@@ -277,7 +281,8 @@
   .row .chip { white-space: normal; flex-wrap: wrap; border-radius: 10px; }
   .chip.alert { border-color: var(--bad); color: var(--bad); }
   .badge { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; }
-  .s0 { background: var(--c0); } .s1 { background: var(--c1); color: #1b1b1b; } .s2 { background: var(--c2); } .s3 { background: var(--c3); } .s4 { background: var(--c4); } .s5 { background: var(--c5); } .sx { background: var(--cnone); }
+  .s0 { background: var(--c0); } .s1 { background: var(--c1); color: #1b1b1b; } .s2 { background: var(--c2); } .s3 { background: var(--c3); } .s4 { color: var(--c5-ink); background: linear-gradient(var(--c5), var(--c5)) center / calc(100% - 6px) calc(100% - 6px) no-repeat,
+    repeating-linear-gradient(90deg, var(--c3) 0 5px, var(--c5) 5px 10px); } .s5 { background: var(--c5); color: var(--c5-ink); } .sx { background: var(--cnone); }
   .risk-low { color: var(--good); } .risk-mod { color: var(--warn); } .risk-high { color: var(--bad); }
   .links { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 13px; border-top: 1px solid var(--line); padding-top: 8px; }
   .xlink { white-space: nowrap; }
@@ -486,7 +491,7 @@
   .ipin { display: inline-flex !important; align-items: center; justify-content: center; width: 18px !important; height: 18px !important; border-radius: 50%;
     font: 700 10px/1 system-ui, sans-serif; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); box-sizing: border-box; vertical-align: middle; }
   .leaflet-marker-icon.ipin { margin: -9px 0 0 -9px !important; }
-  .ipin.k-chp { background: var(--bad); } .ipin.k-closed { background: var(--c5); } .ipin.k-control { background: var(--warn); }
+  .ipin.k-chp { background: var(--bad); } .ipin.k-closed { background: var(--c5); color: var(--c5-ink); border-color: var(--panel); } .ipin.k-control { background: var(--warn); }
   .ipin.k-text { background: var(--accent); } .ipin.k-sign { background: #111; color: #ffb000; border-radius: 3px; }
   .ipin.off { background: transparent; color: var(--muted); border: 1px dashed var(--muted); box-shadow: none; }
   .ipin.hl { transform: scale(1.35); outline: 2px solid var(--ink); z-index: 30000 !important; }
@@ -2353,13 +2358,16 @@ function passHtml(id) {
 function stripSvg(r, segs, controls, you = null, cams = false) {
   const W = 1000, x = m => m / r.len * W, H = cams ? 28 : 18;
   // Each stretch says what its color means on hover, grey included: no station covers it that way, so no level.
-  const rects = segs.map(s => `<rect x="${x(s.a).toFixed(1)}" y="4" width="${Math.max(1, x(s.b) - x(s.a)).toFixed(1)}" height="10" fill="${s.s == null ? 'var(--cnone)' : `var(--c${s.s})`}"><title>${
+  const rects = segs.map(s => `<rect x="${x(s.a).toFixed(1)}" y="4" width="${Math.max(1, x(s.b) - x(s.a)).toFixed(1)}" height="10" fill="${s.s == null ? 'var(--cnone)' : s.s === 4 ? 'url(#heldPat)' : `var(--c${s.s})`}"><title>${
     esc(milepost(s.a))}–${esc(milepost(s.b))}: ${esc(s.s == null ? t('no Caltrans chain station covers this stretch this way') : t(CHAIN_TEXT[s.s]))}</title></rect>`).join('');
   const ticks = controls.map(c => `<line x1="${x(c.along)}" x2="${x(c.along)}" y1="1" y2="17" stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke"><title>${esc(c.name)} (${esc(milepost(c.along))}): ${esc(t(CHAIN_LABEL[c.s]))}${
     c.since ? ` · ${esc(t('since {when}', { when: `${wdFmt.format(c.since)} ${timeFmt.format(c.since)}` }))}` : ''}</title></line>`).join('');
   const dots = !cams ? '' : r.cams.map(c => `<circle cx="${x(c.p.along)}" cy="23" r="2.5" fill="var(--muted)"><title>${esc(t('Camera {n}', { n: c.n }))}: ${esc(c.c.location.locationName)}</title></circle>`).join('');
   const me = you == null ? '' : `<line x1="${x(you)}" x2="${x(you)}" y1="0" y2="18" stroke="var(--detour)" stroke-width="3" vector-effect="non-scaling-stroke"><title>${esc(t('You: {mp}', { mp: milepost(you) }))}</title></line>`;
-  return `<svg${cams ? ' class="cams"' : ''} viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${rects}${ticks}${dots}${me}</svg>`;
+  // Held: red and ink stripes, the strip's version of the map's dashes. Each bar carries its own pattern, so a bar
+  // moved or re-rendered alone still has it.
+  const held = segs.some(s => s.s === 4) ? '<defs><pattern id="heldPat" patternUnits="userSpaceOnUse" width="16" height="10"><rect width="16" height="10" fill="var(--c5)"/><rect width="8" height="10" fill="var(--c3)"/></pattern></defs>' : '';
+  return `<svg${cams ? ' class="cams"' : ''} viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${held}${rects}${ticks}${dots}${me}</svg>`;
 }
 // Route-card lists someone opened or closed ("northstar:chp" → true / false), kept for this page load.
 const listOpen = new Map();
@@ -2584,12 +2592,21 @@ const AVOID = {
 };
 // Every line but the picked route: thin and partly see-through, so the picked one stands out.
 const THIN = { weight: 2.5, opacity: .6 };
+// A chain level's line on the maps. Held is red dashes over an ink line, which nothing else on the map looks like; the
+// ink line under it isn't interactive, so the dashes' tooltip covers the whole stretch. Held and Closed stay opaque on a
+// thin line: at THIN's 60% the ink came out grey, like a road with no data (SR-89 at Emerald Bay, Dec 2026).
+function lvlLine(layer, pts, s, style) {
+  if (s >= 4) style = { ...style, opacity: 1 };
+  if (s !== 4) return L.polyline(pts, { color: s == null ? css('--cnone') : css(`--c${s}`), ...style }).addTo(layer);
+  L.polyline(pts, { color: css('--c5'), ...style, interactive: false }).addTo(layer);
+  return L.polyline(pts, { color: css('--c3'), ...style, dashArray: style.weight > 4 ? '10 10' : '6 6', lineCap: 'butt' }).addTo(layer);
+}
 function drawRoutes(layer, sel, detours) {
   // The roads around the lake, under the routes: for driving between resorts or around a closed stretch.
   // The Nevada ones (no Caltrans highways) have no live data at all: they point to Nevada 511, NDOT's own site, by
   // tooltip and, for a tap on a phone, a popup with the link.
   for (const r of data.areaRoads || []) for (const s of r.avoid ? [] : r.segs ? bothWays(r) : [{ a: 0, b: r.len, s: null }]) {
-    const line = L.polyline(slice(r, s.a, s.b), { color: s.s == null ? css('--cnone') : css(`--c${s.s}`), ...THIN }).addTo(layer);
+    const line = lvlLine(layer, slice(r, s.a, s.b), s.s, THIN);
     if (r.highways.length) { line.bindTooltip(`${r.name}: ${s.s == null ? t('no chain-control data') : t(CHAIN_TEXT[s.s])}`, { sticky: true }); continue; }
     tipPop(line, `${r.name}: ${t('no live data in Nevada, see nvroads.com')}`,
       `<b>${esc(r.name)}</b><br>${esc(t('Nevada: no live data here.'))} <a href="https://www.nvroads.com/" target="_blank" rel="noopener">${esc(t('Check Nevada 511 (nvroads.com)'))}</a>`, { sticky: true });
@@ -2611,8 +2628,7 @@ function drawRoutes(layer, sel, detours) {
     if (active) for (const c of [{ color: '#000', weight: 12, opacity: .25 }, { color: css('--panel'), weight: 10, opacity: 1 }])
       L.polyline(r.line, { ...c, interactive: false }).addTo(layer);
     for (const s of segs) {
-      const color = s.s == null ? css('--cnone') : css(`--c${s.s}`);
-      L.polyline(slice(r, s.a, s.b), { color, ...(active ? { weight: 6, opacity: 1 } : THIN) }).addTo(layer)
+      lvlLine(layer, slice(r, s.a, s.b), s.s, active ? { weight: 6, opacity: 1 } : THIN)
         .bindTooltip(`${t('{resort} via {route}', { resort: BY_ID[r.resort].name, route: r.name })}: ${s.s == null ? t('no chain-control data') : t(CHAIN_TEXT[s.s])}`, { sticky: true });
     }
     if (!active && r.segs) closedMarks(layer, r, r.segs, t('{resort} via {route}', { resort: BY_ID[r.resort].name, route: r.name }));
@@ -3018,7 +3034,16 @@ function toast(msg) {
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 4000);
 }
-const CHAIN_HEX = ['#3d8b5a', '#c99400', '#e06c00', '#d32f2f', '#a3195b', '#6b21a8'], RESORT_HEX = { northstar: '#bd7f32', heavenly: '#ea2d2e', kirkwood: '#231f20' };
+// The share images are always light: Held is an ink pill in a red and ink striped frame, Closed an ink one, as on the page.
+const CHAIN_HEX = ['#3d8b5a', '#c99400', '#e06c00', '#d32f2f', '#1c1c1c', '#1c1c1c'],
+  // Fills the current path (a pill at x, y-top yt, w × h, corner r): Held striped red and ink around an ink box that
+  // fits the label, the share images' version of the page's .s4.
+  pillFill = (ctx, bg, held, x, w, yt, h, r) => { ctx.fillStyle = bg; ctx.fill(); if (!held) return;
+    const b = Math.round(h * .16);
+    ctx.save(); ctx.clip(); ctx.fillStyle = CHAIN_HEX[3];
+    for (let sx = x; sx < x + w; sx += 16) ctx.fillRect(sx, yt, 8, h);
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x + b, yt + b, w - 2 * b, h - 2 * b, 2); ctx.fill();
+    ctx.restore(); }, RESORT_HEX = { northstar: '#bd7f32', heavenly: '#ea2d2e', kirkwood: '#231f20' };
 // The resort's own numbers for the share images: "Base depth 41 in · Season 111 in", and its lifts on hold (only when
 // the ski day is today, since holds are live).
 function resortFacts(id) {
@@ -3046,8 +3071,8 @@ async function buildImage(mode) {
       lines.push(line);
       for (const l of lines) { y += size * 1.35; if (real) ctx.fillText(l.trimEnd(), x, y); }
     };
-    const pill = (label, x, yy, bg) => { ctx.font = font(700, 22); const w = ctx.measureText(label).width + 18;
-      if (real) { ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x, yy - 22, w, 30, 6); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(label, x + 9, yy); } return w; };
+    const pill = (label, x, yy, bg, held) => { ctx.font = font(700, 22); const w = ctx.measureText(label).width + 18;
+      if (real) { ctx.beginPath(); ctx.roundRect(x, yy - 22, w, 30, 6); pillFill(ctx, bg, held, x, w, yy - 22, 30, 6); ctx.fillStyle = '#fff'; ctx.fillText(label, x + 9, yy); } return w; };
     if (real) { ctx.fillStyle = '#f5f7fa'; ctx.fillRect(0, 0, W, ctx.canvas.height); ctx.fillStyle = '#00589c'; ctx.fillRect(0, 0, W, 150); }
     y = 20; text(t('Epic Tahoe Conditions'), P, 44, 750, '#fff');
     text(`${t('Ski day')}: ${dn} ${mdFmt.format(noon(day))}${selPass() ? ` · ${t(selPass().name)}` : ''}`, P, 28, 500, '#dbe9f6');
@@ -3079,7 +3104,7 @@ async function buildImage(mode) {
           const lvl = dir === 'up' ? x.worst : x.worstHome, d = drv(x.id, dir);
           if (real) { ctx.font = font(500, 22); ctx.fillStyle = '#14202b'; ctx.fillText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home')), xx, y); }
           ctx.font = font(500, 22); xx += ctx.measureText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home'))).width + 10;
-          if (lvl >= 0) xx += pill(t(CHAIN_LABEL[lvl]), xx, y, CHAIN_HEX[lvl]) + 10;
+          if (lvl >= 0) xx += pill(t(CHAIN_LABEL[lvl]), xx, y, CHAIN_HEX[lvl], lvl === 4) + 10;
           if (real && (d?.closed || d?.noRoute)) { ctx.font = font(600, 22); ctx.fillText('🚧', xx, y); }  // like the page
           else if (real && d?.minutes) { const sh = shownMin(d), faster = sh.m - d.minutes >= 5; ctx.font = font(600, 22); ctx.fillStyle = d.usual?.blocked && !caltransQuiet(x, dir) ? '#c62828' : d.usual?.blocked ? '#b26a00' : '#14202b';
             // Like the page: the time in ink, its traffic delay amber or red.
@@ -3187,8 +3212,9 @@ async function buildBrief() {
   const font = (w, px) => `${w} ${px}px system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif`;
   const put = (str, x, y, px, w = 400, color = '#14202b', maxW) => { ctx.font = font(w, px); ctx.fillStyle = color;
     let s = String(str); if (maxW) while (ctx.measureText(s).width > maxW && s.length > 4) s = s.slice(0, -2) + '…'; ctx.fillText(s, x, y); return ctx.measureText(s).width; };
-  const pill = (label, x, y, bg) => { ctx.font = font(700, 30); const w = ctx.measureText(label).width + 24;
-    ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x, y - 32, w, 44, 8); ctx.fill(); ctx.fillStyle = bg === CHAIN_HEX[1] ? '#1b1b1b' : '#fff'; ctx.fillText(label, x + 12, y); return w; };
+  const pill = (label, x, y, bg, held) => { ctx.font = font(700, 30); const w = ctx.measureText(label).width + 24;
+    ctx.beginPath(); ctx.roundRect(x, y - 32, w, 44, 8); pillFill(ctx, bg, held, x, w, y - 32, 44, 8);
+    ctx.fillStyle = bg === CHAIN_HEX[1] ? '#1b1b1b' : '#fff'; ctx.fillText(label, x + 12, y); return w; };
   ctx.fillStyle = '#f5f7fa'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#00589c'; ctx.fillRect(0, 0, W, 176);
   put(t('Epic Tahoe Conditions'), P, 72, 50, 750, '#fff');
@@ -3251,7 +3277,7 @@ async function buildBrief() {
       for (const dir of ['up', 'home']) {
         const lvl = dir === 'up' ? rt.worst : rt.worstHome, d = drv(rt.id, dir);
         rx += put(dir === 'up' ? '↑' : '↓', rx, ry, 30, 700, '#5b6875') + 6;
-        if (lvl >= 0) rx += pill(t(CHAIN_LABEL[lvl]), rx, ry, CHAIN_HEX[lvl]) + 8;
+        if (lvl >= 0) rx += pill(t(CHAIN_LABEL[lvl]), rx, ry, CHAIN_HEX[lvl], lvl === 4) + 8;
         if (d?.closed || d?.noRoute) rx += put('🚧', rx, ry, 26, 700, '#c62828') + 22;
         else if (d?.minutes) { const sh = shownMin(d), slow = !d.usual?.blocked && sh.m != null && !sh.only ? slowBy(d) : 0;
           rx += put(d.usual?.blocked ? t('blocked') : sh.m == null ? '—' : fmtMin(sh.m) + '†' + (sh.only ? ' ' + t('detour') : ''), rx, ry, 26, 700, d.usual?.blocked ? '#c62828' : sh.only ? '#b45309' : '#14202b');
