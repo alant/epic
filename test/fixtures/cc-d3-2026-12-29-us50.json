@@ -1,0 +1,834 @@
+[
+ {
+  "index": "3-ED-50-20.18-E-159",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Placerville East City Limits(Pointview)",
+   "nearbyPlace": "Placerville",
+   "longitude": "-120.761780",
+   "latitude": "38.730630",
+   "elevation": "2240",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "20.18",
+   "alignment": "",
+   "milepost": "48.72"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-11-20",
+    "statusTime": "11:06:03"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "3-ED-50-20.18-E-159a",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Placerville East City Limits(Pointview)",
+   "nearbyPlace": "Placerville",
+   "longitude": "-120.761780",
+   "latitude": "38.730630",
+   "elevation": "2240",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "20.18",
+   "alignment": "",
+   "milepost": "48.72"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-11-20",
+    "statusTime": "11:06:03"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "3-ED-50-23.16-W-160",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Camino Heights",
+   "nearbyPlace": "Placerville",
+   "longitude": "-120.712250",
+   "latitude": "38.736940",
+   "elevation": "2926",
+   "direction": "West",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "23.16",
+   "alignment": "",
+   "milepost": "51.70"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-11-20",
+    "statusTime": "11:06:03"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "3-ED-50-23.161-E-161",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Camino Heights",
+   "nearbyPlace": "Placerville",
+   "longitude": "-120.712230",
+   "latitude": "38.736940",
+   "elevation": "2926",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "23.16",
+   "alignment": "",
+   "milepost": "51.70"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-11-20",
+    "statusTime": "11:06:03"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "3-ED-50-34.3-W-166",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Fresh Pond",
+   "nearbyPlace": "Pollock Pines",
+   "longitude": "-120.530620",
+   "latitude": "38.760650",
+   "elevation": "3641",
+   "direction": "West",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "34.30",
+   "alignment": "",
+   "milepost": "62.68"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "03:52:14"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "3-ED-50-38.2-W-167",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Riverton",
+   "nearbyPlace": "Pollock Pines",
+   "longitude": "-120.470669",
+   "latitude": "38.774110",
+   "elevation": "3231",
+   "direction": "West",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "38.20",
+   "alignment": "",
+   "milepost": "66.58"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "03:52:14"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "3-ED-50-38.21-E-168",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Riverton (unselect for split control)",
+   "nearbyPlace": "Pollock Pines",
+   "longitude": "-120.470669",
+   "latitude": "38.774111",
+   "elevation": "3231",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "38.21",
+   "alignment": "",
+   "milepost": "66.59"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "03:52:14"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "3-ED-50-47.4-E-169",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Sand Flat",
+   "nearbyPlace": "Kyburz",
+   "longitude": "-120.320900",
+   "latitude": "38.765400",
+   "elevation": "3953",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "47.40",
+   "alignment": "",
+   "milepost": "75.72"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "10:34:16"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "3-ED-50-47.4-E-169a",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Sand Flat",
+   "nearbyPlace": "Kyburz",
+   "longitude": "-120.320900",
+   "latitude": "38.765400",
+   "elevation": "3953",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "47.40",
+   "alignment": "",
+   "milepost": "75.72"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "10:34:16"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "3-ED-50-52-E-170",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Fred's Place",
+   "nearbyPlace": "Kyburz",
+   "longitude": "-120.243780",
+   "latitude": "38.780580",
+   "elevation": "4957",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "52.00",
+   "alignment": "",
+   "milepost": "80.30"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "16:19:27"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-ED-50-52-E-170a",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Fred's Place",
+   "nearbyPlace": "Kyburz",
+   "longitude": "-120.243780",
+   "latitude": "38.780580",
+   "elevation": "4957",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "52.00",
+   "alignment": "",
+   "milepost": "80.30"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "21:50:39"
+   },
+   "status": "MAX",
+   "statusDescription": "Truck chain requirements are maximum for all trucks using Donner Summit."
+  }
+ },
+ {
+  "index": "3-ED-50-54.6-E-171",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Wright's Lake",
+   "nearbyPlace": "Kyburz",
+   "longitude": "-120.196190",
+   "latitude": "38.790060",
+   "elevation": "5515",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "54.60",
+   "alignment": "",
+   "milepost": "82.86"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "16:19:27"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-ED-50-54.6-E-171a",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Wright's Lake",
+   "nearbyPlace": "Kyburz",
+   "longitude": "-120.196190",
+   "latitude": "38.790060",
+   "elevation": "5515",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "54.60",
+   "alignment": "",
+   "milepost": "82.86"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "21:50:39"
+   },
+   "status": "MAX",
+   "statusDescription": "Truck chain requirements are maximum for all trucks using Donner Summit."
+  }
+ },
+ {
+  "index": "3-ED-50-57.8-E-172",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Strawberry",
+   "nearbyPlace": "Twin Bridges",
+   "longitude": "-120.148410",
+   "latitude": "38.795140",
+   "elevation": "5728",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "57.80",
+   "alignment": "",
+   "milepost": "86.06"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "16:19:27"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-ED-50-57.8-E-172a",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Strawberry",
+   "nearbyPlace": "Twin Bridges",
+   "longitude": "-120.148410",
+   "latitude": "38.795140",
+   "elevation": "5728",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "57.80",
+   "alignment": "",
+   "milepost": "86.06"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "21:50:39"
+   },
+   "status": "MAX",
+   "statusDescription": "Truck chain requirements are maximum for all trucks using Donner Summit."
+  }
+ },
+ {
+  "index": "3-ED-50-59.7-W-173",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Twin Bridges",
+   "nearbyPlace": "Twin Bridges",
+   "longitude": "-120.122810",
+   "latitude": "38.811350",
+   "elevation": "6158",
+   "direction": "West",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "59.70",
+   "alignment": "",
+   "milepost": "87.97"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "16:19:27"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-ED-50-59.7-W-173a",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Twin Bridges",
+   "nearbyPlace": "Twin Bridges",
+   "longitude": "-120.122810",
+   "latitude": "38.811350",
+   "elevation": "6158",
+   "direction": "West",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "59.70",
+   "alignment": "",
+   "milepost": "87.97"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "21:50:39"
+   },
+   "status": "MAX",
+   "statusDescription": "Truck chain requirements are maximum for all trucks using Donner Summit."
+  }
+ },
+ {
+  "index": "3-ED-50-59.71-E-174",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Twin Bridges",
+   "nearbyPlace": "Twin Bridges",
+   "longitude": "-120.122630",
+   "latitude": "38.811370",
+   "elevation": "6158",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "59.71",
+   "alignment": "",
+   "milepost": "87.97"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-28",
+    "statusTime": "21:02:21"
+   },
+   "status": "R-2",
+   "statusDescription": "Chains or traction devices are required on all vehicles except four wheel / all wheel drive vehicles with snow-tread tires on all four wheels.  Four wheel / all wheel drive vehicles must carry traction devices in chain control areas."
+  }
+ },
+ {
+  "index": "3-ED-50-59.71-E-174a",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Twin Bridges",
+   "nearbyPlace": "Twin Bridges",
+   "longitude": "-120.122630",
+   "latitude": "38.811370",
+   "elevation": "6158",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "59.71",
+   "alignment": "",
+   "milepost": "87.97"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "21:50:39"
+   },
+   "status": "MAX",
+   "statusDescription": "Truck chain requirements are maximum for all trucks using Donner Summit."
+  }
+ },
+ {
+  "index": "3-ED-50-66.82-E-252",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Echo Summit (Holding only)",
+   "nearbyPlace": "South Lake Tahoe",
+   "longitude": "-120.029660",
+   "latitude": "38.813110",
+   "elevation": "7401",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "66.82",
+   "alignment": "",
+   "milepost": "94.98"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "22:46:05"
+   },
+   "status": "HT",
+   "statusDescription": "All traffic is being held at the chain control check point due to incidents or weather related conditions."
+  }
+ },
+ {
+  "index": "3-ED-50-70.02-W-253",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Chiapa (Holding only)",
+   "nearbyPlace": "South Lake Tahoe",
+   "longitude": "-120.030816",
+   "latitude": "38.845155",
+   "elevation": "6453",
+   "direction": "West",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "70.02",
+   "alignment": "",
+   "milepost": "98.16"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "22:46:05"
+   },
+   "status": "HT",
+   "statusDescription": "All traffic is being held at the chain control check point due to incidents or weather related conditions."
+  }
+ },
+ {
+  "index": "3-ED-50-70.42-W-175",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Meyers",
+   "nearbyPlace": "South Lake Tahoe",
+   "longitude": "-120.025480",
+   "latitude": "38.849540",
+   "elevation": "6341",
+   "direction": "West",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "70.42",
+   "alignment": "",
+   "milepost": "98.58"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "22:46:05"
+   },
+   "status": "HT",
+   "statusDescription": "All traffic is being held at the chain control check point due to incidents or weather related conditions."
+  }
+ },
+ {
+  "index": "3-ED-50-70.42-W-175a",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Meyers",
+   "nearbyPlace": "South Lake Tahoe",
+   "longitude": "-120.025480",
+   "latitude": "38.849540",
+   "elevation": "6341",
+   "direction": "West",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "",
+   "postmile": "70.42",
+   "alignment": "",
+   "milepost": "98.58"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "21:50:39"
+   },
+   "status": "MAX",
+   "statusDescription": "Truck chain requirements are maximum for all trucks using Donner Summit."
+  }
+ },
+ {
+  "index": "3-ED-50-R028.8-W-163",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Saw Mill Under Crossing",
+   "nearbyPlace": "Camino",
+   "longitude": "-120.618120",
+   "latitude": "38.748380",
+   "elevation": "3641",
+   "direction": "West",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "R",
+   "postmile": "28.80",
+   "alignment": "",
+   "milepost": "57.34"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-25",
+    "statusTime": "08:40:52"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "3-ED-50-R028.81-E-164",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Saw Mill Under Crossing",
+   "nearbyPlace": "Camino",
+   "longitude": "-120.617940",
+   "latitude": "38.748400",
+   "elevation": "3641",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "R",
+   "postmile": "28.81",
+   "alignment": "",
+   "milepost": "57.34"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "03:52:14"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ },
+ {
+  "index": "3-ED-50-R031.3-E-165",
+  "recordTimestamp": {
+   "recordDate": "2026-12-29",
+   "recordTime": "23:25:02"
+  },
+  "location": {
+   "district": "3",
+   "locationName": "Pollock Pines (Sly Park)",
+   "nearbyPlace": "Pollock Pines",
+   "longitude": "-120.575740",
+   "latitude": "38.761350",
+   "elevation": "3982",
+   "direction": "East",
+   "county": "El Dorado",
+   "route": "US-50",
+   "routeSuffix": "",
+   "postmilePrefix": "R",
+   "postmile": "31.30",
+   "alignment": "",
+   "milepost": "59.84"
+  },
+  "inService": "true",
+  "statusData": {
+   "statusTimestamp": {
+    "statusDate": "2026-12-29",
+    "statusTime": "03:52:14"
+   },
+   "status": "R-0",
+   "statusDescription": "No chain controls are in effect at this time."
+  }
+ }
+]
