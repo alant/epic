@@ -1141,17 +1141,17 @@ async function loadWeather() {
   const url = 'https://api.open-meteo.com/v1/forecast?' + q;
   let res, at = Date.now(), stored = null;
   if (!data.wx) try { stored = JSON.parse(localStorage.getItem(WX_STORE)); } catch {}
-  const hit = stored?.url === url && at - stored.at < WX_EVERY && Array.isArray(stored.res);
+  const usable = r => Array.isArray(r) && r.length === pts.length && r[0]?.hourly?.time?.length > 0;
+  // A stored copy is used only if it's usable, for this request, and from the last WX_EVERY (not the future: a clock
+  // set back would keep it forever); otherwise it's fetched again, so a bad copy isn't reported as Open-Meteo failing.
+  const hit = stored?.url === url && at >= stored.at && at - stored.at < WX_EVERY && usable(stored.res);
   if (hit) ({ res, at } = stored);
   else {
     try { res = await fetchJson(url, 'open-meteo'); }
     catch (err) { if (err.retryAfter) wxWaitUntil = Date.now() + err.retryAfter * 1000; throw err; }
     wxWaitUntil = 0;
   }
-  if (!Array.isArray(res) || res.length !== pts.length || !res[0]?.hourly?.time?.length) {
-    if (hit) try { localStorage.removeItem(WX_STORE); } catch {}
-    throw new SourceError(`open-meteo: unexpected response (${res?.reason || 'no hourly data'})`, 'error');
-  }
+  if (!usable(res)) throw new SourceError(`open-meteo: unexpected response (${res?.reason || 'no hourly data'})`, 'error');
   // Stored only once it's known to be usable, so a bad answer isn't replayed on every reload for 30 minutes.
   if (!hit) try { localStorage.setItem(WX_STORE, JSON.stringify({ url, at, res })); } catch {}
   data.wx = {};
