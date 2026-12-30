@@ -309,4 +309,7 @@ test('an incident on the other side of the road, or CHP snow duty, leaves Caltra
   // description is both.
   assert.match(nsHome({ incidents: [{ x: { ...spin('').x, location: 'I80 E / Blue Canyon', desc: '' } }] }), /Caltrans reports no closure/);
   assert.match(nsHome({ incidents: [{ x: { ...spin('').x, location: 'I80 W / Blue Canyon', desc: 'EB JEO WHITMORE' } }] }), /this way looks blocked/);
+  // "E/O" and "E of" are where it is, not which side: no side named, so it counts.
+  for (const location of ['I80 E/O Blue Canyon', 'I80 E of Blue Canyon', 'I80 E / O Blue Canyon'])
+    assert.match(nsHome({ incidents: [{ x: { ...spin('').x, location, desc: '' } }] }), /this way looks blocked/, location);
 });

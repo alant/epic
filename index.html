@@ -2256,11 +2256,11 @@ function dirHtml(r, dir) {
 const chpAssist = i => /^([A-Z]ZP-|SNOW Information\b)/.test(i.x.type || '');
 // The side of the road CHP puts an incident on ("Eb Jwo Blue Canyon", "EB JEO WHITMORE", or the highway's letter, "I80 E /
 // Applegate Exit"), when it names just one, as 'up' or 'home' for this route; null otherwise, so "I80 E / Newcastle Rd
-// Onr" with "WB JWO" counts both ways. On 2026-12-29 an eastbound spinout at Blue Canyon kept Northstar's
+// Onr" with "WB JWO" counts both ways. "I80 E/O Blue Canyon" and "I80 E of …" say where, not which side. On 2026-12-29 an eastbound spinout at Blue Canyon kept Northstar's
 // way home (westbound) "looks blocked".
 const CHP_DIR = { E: 'East', W: 'West', N: 'North', S: 'South' };
 function chpWay(r, i) {
-  const dirs = new Set([...`${i.x.location || ''} ${i.x.desc || ''}`.matchAll(/\b(?:([ewns])b|(?:i|us|sr|hwy)\s*-?\s*\d+\s+([ewns]))\b/gi)]
+  const dirs = new Set([...`${i.x.location || ''} ${i.x.desc || ''}`.matchAll(/\b(?:([ewns])b|(?:i|us|sr|hwy)\s*-?\s*\d+\s+([ewns])(?!\s*(?:\/\s*o|of)\b))\b/gi)]
     .map(m => CHP_DIR[(m[1] || m[2]).toUpperCase()]));
   return dirs.size === 1 && i.p?.along != null ? wayOf(r, i.p.along, [...dirs][0]) : null;
 }
@@ -2293,7 +2293,7 @@ function driveHtml(r, dir = 'up', compact = false) {
   const quiet = blocked && caltransQuiet(r, dir);
   const head = blocked ? esc(blockedText(r, dir)) : sh.m == null ? esc(t('drive time unavailable'))
     : `${esc(fmtMin(sh.m))}${fn()}${sh.only ? ` <small>(${esc(t('detour'))})</small>` : slow ? ` <small>(<span class="${delayRisk(d)}">${esc(slow)}</span>)</small>` : ''}`;
-  const tip = quiet ? t('Caltrans and CHP report no closure, traffic control or incident on this route, but TomTom finds no way along it, maybe from a closure only it knows about')
+  const tip = quiet ? t('Caltrans and CHP report no closure or traffic control on this route and no incident on this side of the road (chain controls and truck restrictions leave it open), but TomTom finds no way along it, maybe from a closure only it knows about')
     : t("TomTom's fastest way today leaves this route ({n}), likely around a closure or a jam", { n: miles(r.miles) })
     + (!sh.only && u?.typical ? ' · ' + t('usually {t}', { t: fmtMin(u.typical) }) : '');
   const opt = dBlocked ? '' : detourText(d);
