@@ -8,6 +8,7 @@ import { closures } from './notices.js';
 //   GET /v1/drive   live drive times for each route, both directions (TomTom routing; needs the TOMTOM_KEY secret)
 //   GET /v1/resorts each resort's own snow report (base depth, season total, new snow), trails and lifts open, lifts
 //                   on hold, and whether its snow-stake camera is online
+//   GET /v1/forecast the page's Open-Meteo forecast, fetched once for every visitor (?fresh=1: the Refresh button)
 //
 // The Vail resort sites sit behind Akamai, which answers a browser-like User-Agent from a Worker with a small
 // "system cannot process your request" page but serves the real page to an honest one (UA below), Dec 2026.
@@ -26,7 +27,35 @@ const SHAPE = 17;
 // TomTom leg keeps failing would multiply TomTom calls ~10x and use up the daily quota), 60 s for a full failure.
 const ttlOf = (kind, status) => status === 200 ? TTL[kind] : 60;
 // resorts: 12 requests to the resort sites per refresh (3 pages and a camera check each), ~1,700 a day in all.
-const TTL = { road: 300, drive: 600, resorts: 600 };  // seconds; drive: 8 TomTom calls per refresh, ~1,150 a day (free tier 2,500); a detour leg adds one, so 16 at most (~2,300)
+// forecast: ~18 of Open-Meteo's 10,000 free calls a day per IP for each fetch, so ~1,700 a day at the TTL and ~5,200
+// at most with ?fresh=1 every FRESH_FLOOR. The Worker's IPs are shared with other Workers, hence the headroom.
+const TTL = { road: 300, drive: 600, resorts: 600, forecast: 900 };  // seconds; drive: 8 TomTom calls per refresh, ~1,150 a day (free tier 2,500); a detour leg adds one, so 16 at most (~2,300)
+
+// ---------- forecast ----------
+// The page's own Open-Meteo request (wxQuery() in index.html; test/forecast.test.mjs checks they're the same string).
+// The query is fixed here rather than taken from the request, so the Worker can't be used to spend its quota on other
+// forecasts. The answer carries the query back, and the page uses it only if it matches its own.
+const FORECAST_QUERY = 'latitude=39.2635%2C39.2747%2C38.917%2C38.9353%2C38.6667%2C38.6847%2C39.34%2C38.8125%2C38.6905%2C38.7879%2C38.6946&longitude=-120.133%2C-120.1206%2C-119.902%2C-119.94%2C-120.08%2C-120.0667%2C-120.341%2C-120.0338%2C-120.109%2C-119.9397%2C-119.989&elevation=2624%2C1929%2C3068%2C2001%2C3010%2C2377%2C2204%2C2249%2C2438%2C2359%2C2613&hourly=temperature_2m%2Cprecipitation%2Csnowfall%2Crain%2Cweather_code%2Cwind_speed_10m%2Cwind_gusts_10m%2Cwind_direction_10m%2Cis_day&daily=weather_code%2Ctemperature_2m_max%2Ctemperature_2m_min%2Csnowfall_sum%2Crain_sum%2Cwind_gusts_10m_max%2Cwind_direction_10m_dominant&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FLos_Angeles&timeformat=unixtime&past_days=3&forecast_days=10';
+// ?fresh=1 refetches when the stored copy is at least this old (seconds). The models behind it update hourly at best,
+// so a shorter floor couldn't bring newer numbers, only spend the quota.
+const FRESH_FLOOR = 300;
+async function forecast() {
+  const res = await fetch(`https://api.open-meteo.com/v1/forecast?${FORECAST_QUERY}`, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20000) });
+  let j = null;
+  try { j = await res.json(); } catch {}
+  // Open-Meteo says why in `reason` (a 429 says which of its limits ran out: minutely, hourly or daily).
+  if (!res.ok) throw new Error(`Open-Meteo: HTTP ${res.status}${j?.reason ? ` (${j.reason})` : ''}`);
+  if (!Array.isArray(j) || !j[0]?.hourly?.time?.length) throw new Error(`Open-Meteo: unexpected answer (${j?.reason || 'no hourly data'})`);
+  return { status: 200, body: { query: FORECAST_QUERY, res: j } };
+}
+// A failed fetch keeps the previous forecast for 6 hours (a few hours' old forecast beats none), with its own
+// `fetched` time, so the page shows how old it is; it's retried after the TTL like any 200, not every minute, since
+// a 429 from Open-Meteo wouldn't lift sooner. The error is listed in `errors`.
+function keepGoodForecast(v, prev) {
+  const p = prev?.body;
+  if (v.status === 200 || !p?.res || Date.now() - p.fetched > 6 * 3600e3) return v;
+  return { ...v, status: 200, body: { ...p, errors: [v.body.error] } };
+}
 
 // ---------- CHP incidents ----------
 // media.chp.ca.gov/sa_xml/sa.xml lists every open incident in the state. These are the CHP areas the drives cross.
@@ -385,8 +414,10 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors(req), 'access-control-allow-methods': 'GET', 'access-control-max-age': '86400' } });
     if (req.method !== 'GET') return json({ error: 'GET only' }, 405, req);
     if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain' } });
-    const kind = { '/v1/road': 'road', '/v1/drive': 'drive', '/v1/resorts': 'resorts' }[url.pathname];
-    if (!kind) return json({ error: 'not found', endpoints: ['/v1/road', '/v1/drive', '/v1/resorts'] }, 404, req);
+    const kind = { '/v1/road': 'road', '/v1/drive': 'drive', '/v1/resorts': 'resorts', '/v1/forecast': 'forecast' }[url.pathname];
+    if (!kind) return json({ error: 'not found', endpoints: ['/v1/road', '/v1/drive', '/v1/resorts', '/v1/forecast'] }, 404, req);
+    // The Refresh button's forecast request skips this data center's cache, so it reaches the Refresher.
+    const fresh = kind === 'forecast' && url.searchParams.get('fresh') === '1';
 
     if (env.RATE_LIMITER) {
       const ip = req.headers.get('cf-connecting-ip') || 'unknown';
@@ -396,11 +427,13 @@ export default {
 
     // Layer 1: this data center's cache, keyed by path only, so every visitor here shares one answer.
     const cache = caches.default, key = new Request(`https://epic-api.cache/${kind}?shape=${SHAPE}`);  // new shape, new key
-    const hit = await cache.match(key);
+    const hit = fresh ? null : await cache.match(key);
     // The stored copy's max-age is for caches.default only; browsers get no-store (see json()).
     if (hit) { const r = new Response(hit.body, hit); for (const [k, v] of Object.entries(cors(req))) r.headers.set(k, v); r.headers.set('x-cache', 'hit'); r.headers.set('cache-control', 'no-store'); return r; }
     const send = (status, body, ageS, how) => {
-      const maxAge = Math.max(5, ttlOf(kind, status) - ageS);
+      // The forecast is kept here for a minute at most, so a copy fetched for someone's Refresh click in another data
+      // center reaches this one within a minute, not after the rest of the TTL.
+      const maxAge = Math.max(5, Math.min(kind === 'forecast' ? 60 : Infinity, ttlOf(kind, status) - ageS));
       const res = new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${maxAge}` } });
       ctx.waitUntil(cache.put(key, res.clone()));
       const out = new Response(res.body, res);
@@ -410,8 +443,8 @@ export default {
       return out;
     };
     // Layer 2: the one Refresher Durable Object, which owns the upstream calls for every data center.
-    const { status, body, at, fresh } = await env.REFRESHER.get(env.REFRESHER.idFromName('global')).answer(kind);
-    return send(status, body, Math.round((Date.now() - at) / 1000), fresh ? 'miss' : 'shared');
+    const { status, body, at, fetched } = await env.REFRESHER.get(env.REFRESHER.idFromName('global')).answer(kind, fresh);
+    return send(status, body, Math.round((Date.now() - at) / 1000), fetched ? 'miss' : 'shared');
   },
 };
 
@@ -425,6 +458,8 @@ async function produce(kind, env) {
         errors: [chp.reason?.message, hw.reason?.message].filter(Boolean) };
       for (const e of body.errors) console.error(e);
       if (!chp.value && !hw.value) status = 502;
+    } else if (kind === 'forecast') {
+      ({ status, body } = await forecast());
     } else if (kind === 'resorts') {
       ({ status, body } = await resorts());
       for (const e of body.errors) console.error(e);
@@ -500,17 +535,20 @@ export class Refresher extends DurableObject {
     this.mem = {};
     this.inflight = {};
   }
-  async answer(kind) {
+  // `fresh` (the forecast's ?fresh=1) refetches a copy that's at least FRESH_FLOOR old, so nobody can make it fetch more
+  // often than that, and everyone after gets the new copy.
+  async answer(kind, fresh = false) {
     const cur = this.mem[kind] ?? (this.mem[kind] = await this.ctx.storage.get(kind));
-    if (cur?.shape === SHAPE && Date.now() - cur.at < ttlOf(kind, cur.status) * 1000) return { ...cur, fresh: false };
+    const age = Date.now() - cur?.at;
+    if (cur?.shape === SHAPE && age < ttlOf(kind, cur.status) * 1000 && !(fresh && age >= FRESH_FLOOR * 1000)) return { ...cur, fetched: false };
     // Only an answer in the current SHAPE may lend its parts to the new one.
     const prev = cur?.shape === SHAPE ? cur : null;
-    this.inflight[kind] ??= produce(kind, this.env).then(v => ({ drive: keepGoodLegs, road: keepGoodRoad, resorts: keepGoodResorts })[kind](v, prev)).then(async v => {
+    this.inflight[kind] ??= produce(kind, this.env).then(v => ({ drive: keepGoodLegs, road: keepGoodRoad, resorts: keepGoodResorts, forecast: keepGoodForecast })[kind](v, prev)).then(async v => {
       this.mem[kind] = v;
       await this.ctx.storage.put(kind, v);
       return v;
     }).finally(() => { delete this.inflight[kind]; });
-    return { ...(await this.inflight[kind]), fresh: true };
+    return { ...(await this.inflight[kind]), fetched: true };
   }
 }
 

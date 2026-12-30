@@ -1121,9 +1121,12 @@ const data = { wx: null, passWx: {}, nws: {}, alerts: {}, snotel: {}, snotelStat
 // A failed round leaves the time alone, so the next tick (every minute) retries and "Updated" never shows a failure as fresh.
 const loaded = { wx: 0, roads: 0 }, busy = { wx: false, roads: false };
 
-// The last forecast is kept in localStorage for WX_EVERY and used when the page loads, so reloading the page (or
-// dev.mjs's live reload) doesn't spend Open-Meteo's free quota: 10,000 calls a day per IP, and this request (11 points,
-// 16 variables) counts as ~18. On 2026-12-30 the daily limit ran out and the page showed no forecast.
+// The forecast comes from epic-api's /v1/forecast: the Worker fetches it for every visitor at once (at most every
+// 15 minutes, or 5 after a Refresh click), so visitors don't each spend Open-Meteo's free quota (10,000 calls a day per
+// IP; this request, 11 points and 16 variables, counts as ~18). If the Worker fails, the page calls Open-Meteo itself.
+// That direct answer is kept in localStorage for WX_EVERY and used when the page loads, so reloading the page (or
+// dev.mjs's live reload) doesn't spend the visitor's quota again. On 2026-12-30 the daily limit ran out on one IP
+// (leftover headless test pages) and the page there showed no forecast.
 const WX_STORE = 'epic.wx';
 // Until when Open-Meteo asked us to wait (its 429's Retry-After). Kept in localStorage (`epic.wxWait`) so a reload or
 // another tab doesn't ask again meanwhile; at most a day ahead, so a clock set back can't keep it forever. Only the
@@ -1135,27 +1138,48 @@ function waitWx(until) {
   wxWaitUntil = until;
   try { if (until) localStorage.setItem(WX_WAIT, until); else localStorage.removeItem(WX_WAIT); } catch {}
 }
-async function loadWeather() {
-  // One call for every point: summit then base for each resort (RESORTS order), then the mountain passes.
-  const passIds = Object.keys(PASS_POINTS);
-  const pts = [...RESORTS.flatMap(r => [r.summit, r.base]), ...passIds.map(id => PASS_POINTS[id])];
-  const q = new URLSearchParams({
+// One call for every point: summit then base for each resort (RESORTS order), then the mountain passes.
+const wxPoints = () => [...RESORTS.flatMap(r => [r.summit, r.base]), ...Object.values(PASS_POINTS)];
+// The Open-Meteo query. The Worker's FORECAST_QUERY must be the same string (test/forecast.test.mjs): the Worker sends
+// it back with its answer, and an answer for other points (the Worker or the page deployed without the other) isn't used.
+function wxQuery() {
+  const pts = wxPoints();
+  return new URLSearchParams({
     latitude: pts.map(p => p.lat).join(','), longitude: pts.map(p => p.lon).join(','),
     elevation: pts.map(p => Math.round(p.ft * 0.3048)).join(','),
     hourly: 'temperature_2m,precipitation,snowfall,rain,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,rain_sum,wind_gusts_10m_max,wind_direction_10m_dominant',
     temperature_unit: 'fahrenheit', wind_speed_unit: 'mph', precipitation_unit: 'inch',
     timezone: TZ, timeformat: 'unixtime', past_days: 3, forecast_days: 10,
-  });
-  const url = 'https://api.open-meteo.com/v1/forecast?' + q;
-  let res, at = Date.now(), stored = null;
+  }).toString();
+}
+// The Worker's copy: { query, res, fetched }. `fresh` (the Refresh button) asks it to fetch again if its copy is 5
+// minutes old. Its time is when the Worker fetched it, so "Updated: forecast" says how old it is.
+async function workerWx(query, fresh) {
+  const j = await fetchJson(`${API}/v1/forecast${fresh ? '?fresh=1' : ''}`, 'epic-api-forecast', { retry: false, timeout: 25000 });
+  if (j?.query !== query) throw new SourceError("epic-api-forecast: the Worker's FORECAST_QUERY isn't the page's forecast request", 'error');
+  // A copy the Worker kept after Open-Meteo failed (keepGoodForecast()) is still used, but reported, so Sentry hears of
+  // it and the Refresh button doesn't call an hours-old forecast up to date.
+  if (j.errors?.length) report('epic-api-forecast', `epic-api-forecast: kept an older forecast (${j.errors.join('; ')})`, 'warning');
+  return { res: j.res, at: j.fetched };
+}
+async function loadWeather(fresh = false) {
+  const pts = wxPoints(), passIds = Object.keys(PASS_POINTS), query = wxQuery();
+  const url = 'https://api.open-meteo.com/v1/forecast?' + query;
+  let res, at = Date.now(), stored = null, direct = false;
   if (!data.wx) try { stored = JSON.parse(localStorage.getItem(WX_STORE)); } catch {}
   const usable = r => Array.isArray(r) && r.length === pts.length && r[0]?.hourly?.time?.length > 0;
   // A stored copy is used only if it's usable, for this request, and from the last WX_EVERY (not the future: a clock
   // set back would keep it forever); otherwise it's fetched again, so a bad copy isn't reported as Open-Meteo failing.
   const hit = stored?.url === url && at >= stored.at && at - stored.at < WX_EVERY && usable(stored.res);
   if (hit) ({ res, at } = stored);
-  else {
+  else try {
+    ({ res, at } = await workerWx(query, fresh));
+    if (!usable(res)) throw new SourceError(`epic-api-forecast: unexpected response (${res?.reason || 'no hourly data'})`, 'error');
+  } catch (err) {
+    report('epic-api-forecast', `${err.message}; fetching Open-Meteo directly`, err.level || 'warning');
+    direct = true;
+    at = Date.now();
     if (Date.now() < wxWaitUntil)
       throw new SourceError(`open-meteo: over its free limit for this network (HTTP 429), trying again at ${timeFmt.format(wxWaitUntil)}`, 'warning');
     try { res = await fetchJson(url, 'open-meteo'); }
@@ -1163,8 +1187,9 @@ async function loadWeather() {
     if (wxWaitUntil) waitWx(0);
   }
   if (!usable(res)) throw new SourceError(`open-meteo: unexpected response (${res?.reason || 'no hourly data'})`, 'error');
-  // Stored only once it's known to be usable, so a bad answer isn't replayed on every reload for 30 minutes.
-  if (!hit) try { localStorage.setItem(WX_STORE, JSON.stringify({ url, at, res })); } catch {}
+  // Stored only once it's known to be usable, so a bad answer isn't replayed on every reload for WX_EVERY. Only a
+  // direct answer is stored: the Worker's costs the visitor nothing to ask for again.
+  if (direct) try { localStorage.setItem(WX_STORE, JSON.stringify({ url, at, res })); } catch {}
   data.wx = {};
   RESORTS.forEach((r, i) => { data.wx[r.id] = { summit: res[2 * i], base: res[2 * i + 1] }; });
   passIds.forEach((id, i) => { data.passWx[id] = res[2 * RESORTS.length + i]; });
@@ -3520,17 +3545,25 @@ function renderUpdated() {
 // resolves to whether it fully succeeded (its main load worked and nothing failed since it started), which the Refresh
 // button reports: comparing loaded.* with the click time would call a joined round failed when its main load had
 // already finished before the click.
-function refreshWeather() { return busy.wx ||= weatherRound().finally(() => { busy.wx = false; }); }
+// `fresh` (the Refresh button) asks the Worker for a new forecast; a click that joins a round in progress gets that one.
+// `onlyForecast` (tick() during Open-Meteo's 429 wait) skips NWS and SNOTEL, which keep their WX_EVERY rounds.
+function refreshWeather(fresh = false, onlyForecast = false) { return busy.wx ||= weatherRound(fresh, onlyForecast).finally(() => { busy.wx = false; }); }
 function refreshRoads() { return busy.roads ||= roadsRound().finally(() => { busy.roads = false; }); }
-let wxRoundAt = 0, wxFailed = false;
-async function weatherRound() {
-  const start = wxRoundAt = Date.now(), done = () => { renderAll(); renderUpdated(); };
+// loaded.wx is when the forecast was fetched (the Worker's copy can be up to 15 minutes old, or hours when it kept one
+// after Open-Meteo failed), for "Updated: forecast"; wxOkAt is when this page last got one, for tick(). Scheduling on
+// loaded.wx made a kept copy look stale right after loading, so every tab reloaded the weather every minute.
+let wxRoundAt = 0, wxOkAt = 0, wxFailed = false;
+async function weatherRound(fresh, onlyForecast) {
+  const start = Date.now(), done = () => { renderAll(); renderUpdated(); };
+  if (!onlyForecast) wxRoundAt = start;
   let forecast = false;
   try {
     await Promise.all([
-      loadWeather().then(at => { forecast = true; loaded.wx = at; wxFailed = false; }, err => { wxFailed = true; fail('open-meteo', err, $('charts')); }).then(done),
-      loadNws().then(done),
-      loadSnotel().then(() => { data.snotelState = 'ok'; }, err => { if (data.snotelState !== 'ok') data.snotelState = 'error'; fail('snotel', err); }).then(done),
+      loadWeather(fresh).then(at => { forecast = true; loaded.wx = at; wxOkAt = Date.now(); wxFailed = false; }, err => { wxFailed = true; fail('open-meteo', err, $('charts')); }).then(done),
+      ...onlyForecast ? [] : [
+        loadNws().then(done),
+        loadSnotel().then(() => { data.snotelState = 'ok'; }, err => { if (data.snotelState !== 'ok') data.snotelState = 'error'; fail('snotel', err); }).then(done),
+      ],
     ]);
   } catch (err) { console.error(err); }
   return forecast && lastFailAt < start;
@@ -3569,13 +3602,18 @@ async function roadsRound() {
   return complete && lastFailAt < start;
 }
 
-const ROADS_EVERY = 5 * 60e3, WX_EVERY = 30 * 60e3;
+// WX_EVERY matches the Worker's forecast TTL: asking more often gets the same copy.
+const ROADS_EVERY = 5 * 60e3, WX_EVERY = 15 * 60e3;
 function tick() {
   if (document.hidden) return;
   if (Date.now() - loaded.roads > ROADS_EVERY) refreshRoads();
-  // A stale forecast is retried every minute, except while Open-Meteo asked us to wait: then the round (NWS, SNOTEL)
-  // runs every WX_EVERY, and loadWeather() skips the request.
-  if (Date.now() - loaded.wx > WX_EVERY && (Date.now() > wxWaitUntil || Date.now() - wxRoundAt > WX_EVERY)) refreshWeather();
+  // A stale forecast is retried every minute. While Open-Meteo asked this visitor to wait, the minute's retry asks only
+  // for the forecast (the Worker doesn't use the visitor's quota, and loadWeather() skips the direct request), and the
+  // full round with NWS and SNOTEL runs every WX_EVERY; otherwise a Worker hiccup held the forecast back 15 minutes.
+  if (Date.now() - wxOkAt > WX_EVERY) {
+    if (Date.now() > wxWaitUntil || Date.now() - wxRoundAt > WX_EVERY) refreshWeather();
+    else refreshWeather(false, true);
+  }
 }
 setInterval(tick, 60e3);
 document.addEventListener('visibilitychange', tick);
@@ -3590,7 +3628,7 @@ $('refresh').addEventListener('click', async () => {
   btn.innerHTML = refreshingHtml();
   clearTimeout(noteTimer);
   refreshNote = null;
-  const [roadsOk, wxOk] = await Promise.all([refreshRoads(), refreshWeather()]);
+  const [roadsOk, wxOk] = await Promise.all([refreshRoads(), refreshWeather(true)]);
   // The spinner stays at least half a second, so a fast round still reads as having happened.
   await new Promise(r => setTimeout(r, Math.max(0, 500 - (Date.now() - t0))));
   btn.disabled = false;
