@@ -250,10 +250,11 @@ async function resortPage(id, page) {
   const url = page ? `https://${RESORT_SITES[id]}/the-mountain/mountain-conditions/${page}.aspx` : `https://${RESORT_SITES[id]}/`;
   // 10 s: the resorts go one after another, so a refresh with every site hanging takes ~30 s, under the page's 45 s.
   const res = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(10000) });
-  if (!res.ok) throw new Error(`${id} ${page}: HTTP ${res.status} from ${url}`);
+  const what = page || 'home page';
+  if (!res.ok) throw new Error(`${id} ${what}: HTTP ${res.status} from ${url}`);
   const html = await res.text();
   if (/system cannot process your request/i.test(html.slice(0, 5000)))
-    throw new Error(`${id} ${page}: Akamai block page from ${url} (it blocks browser-like User-Agents; check UA in worker/src/index.js)`);
+    throw new Error(`${id} ${what}: Akamai block page from ${url} (it blocks browser-like User-Agents; check UA in worker/src/index.js)`);
   return { html, url };
 }
 // The JSON object assigned to FR.<name>, cut out by matching braces (the page assigns some names twice; the last
