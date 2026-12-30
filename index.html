@@ -1141,14 +1141,19 @@ async function loadWeather() {
   const url = 'https://api.open-meteo.com/v1/forecast?' + q;
   let res, at = Date.now(), stored = null;
   if (!data.wx) try { stored = JSON.parse(localStorage.getItem(WX_STORE)); } catch {}
-  if (stored?.url === url && at - stored.at < WX_EVERY && Array.isArray(stored.res)) ({ res, at } = stored);
+  const hit = stored?.url === url && at - stored.at < WX_EVERY && Array.isArray(stored.res);
+  if (hit) ({ res, at } = stored);
   else {
     try { res = await fetchJson(url, 'open-meteo'); }
     catch (err) { if (err.retryAfter) wxWaitUntil = Date.now() + err.retryAfter * 1000; throw err; }
-    try { localStorage.setItem(WX_STORE, JSON.stringify({ url, at, res })); } catch {}
+    wxWaitUntil = 0;
   }
-  if (!Array.isArray(res) || res.length !== pts.length || !res[0].hourly?.time?.length)
+  if (!Array.isArray(res) || res.length !== pts.length || !res[0]?.hourly?.time?.length) {
+    if (hit) try { localStorage.removeItem(WX_STORE); } catch {}
     throw new SourceError(`open-meteo: unexpected response (${res?.reason || 'no hourly data'})`, 'error');
+  }
+  // Stored only once it's known to be usable, so a bad answer isn't replayed on every reload for 30 minutes.
+  if (!hit) try { localStorage.setItem(WX_STORE, JSON.stringify({ url, at, res })); } catch {}
   data.wx = {};
   RESORTS.forEach((r, i) => { data.wx[r.id] = { summit: res[2 * i], base: res[2 * i + 1] }; });
   passIds.forEach((id, i) => { data.passWx[id] = res[2 * RESORTS.length + i]; });
