@@ -399,6 +399,7 @@
   .strip .ends { display: flex; justify-content: space-between; margin: 0; font-size: 11px; }
   .route ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
   .route li.dirhead { list-style: none; margin: 8px 0 2px -18px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .route li.dirhead .badge { text-transform: none; letter-spacing: 0; }  /* "Held", not "HELD" */
   .route li.dirhead .drive { text-transform: none; letter-spacing: 0; font-size: 13px; margin-left: 6px; color: var(--ink); }
   /* The other way in (altHtml): set apart under the route's own chain list. */
   .route li.althead { list-style: none; margin: 12px 0 4px -18px; padding-top: 10px; border-top: 1px solid var(--line); font-weight: 600; }
@@ -1624,7 +1625,7 @@ const badge = s => s == null ? `<span class="badge sx">${esc(t('no data'))}</spa
 const camBadge = (cam, short) => cam.s != null || !feedCache['cc' + (cam.c.location.route === 'SR-88' ? 10 : 3)] ? badge(cam.s)
   : short ? `<span class="badge sx" title="${esc(t('no chain station on this stretch'))}" role="img" aria-label="${esc(t('no chain station on this stretch'))}">–</span>`
   : `<span class="badge sx" title="${esc(t('no chain station on this stretch'))}">${esc(t('no chain station'))}</span>`;
-// A route's level in its tab and card heading: one badge when both directions agree, else one each, "↑ Closed ↓ R2", so
+// A route's level in its tab (the route card's heading had it too, right above the direction lines' own badges): one badge when both directions agree, else one each, "↑ Closed ↓ R2", so
 // a closure going up only (SR-88 at Dew Drop, eastbound, 2026-12-29) doesn't read as the road closed both ways.
 function routeBadges(r) {
   const up = r.worst >= 0 ? r.worst : null, home = r.worstHome >= 0 ? r.worstHome : null;
@@ -2474,7 +2475,7 @@ function renderRoads() {
         ${strip(d === 'up' ? alt.upSegs : alt.homeSegs, d === 'up' ? alt.controls : alt.homeControls, false, alt)}
         ${altRuns(d === 'up' ? runsOf(alt.controls) : runsOf([...alt.homeControls].reverse())) || `<li>${esc(t('No chain controls right now.'))}</li>`}`).join('')}`;
     return `<article class="panel route" style="--rc:var(--${r.resort})">
-      <h3>${markHtml(r.resort)}${routeBadges(r)} ${esc(t('{resort} via {route}', { resort: res.name, route: r.name }))} <small>${esc(t('from {from}, {n}', { from: r.from, n: miles(r.miles) }))}</small></h3>
+      <h3>${markHtml(r.resort)}${esc(t('{resort} via {route}', { resort: res.name, route: r.name }))} <small>${esc(t('from {from}, {n}', { from: r.from, n: miles(r.miles) }))}</small></h3>
       <div class="rbody${items ? ' withmap' : ''}"><div class="rchains"><ul>
         ${(ROUTE_PASSES[r.id] || []).map(passHtml).join('')}
         <li class="dirhead">${esc(t('↑ Going up'))} ${r.worst >= 0 ? badge(r.worst) : ''}${driveHtml(r, 'up')}</li>
