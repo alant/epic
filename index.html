@@ -1072,7 +1072,7 @@ function report(kind, message, level = 'error', extra = {}) {
   reported.add(kind);
   Sentry.captureMessage(message, { level, fingerprint: ['data-source', kind], tags: { source: kind }, extra });
 }
-class SourceError extends Error { constructor(msg, level) { super(msg); this.level = level; } }
+class SourceError extends Error { constructor(msg, level, extra) { super(msg); this.level = level; Object.assign(this, extra); } }
 
 async function fetchJson(url, kind, { retry = true, timeout = 45000 } = {}) {
   let res;
@@ -1086,9 +1086,13 @@ async function fetchJson(url, kind, { retry = true, timeout = 45000 } = {}) {
   }
   if (!res.ok) {
     // epic-api explains failures in its JSON body (e.g. which secret is missing); keep that in the message.
+    // Open-Meteo says why in `reason` (its `error` is just `true`).
     let detail = '';
-    try { const j = await res.json(); detail = j.error || (j.errors || []).join('; '); } catch {}
-    throw new SourceError(`${kind}: HTTP ${res.status} from ${url}${detail ? ` (${detail})` : ''}`, 'error');
+    try { const j = await res.json(); detail = j.reason || (typeof j.error === 'string' && j.error) || (j.errors || []).join('; '); } catch {}
+    // A 429 is this visitor's IP over a provider's limit, not the provider failing, so it's a warning, and it carries
+    // Retry-After (seconds; Open-Meteo exposes it to CORS) so the caller can wait that long instead of retrying each minute.
+    const retryAfter = res.status === 429 ? +res.headers.get('retry-after') || 60 : 0;
+    throw new SourceError(`${kind}: HTTP ${res.status} from ${url}${detail ? ` (${detail})` : ''}`, res.status === 429 ? 'warning' : 'error', { retryAfter });
   }
   try { return await res.json(); } catch { throw new SourceError(`${kind}: response is not JSON from ${url}`, 'error'); }
 }
@@ -1116,6 +1120,20 @@ const data = { wx: null, passWx: {}, nws: {}, alerts: {}, snotel: {}, snotelStat
 // A failed round leaves the time alone, so the next tick (every minute) retries and "Updated" never shows a failure as fresh.
 const loaded = { wx: 0, roads: 0 }, busy = { wx: false, roads: false };
 
+// The last forecast is kept in localStorage for WX_EVERY and used when the page loads, so reloading the page (or
+// dev.mjs's live reload) doesn't spend Open-Meteo's free quota: 10,000 calls a day per IP, and this request (11 points,
+// 16 variables) counts as ~18. On 2026-12-30 the daily limit ran out and the page showed no forecast.
+const WX_STORE = 'epic.wx';
+// Until when Open-Meteo asked us to wait (its 429's Retry-After). Kept in localStorage (`epic.wxWait`) so a reload or
+// another tab doesn't ask again meanwhile; at most a day ahead, so a clock set back can't keep it forever. Only the
+// Open-Meteo request waits: NWS and SNOTEL still refresh (tick()).
+const WX_WAIT = 'epic.wxWait';
+let wxWaitUntil = 0;
+try { wxWaitUntil = Math.min(+localStorage.getItem(WX_WAIT) || 0, Date.now() + 864e5); } catch {}
+function waitWx(until) {
+  wxWaitUntil = until;
+  try { if (until) localStorage.setItem(WX_WAIT, until); else localStorage.removeItem(WX_WAIT); } catch {}
+}
 async function loadWeather() {
   // One call for every point: summit then base for each resort (RESORTS order), then the mountain passes.
   const passIds = Object.keys(PASS_POINTS);
@@ -1128,13 +1146,29 @@ async function loadWeather() {
     temperature_unit: 'fahrenheit', wind_speed_unit: 'mph', precipitation_unit: 'inch',
     timezone: TZ, timeformat: 'unixtime', past_days: 3, forecast_days: 10,
   });
-  const res = await fetchJson('https://api.open-meteo.com/v1/forecast?' + q, 'open-meteo');
-  if (!Array.isArray(res) || res.length !== pts.length || !res[0].hourly?.time?.length)
-    throw new SourceError(`open-meteo: unexpected response (${res?.reason || 'no hourly data'})`, 'error');
+  const url = 'https://api.open-meteo.com/v1/forecast?' + q;
+  let res, at = Date.now(), stored = null;
+  if (!data.wx) try { stored = JSON.parse(localStorage.getItem(WX_STORE)); } catch {}
+  const usable = r => Array.isArray(r) && r.length === pts.length && r[0]?.hourly?.time?.length > 0;
+  // A stored copy is used only if it's usable, for this request, and from the last WX_EVERY (not the future: a clock
+  // set back would keep it forever); otherwise it's fetched again, so a bad copy isn't reported as Open-Meteo failing.
+  const hit = stored?.url === url && at >= stored.at && at - stored.at < WX_EVERY && usable(stored.res);
+  if (hit) ({ res, at } = stored);
+  else {
+    if (Date.now() < wxWaitUntil)
+      throw new SourceError(`open-meteo: over its rate limit (HTTP 429), not asking again until ${timeFmt.format(wxWaitUntil)}`, 'warning');
+    try { res = await fetchJson(url, 'open-meteo'); }
+    catch (err) { if (err.retryAfter) waitWx(Date.now() + err.retryAfter * 1000); throw err; }
+    if (wxWaitUntil) waitWx(0);
+  }
+  if (!usable(res)) throw new SourceError(`open-meteo: unexpected response (${res?.reason || 'no hourly data'})`, 'error');
+  // Stored only once it's known to be usable, so a bad answer isn't replayed on every reload for 30 minutes.
+  if (!hit) try { localStorage.setItem(WX_STORE, JSON.stringify({ url, at, res })); } catch {}
   data.wx = {};
   RESORTS.forEach((r, i) => { data.wx[r.id] = { summit: res[2 * i], base: res[2 * i + 1] }; });
   passIds.forEach((id, i) => { data.passWx[id] = res[2 * RESORTS.length + i]; });
   statsCache.clear();
+  return at;
 }
 
 async function loadNws() {
@@ -1727,10 +1761,12 @@ function modelPast(id, hours) {
 }
 
 // ---------- rendering: day picker ----------
+// Without a forecast (Open-Meteo down or over its limit) it's the next 10 days, the forecast's own span, since a day's
+// blackouts, parking and closures don't need the weather (2026-12-30: the picker vanished with Open-Meteo's 429).
 function availableDays() {
   const any = data.wx && Object.values(data.wx)[0];
-  if (!any) return [];
   const today = dayKey(Date.now());
+  if (!any) return Array.from({ length: 10 }, (_, i) => dayKey(+noon(today) + i * 864e5));
   return dailyOf(any.summit).map(d => d.key).filter(k => k >= today);
 }
 // A day's blackout in its picker button, which is too small for names: "blackout" when every resort is out for the
@@ -3475,12 +3511,13 @@ function renderUpdated() {
 // already finished before the click.
 function refreshWeather() { return busy.wx ||= weatherRound().finally(() => { busy.wx = false; }); }
 function refreshRoads() { return busy.roads ||= roadsRound().finally(() => { busy.roads = false; }); }
+let wxRoundAt = 0;
 async function weatherRound() {
-  const start = Date.now(), done = () => { renderAll(); renderUpdated(); };
+  const start = wxRoundAt = Date.now(), done = () => { renderAll(); renderUpdated(); };
   let forecast = false;
   try {
     await Promise.all([
-      loadWeather().then(() => { forecast = true; loaded.wx = Date.now(); }, err => fail('open-meteo', err, $('charts'))).then(done),
+      loadWeather().then(at => { forecast = true; loaded.wx = at; }, err => fail('open-meteo', err, $('charts'))).then(done),
       loadNws().then(done),
       loadSnotel().then(() => { data.snotelState = 'ok'; }, err => { if (data.snotelState !== 'ok') data.snotelState = 'error'; fail('snotel', err); }).then(done),
     ]);
@@ -3525,7 +3562,9 @@ const ROADS_EVERY = 5 * 60e3, WX_EVERY = 30 * 60e3;
 function tick() {
   if (document.hidden) return;
   if (Date.now() - loaded.roads > ROADS_EVERY) refreshRoads();
-  if (Date.now() - loaded.wx > WX_EVERY) refreshWeather();
+  // A stale forecast is retried every minute, except while Open-Meteo asked us to wait: then the round (NWS, SNOTEL)
+  // runs every WX_EVERY, and loadWeather() skips the request.
+  if (Date.now() - loaded.wx > WX_EVERY && (Date.now() > wxWaitUntil || Date.now() - wxRoundAt > WX_EVERY)) refreshWeather();
 }
 setInterval(tick, 60e3);
 document.addEventListener('visibilitychange', tick);
