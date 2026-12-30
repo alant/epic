@@ -1,0 +1,82 @@
+// Resort-wide closures announced on a Vail resort's home page. Its hero slides are embedded as `FR.Hero = {...}`
+// (Slides and MobileSlides, each with a Title and an HTML Body), and that's where a storm closure goes: on 2026-12-29
+// all three posted one for the next day ("Northstar Closed Wednesday 12/30", "Heavenly Closed 12/30 Due to Winter
+// Storm", "Kirkwood Mountain will be closed 12/30 due to extreme weather."), which neither the snow report nor the
+// terrain page carried. Pure functions, so the tests can run them (index.js imports cloudflare:workers).
+
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+// HTML entities a CMS writes, numeric ones included: "December 30&ndash;31" hid its range sign from datesIn().
+const ENTITIES = { nbsp: ' ', amp: '&', quot: '"', apos: "'", lsquo: "'", rsquo: "'", ldquo: '"', rdquo: '"', ndash: '–', mdash: '—', hellip: '…' };
+const plain = html => String(html || '').replace(/<[^>]*>/g, ' ')
+  .replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (e, d, x, n) => { const c = d ? +d : x ? parseInt(x, 16) : null;
+    return c != null ? (c <= 0x10ffff ? String.fromCodePoint(c) : e) : ENTITIES[n.toLowerCase()] ?? e; })
+  .replace(/[\u200b\u00a0]/g, ' ').replace(/\s+/g, ' ').trim();
+
+// Month and day → "2026-12-30", in the year that puts it nearest to now (a notice is about the coming days, or today
+// late at night; 12/30 read on 1/2 is last year's).
+function dayOf(mon, day, now) {
+  if (!(mon >= 0 && mon < 12 && day >= 1 && day <= 31)) return null;
+  // Only years the date exists in: "4/31" would roll over to 5/1, and 2/29 is only in leap years.
+  const y = new Date(now).getUTCFullYear();
+  const ok = [y - 1, y, y + 1].map(yy => new Date(Date.UTC(yy, mon, day))).filter(d => d.getUTCMonth() === mon && d.getUTCDate() === day);
+  if (!ok.length) return null;
+  return ok.sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0].toISOString().slice(0, 10);
+}
+// Every date a sentence names: "12/30", "December 30", "Dec. 30", and ranges between two of them ("12/30–12/31",
+// "December 30 through January 1", "December 30-31"), up to a week, and from today for "closed through 1/1".
+export function datesIn(text, now = Date.now()) {
+  const found = [];
+  // Month names in full or the usual abbreviations only: a 3-letter prefix and any letters read "maybe 2" as May 2.
+  const re = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b|\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(20\d{2}))?\b/gi;
+  for (let m; (m = re.exec(text));) {
+    const mon = m[1] ? +m[1] - 1 : MONTHS.findIndex(x => x.startsWith(m[4].toLowerCase().slice(0, 3)));
+    const day = +(m[2] ?? m[5]);
+    // A year given is kept ("closed 12/30/25" or "December 30, 2025" left up a year on isn't this 12/30); otherwise the
+    // nearest one. After a month name only 20xx counts, so "Dec 30 1500 hrs" isn't a year.
+    const y = m[3] ?? m[6], yr = y && (y.length === 2 ? 2000 + +y : +y), d = yr && new Date(Date.UTC(yr, mon, day));
+    const key = yr ? (d.getUTCMonth() === mon && d.getUTCDate() === day ? d.toISOString().slice(0, 10) : null) : dayOf(mon, day, now);
+    if (key) found.push({ key, mon, at: m.index, end: m.index + m[0].length });
+  }
+  // "December 30-31": a bare day after a range sign, in the same month.
+  const out = [];
+  for (let i = 0; i < found.length; i++) {
+    const f = found[i], after = text.slice(f.end);
+    // Not a time: "closed 12/1 to 4 pm" or "to 9:00 AM" is one day, not Dec 1–4.
+    const bare = after.match(/^\s*(?:-|–|—|to|through|thru)\s*(\d{1,2})\b(?!\/|:|\s*[ap]\.?m\b)/i);
+    const next = found[i + 1];
+    let last = null;
+    if (next && /^\s*(?:-|–|—|to|through|thru)\s*$/i.test(text.slice(f.end, next.at))) { last = next.key; i++; }
+    else if (bare) last = dayOf(f.mon, +bare[1], Date.parse(f.key + 'T12:00:00Z'));
+    out.push(f.key);
+    if (last) for (let t = Date.parse(f.key + 'T12:00:00Z') + 864e5, n = 0; t <= Date.parse(last + 'T12:00:00Z') && n < 7; t += 864e5, n++) out.push(new Date(t).toISOString().slice(0, 10));
+  }
+  // "Closed through 1/1" / "until January 1" with no start: from today (Pacific) to that day.
+  if (found.length === 1 && /\b(?:through|thru|until)\s+(?:\w+day,?\s+)?$/i.test(text.slice(0, found[0].at))) {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(now);  // PDT too
+    for (let t = Date.parse(today + 'T12:00:00Z'), n = 0; t < Date.parse(found[0].key + 'T12:00:00Z') && n < 7; t += 864e5, n++) out.push(new Date(t).toISOString().slice(0, 10));
+  }
+  return [...new Set(out)].sort();
+}
+
+// The resort's closures from its FR.Hero object: [{ date: '2026-12-30', title, text }], one per date, the first slide
+// that names it winning (Slides before MobileSlides: the desktop copy is the fuller one). A sentence counts when the
+// resort itself is closed: its name, "the mountain" or "the resort" then "closed" ("Northstar Closed", "Kirkwood
+// Mountain will be closed", "Heavenly is closed"), not lifts or terrain. Only dated ones: "closed tomorrow" can't be
+// placed, since a slide carries no time it was posted.
+export function closures(hero, name, now = Date.now()) {
+  const slides = [...(hero?.Slides || []), ...(hero?.MobileSlides || [])].filter(s => s && s.IsActive !== false);
+  const who = new RegExp(`\\b(?:${name}(?:\\s+(?:mountain|resort))?|the\\s+(?:mountain|resort))\\s+(?:(?:will|is|remains?|to)\\s+(?:be\\s+|remain\\s+)?)?closed\\b`, 'i');
+  const out = new Map();
+  for (const s of slides) {
+    const title = plain(s.Title), body = plain(s.Body);
+    // Not after an abbreviated month: "Northstar closed Dec. 30" split there loses its date.
+    for (const sentence of `${title}. ${body}`.split(/(?<!\b(?:jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.)(?<=[.!?])\s+/i)) {
+      const m = who.exec(sentence);
+      if (!m) continue;
+      // Up to any reopening after it: "closed 12/30, reopening Thursday 12/31" is closed on the 30th only.
+      const end = m.index + m[0].length, closedPart = sentence.slice(0, end) + sentence.slice(end).split(/\b(?:re-?open\w*|back\s+open|open(?:s|ing)?)\b/i)[0];
+      for (const date of datesIn(closedPart, now)) if (!out.has(date)) out.set(date, { date, title, text: body.slice(0, 400) });
+    }
+  }
+  return [...out.values()].sort((a, b) => a.date.localeCompare(b.date));
+}

@@ -1,0 +1,42 @@
+{
+ "Slides": [
+  {
+   "Name": "Hero Slide Winter 2026 - New Terrain",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "Heavenly Closed 12/30 Due to Winter Storm",
+   "SubTitle": "Stay Safe",
+   "Body": "<div style=\"color: #000000;\">\n<div style=\"color: #000000;\">\n<p><span>Significant snowfall is expected.&nbsp; Please check weather forecasts, road conditions, and Heavenly's latest mountain updates. Terrain availability and mountain operations may change as the storm moves through.&nbsp;</span></p>\n</div>\n</div>"
+  },
+  {
+   "Name": "Pass FY27",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "BUY EARLY & SAVE​",
+   "SubTitle": "We Are So Back",
+   "Body": "Passes are off sale. Purchase your lift tickets 4+ weeks in advance and save up to $80 per lift ticket.<br />"
+  }
+ ],
+ "MobileSlides": [
+  {
+   "Name": "Hero Slide Winter 2026 - Mobile new terrain",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "Heavenly Closed 12/30 Due to Winter Storm",
+   "SubTitle": "Be Safe ",
+   "Body": "<p><span>Significant snowfall is expected. Please check weather forecasts, road conditions, and Heavenly's latest mountain updates. Terrain availability and mountain operations may change as the storm moves through.</span></p>"
+  },
+  {
+   "Name": "Pass FY27 - Mobile",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "BUY EARLY & SAVE​",
+   "SubTitle": "We are so back",
+   "Body": "Passes are off sale. Purchase your lift tickets 4+ weeks in advance and save up to $80 per lift ticket.<br />"
+  }
+ ]
+}

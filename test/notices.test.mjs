@@ -1,0 +1,95 @@
+// Resort closures from the hero slides on each resort's home page (worker/src/notices.js), against the slides all
+// three posted on 2026-12-29 for the next day, which neither the snow report nor the terrain page carried.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { closures, datesIn } from '../worker/src/notices.js';
+import { fixture } from './harness.mjs';
+
+const NOW = Date.parse('2026-12-29T18:00:00-08:00');
+
+test('all three closed on 2026-12-30', () => {
+  for (const [id, name, title] of [['northstar', 'Northstar', 'Northstar Closed Wednesday 12/30'], ['heavenly', 'Heavenly', 'Heavenly Closed 12/30 Due to Winter Storm'],
+    ['kirkwood', 'Kirkwood', 'Kirkwood Mountain Closed 12/30']]) {
+    const c = closures(fixture(`hero-${id}-2026-12-29.json`), name, NOW);
+    assert.deepEqual(c.map(x => x.date), ['2026-12-30'], id);
+    assert.equal(c[0].title, title);
+  }
+  // The pass slides ("BUY EARLY & SAVE") and Kirkwood's "Fresh Snow making for Soft Turns!!!" add nothing.
+});
+
+test('only the resort itself being closed, and only with a date', () => {
+  const slide = (Title, Body = '') => ({ Slides: [{ Title, Body, IsActive: true }] });
+  assert.deepEqual(closures(slide('Heavenly is closed tomorrow due to high winds'), 'Heavenly', NOW), []);
+  assert.deepEqual(closures(slide('Gondola closed 12/30 for maintenance'), 'Heavenly', NOW), []);
+  assert.deepEqual(closures(slide('Storm update', '<p>The mountain will remain closed through 1/1.</p>'), 'Heavenly', NOW).map(x => x.date), ['2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01']);
+  assert.deepEqual(closures(slide('Northstar will be closed December 30–31'), 'Northstar', NOW).map(x => x.date), ['2026-12-30', '2026-12-31']);
+  assert.deepEqual(closures({ Slides: [{ Title: 'Kirkwood Closed 12/30', IsActive: false }] }, 'Kirkwood', NOW), []);
+});
+
+// From PR-Agent's review of #30: an abbreviated month ending a "sentence", words starting like a month, and times.
+test('abbreviated months, month-like words and times', () => {
+  const slide = Title => ({ Slides: [{ Title, IsActive: true }] });
+  assert.deepEqual(closures(slide('Northstar closed Dec. 30 due to storm'), 'Northstar', NOW).map(x => x.date), ['2026-12-30']);
+  assert.deepEqual(datesIn('The mountain will be closed, maybe 2 days', NOW), []);
+  assert.deepEqual(datesIn('closed marking 3 lanes', NOW), []);
+  assert.deepEqual(datesIn('closed 12/31 to 4 pm', NOW), ['2026-12-31']);
+  assert.deepEqual(datesIn('closed 12/31 to 9:00 AM', NOW), ['2026-12-31']);
+  // Real month names still count (each in the year nearest the 2026-12-29 read).
+  assert.deepEqual(datesIn('closed Sept 3 and May 2', NOW), ['2026-09-03', '2027-05-02']);
+});
+
+test('a reopening date in the same sentence stays open', () => {
+  const slide = Title => ({ Slides: [{ Title, IsActive: true }] });
+  assert.deepEqual(closures(slide('Northstar will be closed 12/30, reopening Thursday 12/31.'), 'Northstar', NOW).map(x => x.date), ['2026-12-30']);
+  assert.deepEqual(closures(slide('Heavenly is closed 12/30 and will open 12/31'), 'Heavenly', NOW).map(x => x.date), ['2026-12-30']);
+});
+
+test('"through" counts from today in Pacific time, PDT included', () => {
+  // 12:30 AM PDT on 4/1 is 7:30 UTC; a fixed UTC−8 made it still 3/31 and added that day.
+  assert.deepEqual(datesIn('closed through 4/2', Date.parse('2027-04-01T00:30:00-07:00')), ['2027-04-01', '2027-04-02']);
+});
+
+test('an explicit year is kept', () => {
+  assert.deepEqual(datesIn('Northstar closed 12/30/2025', NOW), ['2025-12-30']);
+  assert.deepEqual(datesIn('Northstar closed 12/30/25', NOW), ['2025-12-30']);
+  assert.deepEqual(datesIn('closed 2/30/2027', NOW), []);
+  assert.deepEqual(datesIn('Northstar closed December 30, 2025', NOW), ['2025-12-30']);
+  assert.deepEqual(datesIn('Northstar closed Dec. 30, 2025', NOW), ['2025-12-30']);
+  assert.deepEqual(datesIn('closed Dec 30 1500 hrs', NOW), ['2026-12-30']);
+  // No year: a day the month doesn't have is dropped, not rolled over.
+  assert.deepEqual(datesIn('closed 4/31', NOW), []);
+  assert.deepEqual(datesIn('closed 2/30', NOW), []);
+  assert.deepEqual(datesIn('closed 4/30–31', NOW), ['2027-04-30']);
+  // 2/29 only in a leap year: none of 2025–2027 has one, while in February 2028 it's that week.
+  assert.deepEqual(datesIn('closed 2/29', NOW), []);
+  assert.deepEqual(datesIn('closed 2/29', Date.parse('2028-02-20T12:00:00-08:00')), ['2028-02-29']);
+  assert.deepEqual(datesIn('closed 12/31/2026 - 1/1/2027', NOW), ['2026-12-31', '2027-01-01']);
+});
+
+test('dash entities in the slide HTML', () => {
+  const slide = Body => ({ Slides: [{ Title: 'Storm update', Body, IsActive: true }] });
+  assert.deepEqual(closures(slide('<p>Northstar will be closed December 30&ndash;31.</p>'), 'Northstar', NOW).map(x => x.date), ['2026-12-30', '2026-12-31']);
+  assert.deepEqual(closures(slide('<p>Northstar will be closed 12/30&#8211;1/1.</p>'), 'Northstar', NOW).map(x => x.date), ['2026-12-30', '2026-12-31', '2027-01-01']);
+  assert.deepEqual(closures(slide('<p>Northstar will be closed 12/30&#x2014;12/31.</p>'), 'Northstar', NOW).map(x => x.date), ['2026-12-30', '2026-12-31']);
+  // A malformed entity stays as it is instead of throwing.
+  assert.deepEqual(closures(slide('<p>Northstar will be closed 12/30 &#99999999;</p>'), 'Northstar', NOW).map(x => x.date), ['2026-12-30']);
+});
+
+test('dates', () => {
+  assert.deepEqual(datesIn('closed 12/30 - 1/1', NOW), ['2026-12-30', '2026-12-31', '2027-01-01']);
+  assert.deepEqual(datesIn('closed on Wednesday, December 30', NOW), ['2026-12-30']);
+  // Read on 1/2, 12/30 is the year before.
+  assert.deepEqual(datesIn('closed 12/30', Date.parse('2027-01-02T08:00:00-08:00')), ['2026-12-30']);
+});
+
+test("the card's flag, for that day only", async () => {
+  const { loadPage } = await import('./harness.mjs');
+  const page = loadPage(), r = page.RESORTS.find(x => x.id === 'northstar');
+  page.data.resorts = { northstar: { closed: closures(fixture('hero-northstar-2026-12-29.json'), 'Northstar', NOW) } };
+  assert.match(page.closedFlag(r, '2026-12-30'), /🚫 Northstar closed .*Northstar Closed Wednesday 12\/30<\/b> Northstar will be closed on Wednesday/s);
+  assert.match(page.closedFlag(r, '2026-12-30'), /href="https:\/\/www\.northstarcalifornia\.com\/"/);
+  assert.equal(page.closedFlag(r, '2026-12-31'), '');
+  // An answer from before the Worker read home pages has no `closed`.
+  page.data.resorts = { northstar: {} };
+  assert.equal(page.closedOn('northstar', '2026-12-30'), null);
+});

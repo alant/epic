@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { closures } from './notices.js';
 
 // epic-api: the small backend for epic.ahtang.com. It fetches sources a browser can't read directly
 // (no CORS headers) and serves them as JSON:
@@ -20,11 +21,11 @@ import { DurableObject } from 'cloudflare:workers';
 const ORIGINS = [/^https:\/\/epic\.ahtang\.com$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 const UA = 'epic.ahtang.com (+https://epic.ahtang.com; conditions page)';
 // Bump SHAPE when an answer's JSON shape changes, so the Refresher drops stored answers from the old code at once.
-const SHAPE = 16;
+const SHAPE = 17;
 // How long an answer counts as fresh: the full TTL for any 200, even a partial one (retrying every minute because one
 // TomTom leg keeps failing would multiply TomTom calls ~10x and use up the daily quota), 60 s for a full failure.
 const ttlOf = (kind, status) => status === 200 ? TTL[kind] : 60;
-// resorts: 9 requests to the resort sites per refresh (2 pages and a camera check each), ~1,300 a day in all.
+// resorts: 12 requests to the resort sites per refresh (3 pages and a camera check each), ~1,700 a day in all.
 const TTL = { road: 300, drive: 600, resorts: 600 };  // seconds; drive: 8 TomTom calls per refresh, ~1,150 a day (free tier 2,500); a detour leg adds one, so 16 at most (~2,300)
 
 // ---------- CHP incidents ----------
@@ -246,13 +247,14 @@ const RESORT_SITES = { northstar: 'www.northstarcalifornia.com', heavenly: 'www.
 // Peak. Brown Rice still answers for "heavenlysnowstake", with its offline image, but the resort doesn't use it.
 const STAKES = { northstar: 'northstarsnowstake', kirkwood: 'kirkwoodsnowstake' };
 async function resortPage(id, page) {
-  const url = `https://${RESORT_SITES[id]}/the-mountain/mountain-conditions/${page}.aspx`;
+  const url = page ? `https://${RESORT_SITES[id]}/the-mountain/mountain-conditions/${page}.aspx` : `https://${RESORT_SITES[id]}/`;
   // 10 s: the resorts go one after another, so a refresh with every site hanging takes ~30 s, under the page's 45 s.
   const res = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(10000) });
-  if (!res.ok) throw new Error(`${id} ${page}: HTTP ${res.status} from ${url}`);
+  const what = page || 'home page';
+  if (!res.ok) throw new Error(`${id} ${what}: HTTP ${res.status} from ${url}`);
   const html = await res.text();
   if (/system cannot process your request/i.test(html.slice(0, 5000)))
-    throw new Error(`${id} ${page}: Akamai block page from ${url} (it blocks browser-like User-Agents; check UA in worker/src/index.js)`);
+    throw new Error(`${id} ${what}: Akamai block page from ${url} (it blocks browser-like User-Agents; check UA in worker/src/index.js)`);
   return { html, url };
 }
 // The JSON object assigned to FR.<name>, cut out by matching braces (the page assigns some names twice; the last
@@ -335,6 +337,12 @@ async function terrain(id) {
     groomed: trails.filter(t => t.IsGroomed).length, hours: hrs.hours, hoursOther: hrs.other,
   };
 }
+// Closures the resort announces on its home page (notices.js): [{ date, title, text }], [] when there are none.
+const RESORT_NAMES = { northstar: 'Northstar', heavenly: 'Heavenly', kirkwood: 'Kirkwood' };
+async function homeNotices(id) {
+  const { html, url } = await resortPage(id, '');
+  return closures(embedded(html, 'Hero', url), RESORT_NAMES[id]);
+}
 // 'live' (a JPEG), 'offline' (Brown Rice's "scheduled to be offline" PNG, which it serves with a 200), 'error', or
 // 'none' for a resort without a stake camera.
 async function stake(id) {
@@ -346,11 +354,12 @@ async function stake(id) {
 }
 async function resorts() {
   const out = {}, errors = [];
-  // One resort at a time (3 requests in parallel each), so the resort sites never see a burst from us.
+  // One resort at a time (4 requests in parallel each), so the resort sites never see a burst from us.
   for (const id of Object.keys(RESORT_SITES)) {
-    const [rep, ter, cam] = await Promise.allSettled([snowReport(id), terrain(id), stake(id)]);
-    out[id] = { report: rep.value ?? null, terrain: ter.value ?? null, stake: cam.value?.url ?? null, stakeStatus: cam.value?.status ?? 'error', at: Date.now() };
-    for (const r of [rep, ter]) if (r.reason) errors.push(r.reason.message || String(r.reason));
+    const [rep, ter, cam, home] = await Promise.allSettled([snowReport(id), terrain(id), stake(id), homeNotices(id)]);
+    out[id] = { report: rep.value ?? null, terrain: ter.value ?? null, stake: cam.value?.url ?? null, stakeStatus: cam.value?.status ?? 'error',
+      closed: home.value ?? null, at: Date.now() };
+    for (const r of [rep, ter, home]) if (r.reason) errors.push(r.reason.message || String(r.reason));
     // A camera failure is only logged (Workers observability), not listed in `errors`: the page reports those to
     // Sentry, and a flaky camera isn't worth an alert. The card shows "Stake cam not responding".
     if (cam.reason) console.error(`${id} stake: ${cam.reason.message || cam.reason}`);
@@ -461,8 +470,8 @@ function keepGoodRoad(v, prev) {
   return v;
 }
 
-// Same for /v1/resorts, per resort and part: a failed snow report keeps the previous one for 6 hours (resorts post it
-// once or twice a day), a failed terrain read for 30 minutes (lift holds change by the minute). `at` stays the time
+// Same for /v1/resorts, per resort and part: a failed snow report or home page keeps the previous one for 6 hours
+// (resorts post them once or twice a day), a failed terrain read for 30 minutes (lift holds change by the minute). `at` stays the time
 // the kept part was read, so the page can show how old it is.
 function keepGoodResorts(v, prev) {
   const p = prev?.body?.resorts, b = v.body?.resorts;
@@ -473,6 +482,9 @@ function keepGoodResorts(v, prev) {
     const oAt = part => o[part + 'At'] ?? o.at;
     if (!r.report && o.report && Date.now() - oAt('report') < 6 * 3600e3) { r.report = o.report; r.reportAt = oAt('report'); }
     if (!r.terrain && o.terrain && Date.now() - oAt('terrain') < 30 * 60e3) { r.terrain = o.terrain; r.terrainAt = oAt('terrain'); }
+    // A failed home page keeps the closures read before for 6 hours, like the snow report: a closure is posted the day
+    // before and doesn't change by the minute.
+    if (!r.closed && o.closed && Date.now() - oAt('closed') < 6 * 3600e3) { r.closed = o.closed; r.closedAt = oAt('closed'); }
   }
   if (Object.values(b).some(r => r.report || r.terrain)) v.status = 200;
   return v;

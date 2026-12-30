@@ -1,0 +1,42 @@
+{
+ "Slides": [
+  {
+   "Name": "Winter - Snow Alert",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "Northstar Closed Wednesday 12/30",
+   "SubTitle": "Operations Update",
+   "Body": "<p>Northstar will be closed on Wednesday, December 30 due to the expected severe weather. Blizzard conditions are expected over the next few days, so please plan ahead, travel safely, and check the Lift &amp; Terrain Status for the latest operational updates throughout the storm.&nbsp;</p>"
+  },
+  {
+   "Name": "Pass FY27",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "BUY EARLY & SAVE​",
+   "SubTitle": "Your Northstar Escape Is Waiting",
+   "Body": "Passes are off sale. Purchase your lift tickets 4+ weeks in advance and save up to $80 per lift ticket."
+  }
+ ],
+ "MobileSlides": [
+  {
+   "Name": "Winter - Snow Alert - Mobile",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "Northstar Closed Wednesday 12/30",
+   "SubTitle": "Operations Update",
+   "Body": "<p>Northstar will be closed on Wednesday, December 30 due to the expected severe weather. Blizzard conditions are expected over the next few days, so please plan ahead, travel safely, and check the Lift &amp; Terrain Status for the latest operational updates throughout the storm.&nbsp;</p>"
+  },
+  {
+   "Name": "Pass FY27 - Mobile",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "BUY EARLY & SAVE​",
+   "SubTitle": "Your Northstar Escape Awaits",
+   "Body": "Passes are off sale. Purchase your lift tickets 4+ weeks in advance and save up to $80 per lift ticket."
+  }
+ ]
+}

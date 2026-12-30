@@ -1,0 +1,60 @@
+{
+ "Slides": [
+  {
+   "Name": "Hero Slide",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "Kirkwood Mountain Closed 12/30 ",
+   "SubTitle": "Kirkwood will be closed due to extreme weather.",
+   "Body": "<span style=\"background-color: #ffffff;\">Kirkwood will be closed Wednesday 12/30 due to extreme weather. Mountain teams will be out working hard to safely open the mountain. Stay tuned.</span>"
+  },
+  {
+   "Name": "Pass FY27",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "BUY EARLY & SAVE!",
+   "SubTitle": "The powder is coming & The peaks are waiting",
+   "Body": "Passes are off sale. Purchase your lift tickets in advance and save. The powder is coming, make sure you do not miss out."
+  },
+  {
+   "Name": "Hero Slide - SRS",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "Fresh Snow making for Soft Turns!!!",
+   "SubTitle": "",
+   "Body": "Come learn on some of the best beginner and intermediate terrain in Tahoe.&nbsp;<span data-teams=\"true\">Timber Creek beginner terrain off Chair 9 is open, with wide-open green runs and High Sierra views waiting to be explored.</span>"
+  }
+ ],
+ "MobileSlides": [
+  {
+   "Name": "Hero Slide - Mobile",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "Kirkwood Mountain will be closed 12/30 due to extreme weather.",
+   "SubTitle": "Kirkwood closed 12/30",
+   "Body": "<div style=\"color: #000000;\"><span style=\"background-color: #ffffff; color: #000000;\">Kirkwood Mountain will be closed 12/30 due to extreme weather. Our mountain teams are working hard to keep everyone safe.&nbsp;</span></div>"
+  },
+  {
+   "Name": "Pass FY27 - Mobile",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "BUY EARLY & SAVE!​",
+   "SubTitle": "All eyes on the Snow Forecast",
+   "Body": "Passes are off sale. Purchase your lift tickets in advance and save. The powder is coming, make sure you do not miss out."
+  },
+  {
+   "Name": "Hero Slide - SRS Mobile",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "MORE ROOM TO FIND YOUR TURN",
+   "SubTitle": "",
+   "Body": "Build your skills with a lesson, then keep progressing across the mountain.&nbsp;<span data-teams=\"true\">Timber Creek beginner terrain off Chair 9 is open, with wide-open runs and High Sierra views waiting to be explored.</span>"
+  }
+ ]
+}

@@ -223,6 +223,9 @@
   .days button { display: flex; flex-direction: column; align-items: center; min-width: 58px; padding: 4px 6px; line-height: 1.2; }
   .days button small { color: var(--muted); font-size: 11px; }
   .days button .bo { color: var(--bad); font-size: 10px; font-weight: 600; white-space: nowrap; }
+  .days button .bo.marks { display: inline-flex; align-items: center; gap: 2px; }
+  .days button .bo .mark { width: 14px; height: 14px; margin: 0; vertical-align: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }  /* screen readers only */
   .days button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
   /* Resort cards */
@@ -1704,25 +1707,42 @@ function availableDays() {
   const today = dayKey(Date.now());
   return dailyOf(any.summit).map(d => d.key).filter(k => k >= today);
 }
-// Short blackout label for a day: '' when every resort is fine for the chosen pass(es).
+// A day's blackout in its picker button, which is too small for names: "blackout" when every resort is out for the
+// chosen pass(es), otherwise the badges of the resorts that are (as on the cards and tabs), named in the tooltip and to
+// screen readers. Two-letter codes didn't work: Northstar and Kirkwood read "NO KI" (2026-12-29). '' when none is.
 function dayBlackout(key) {
   const hit = RESORTS.filter(r => blockedPasses(r.id, key).length);
   if (!hit.length) return '';
-  return hit.length === RESORTS.length ? t('blackout') : hit.map(r => r.name.slice(0, 2).toUpperCase()).join(' ');
+  if (hit.length === RESORTS.length) return `<span class="bo">⛔ ${esc(t('blackout'))}</span>`;
+  const names = t('Blackout at {resorts}', { resorts: hit.map(r => r.name).join(t(', ')) });
+  return `<span class="bo marks" title="${esc(names)}">⛔${hit.map(r => markHtml(r.id)).join('')}<span class="sr">${esc(names)}</span></span>`;
 }
 function renderDays() {
   const days = availableDays();
   if (!days.length) { $('days').innerHTML = ''; return; }
   if (!state.day || !days.includes(state.day)) state.day = hourOf(Date.now()) < 14 ? days[0] : days[1] || days[0];
   $('days').innerHTML = days.map(k => {
-    const bo = dayBlackout(k);
+    // Every resort closed that day says so instead of the blackout, which doesn't matter then.
+    const bo = dayBlackout(k), shut = RESORTS.every(r => closedOn(r.id, k));
     return `<button type="button" data-day="${k}" aria-pressed="${k === state.day}">
-    <b>${esc(dayName(k))}</b><small>${mdFmt.format(noon(k))}</small>${bo ? `<span class="bo">⛔ ${esc(bo)}</span>` : ''}</button>`;
+    <b>${esc(dayName(k))}</b><small>${mdFmt.format(noon(k))}</small>${shut ? `<span class="bo">🚫 ${esc(t('closed'))}</span>` : bo}</button>`;
   }).join('');
 }
 $('days').addEventListener('click', e => { const b = e.target.closest('button[data-day]'); if (b) { state.day = b.dataset.day; renderAll(); } });
 
 // ---------- rendering: resort cards ----------
+// The resort's own closure notice for a day, from the hero slides on its home page (the Worker's `closed`, e.g.
+// "Northstar Closed Wednesday 12/30" on 2026-12-29): { date, title, text } or null.
+const closedOn = (id, key) => (data.resorts?.[id]?.closed || []).find(c => c.date === key) || null;
+const homeUrl = r => new URL(r.links['Snow report']).origin + '/';
+// It heads the card in red, in the resort's own words (English, as posted), and takes the place of the blackout and
+// wind-hold flags, which say nothing on a day the resort is closed.
+function closedFlag(r, key) {
+  const c = closedOn(r.id, key);
+  if (!c) return '';
+  return `<div class="flag bad">🚫 ${esc(t('{resort} closed {day}', { resort: r.name, day: dayName(key) }))}<small><span lang="en"><b>${esc(c.title)}</b>${c.text ? ` ${esc(c.text)}` : ''}</span>
+    <a href="${esc(homeUrl(r))}" target="_blank" rel="noopener">${esc(t('Resort site'))} ↗</a></small></div>`;
+}
 function passFlag(r, key) {
   const blocked = blockedPasses(r.id, key);
   if (!blocked.length) return '';
@@ -1805,8 +1825,8 @@ function renderCards() {
     const [icon, words] = wx(s?.code);
     return `<article class="panel card" style="--rc:var(--${r.id})">
       <h3>${markHtml(r.id)}${esc(r.name)} <small>${esc(t('summit {s} · base {b}', { s: elev(r.summit.ft), b: elev(r.base.ft) }))}</small></h3>
-      ${state.day ? passFlag(r, state.day) : ''}
-      ${risk === 'high' ? holdFlag(s, dn) : ''}
+      ${state.day && closedOn(r.id, state.day) ? closedFlag(r, state.day) : `${state.day ? passFlag(r, state.day) : ''}
+      ${risk === 'high' ? holdFlag(s, dn) : ''}`}
       <div class="statwrap"><div class="stats">
         <div class="stat"><div class="k">${esc(t('Measured snow, last 24h'))}${snowFn()}</div>
           <div class="v">${c24 ? signed(whole(c24.delta)) : '–'}<small> ${esc(lenU())}</small>${c24?.delta < 0 && !(w24?.delta > 0) ? ` <small class="nw">${esc(t('settling, no new snow'))}</small>` : ''}</div>
@@ -1840,13 +1860,13 @@ function renderGrid() {
       const s = dayStats(r.id, k), d = s?.daily, b = s?.baseDaily;
       if (!d) return '<td></td>';
       const risk = riskOf(s.gust, s.hold);
-      const blocked = blockedPasses(r.id, k);
-      return `<td data-day="${k}" class="${k === state.day ? 'sel' : ''} ${blocked.length && selPass() ? 'blk' : ''}"${blocked.length ? ` title="${esc(t('Blackout for:') + ' ' + blocked.map(p => t(p.name)).join(t(', ')))}"` : ''}><span class="ic" title="${esc(wx(s.baseCode)[1])}">${wx(s.baseCode)[0]}</span><br>
+      const blocked = blockedPasses(r.id, k), shut = closedOn(r.id, k);
+      return `<td data-day="${k}" class="${k === state.day ? 'sel' : ''} ${!shut && blocked.length && selPass() ? 'blk' : ''}"${shut ? ` title="${esc(shut.title)}"` : blocked.length ? ` title="${esc(t('Blackout for:') + ' ' + blocked.map(p => t(p.name)).join(t(', ')))}"` : ''}><span class="ic" title="${esc(wx(s.baseCode)[1])}">${wx(s.baseCode)[0]}</span><br>
         <span class="sn ${d.snow >= 6 ? 'big' : ''}">${inch(d.snow)}${lenShort()}</span>
         ${s.gust != null ? `<span class="gu risk-${risk}">${spd(s.gust)} ${spdU()}</span>` : ''}
         <span class="tp">${b ? degPair(b.hi, b.lo) : ''}</span>
         ${b && b.rain >= 0.05 ? `<span class="rn">${esc(t('rain {n}', { n: inch(b.rain) + lenShort() }))}</span>` : ''}
-        ${blocked.length ? `<span class="bo">⛔ ${esc(selPass() ? t('blackout') : t('{n} passes', { n: blocked.length }))}</span>` : ''}</td>`;
+        ${shut ? `<span class="bo">🚫 ${esc(t('closed'))}</span>` : blocked.length ? `<span class="bo">⛔ ${esc(selPass() ? t('blackout') : t('{n} passes', { n: blocked.length }))}</span>` : ''}</td>`;
     }).join('') + '</tr>';
   }
   $('grid').innerHTML = html + '</tbody>';
@@ -3027,11 +3047,13 @@ async function buildImage(mode) {
       text(bits.join(' · '), P + 20, 25, 500, '#14202b', W - 2 * P - 40);
       const ter = data.resorts?.[r.id]?.terrain, facts = [resortFacts(r.id), ter && t('Trails {a}/{b} open', { a: ter.trails[0], b: ter.trails[1] })].filter(Boolean);
       if (facts.length) text(`${t('Resort report')}: ${facts.join(' · ')}`, P + 20, 23, 400, '#14202b', W - 2 * P - 40);
+      const shut = closedOn(r.id, day);
+      if (shut) text(`🚫 ${t('{resort} closed {day}', { resort: r.name, day: dn })}: ${shut.title}`, P + 20, 25, 700, '#c62828', W - 2 * P - 40);
       if (holdsToday(r.id).length) text('🚡 ' + t('On hold: {lifts}', { lifts: holdsToday(r.id).join(t(', ')) }), P + 20, 23, 700, '#c62828', W - 2 * P - 40);
-      if (risk === 'high') text('💨 ' + t('Wind holds <em>likely</em> {day} {when}', { day: dn, when: holdWhen(st)?.when ?? '' }).replace(/<\/?em>/g, ''), P + 20, 25, 700, '#c62828', W - 2 * P - 40);
+      if (risk === 'high' && !shut) text('💨 ' + t('Wind holds <em>likely</em> {day} {when}', { day: dn, when: holdWhen(st)?.when ?? '' }).replace(/<\/?em>/g, ''), P + 20, 25, 700, '#c62828', W - 2 * P - 40);
       if (st) text(`${wx(st.code)[0]} ${wx(st.code)[1]} · ${t('base {b} · summit {s} (high / low, 9–4)', { b: degPair(st.hi, st.lo), s: degPair(st.summitHi, st.summitLo) })}${st.baseRain >= 0.05 ? ' · ' + t('rain at base {n}', { n: snow(st.baseRain) }) : ''}`, P + 20, 23, 400, '#5b6875', W - 2 * P - 40);
       const blocked = blockedPasses(r.id, day);
-      if (blocked.length) text('⛔ ' + (selPass() ? t('{pass} is not valid here {day}', { pass: t(selPass().name), day: dn }) : `${t('Blackout {day} for:', { day: dn })} ${blocked.map(p => t(p.name)).join(t(', '))}`), P + 20, 22, 600, '#c62828', W - 2 * P - 40);
+      if (blocked.length && !shut) text('⛔ ' + (selPass() ? t('{pass} is not valid here {day}', { pass: t(selPass().name), day: dn }) : `${t('Blackout {day} for:', { day: dn })} ${blocked.map(p => t(p.name)).join(t(', '))}`), P + 20, 22, 600, '#c62828', W - 2 * P - 40);
       for (const x of data.routes.filter(x => x.resort === r.id)) {
         text(`${x.name}${x.incidents?.length ? ' · ⚠ ' + t('CHP incidents near this route ({n})', { n: x.incidents.length }) : ''}`, P + 20, 21, 600, '#5b6875');
         for (const dir of ['up', 'home']) {
@@ -3189,11 +3211,12 @@ async function buildBrief() {
     if (c24) facts.push(`${t('Measured snow, last 24h')} ${signed(whole(c24.delta))} ${lenU()}${rf ? '' : ' · ' + t('depth {n}', { n: `${whole(c24.now)} ${lenU()}` })}`);
     put(facts.join(' · '), x0, y + 172, 25, 500, '#14202b', W - 2 * P - 60);
     // Warnings: wind holds, blackout, NWS alerts.
-    const warn = [];
-    if (risk === 'high') warn.push('💨 ' + t('Wind holds <em>likely</em> {when}', { when: holdWhen(st)?.when ?? '' }).replace(/<\/?em>/g, ''));
+    const warn = [], shut = closedOn(r.id, day);
+    if (shut) warn.push('🚫 ' + t('Closed {day}', { day: dayName(day) }));
+    if (risk === 'high' && !shut) warn.push('💨 ' + t('Wind holds <em>likely</em> {when}', { when: holdWhen(st)?.when ?? '' }).replace(/<\/?em>/g, ''));
     if (holdsToday(r.id).length) warn.push('🚡 ' + (holdsToday(r.id).length === 1 ? t('1 lift on hold') : t('{n} lifts on hold', { n: holdsToday(r.id).length })));
     if (st?.baseRain >= 0.05) warn.push('🌧 ' + t('rain at base {n}', { n: snow(st.baseRain) }));
-    if (blocked.length) warn.push('⛔ ' + (selPass() ? t('{pass} blackout', { pass: t(selPass().name) }) : t('Blackout: {n} passes', { n: blocked.length })));
+    if (blocked.length && !shut) warn.push('⛔ ' + (selPass() ? t('{pass} blackout', { pass: t(selPass().name) }) : t('Blackout: {n} passes', { n: blocked.length })));
     for (const al of alerts.slice(0, 1)) warn.push('⚠ ' + t(al.event));
     // The line under the numbers: warnings when there are any, otherwise the route and its pass weather.
     const rt0 = data.routes.filter(x2 => x2.resort === r.id)[0], pw0 = rt0 && passNow((ROUTE_PASSES[rt0.id] || [])[0]);
