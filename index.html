@@ -2226,12 +2226,13 @@ const detourRoads = d => { const list = d.hits?.roads?.length ? d.hits.roads : d
 const detourBlocked = d => d.detour && (d.hits?.length > 0 || d.hits?.avoid?.length > 0);
 // A route's other way in (`alt` in routes.json), shown on its card only while this way is closed, held or blocked in
 // either direction: then TomTom offers no detour (Caltrans' closure wins over its time, or it finds no route at all),
-// so on a Carson Spur closure Kirkwood's card would say only 🚧.
+// so on a Carson Spur closure Kirkwood's card would say only 🚧. Not for a direction it's shut in too: offering a way
+// that's closed as well is no help (2026-12-29, both ways listed with the way from the east closed both ways).
 const altOf = r => data.alts?.find(a => a.alt === r.id);
 const wayShut = (r, dir) => { const d = drv(r.id, dir); return !!(d?.closed || d?.noRoute || d?.usual?.blocked); };
-const altShown = r => { const a = altOf(r); return a && (wayShut(r, 'up') || wayShut(r, 'home')) ? a : null; };
-// The directions this way is shut in, the ones the other way is shown for.
-const altDirs = r => ['up', 'home'].filter(d => wayShut(r, d));
+// The directions this way is shut in and the other way isn't, the ones the other way is shown for.
+const altDirs = r => { const a = altOf(r); return a ? ['up', 'home'].filter(d => wayShut(r, d) && !wayShut(a, d)) : []; };
+const altShown = r => altDirs(r).length ? altOf(r) : null;
 const ALT_HEAD = { up: 'Other way in: {route}', home: 'Other way home: {route}', 'up,home': 'Other way in and home: {route}' };
 const ALT_WHY = { up: '{route} is shut going up', home: '{route} is shut coming home', 'up,home': '{route} is shut both ways' };
 // One direction of one route: chain-control level and live drive time.
