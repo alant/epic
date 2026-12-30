@@ -36,10 +36,11 @@ test("Kirkwood's card offers the way in from the east while the Carson Spur is c
   assert.match(page.driveHtml(alt, 'up'), /2 h 40 min/);
 });
 
-test('on 2026-12-26 the closure ran past Kirkwood over Carson Pass, so the way in from the east was closed too', () => {
+test('on 2026-12-26 the closure ran past Kirkwood over Carson Pass, so the way in from the east was closed too and is not offered', () => {
   const kirkwood = roads(null, fixture('lcs-d10-2026-12-26.json'));
-  assert.equal(page.altShown(kirkwood)?.id, 'kirkwood-east');
-  assert.match(page.driveHtml(data.alts[0], 'up'), /🚧/);
+  assert.equal(kirkwood.closedUp, true);
+  assert.equal(data.alts[0].closedUp, true);
+  assert.equal(page.altShown(kirkwood), null);
 });
 
 test('and only then', () => {
