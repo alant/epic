@@ -1367,18 +1367,20 @@ function matchRoads() {
       const t0 = Math.min(a.since || Infinity, b.since || Infinity), since = Number.isFinite(t0) ? t0 : null, ends = [{ ...a, since, span: true }, { ...b, since, span: true }];
       const cut = cps => [...cps.filter(c => c.along < a.along - 300 || c.along > b.along + 300), ...ends].sort((m, n) => m.along - n.along);
       r.segs = overlay(r.segs, a.along, b.along, L); r.homeSegs = overlay(r.homeSegs, a.along, b.along, L);
-      // Going up, a's level ran on past b to the next station that way, and coming home b's ran back past a; on a road
-      // around the lake that's all closed on the map, though Caltrans closes just the pair ("closed from Emerald Bay to
-      // Bliss Park", 2026-12-29). There those overhangs are left to the other direction's level (bothWays()).
-      // Not when the far station is itself at that level facing on (its own checkpoint, going up at b or coming home
-      // at a): then the next stretch is held or closed in its own right. Read before cut() below replaces those stations.
-      if (r.area) {
-        const own = (cps, x) => cps.some(c => c.along === x && c.s === L);
-        const up = !own(r.controls, b.along) && r.segs.find(g => g.a === b.along && g.s === L);
-        const home = !own(r.homeControls, a.along) && r.homeSegs.find(g => g.b === a.along && g.s === L);
-        if (up) r.segs = overlay(r.segs, up.a, up.b, null);
-        if (home) r.homeSegs = overlay(r.homeSegs, home.a, home.b, null);
-      }
+      // Going up, a's level ran on past b to the next station that way, and coming home b's ran back past a, though
+      // Caltrans holds or closes just the pair: on 2026-12-29 US-50 was held from Echo Summit (east) to Chiapa and Meyers
+      // (west), and going up showed Held from Echo Summit through South Lake Tahoe to Heavenly, with coming home Held
+      // from Echo Summit down to Twin Bridges; around the lake the map showed more closed than "closed from Emerald Bay
+      // to Bliss Park" (same day). So those overhangs take the other direction's level there (on a lake road,
+      // bothWays() then gives the same). Not when the far station is itself at that level facing on (its own
+      // checkpoint, going up at b or coming home at a): then the next stretch is held or closed in its own right. Read
+      // before cut() below replaces those stations.
+      const own = (cps, x) => cps.some(c => c.along === x && c.s === L);
+      const up = !own(r.controls, b.along) && r.segs.find(g => g.a === b.along && g.s === L);
+      const home = !own(r.homeControls, a.along) && r.homeSegs.find(g => g.b === a.along && g.s === L);
+      const upSegs = r.segs;
+      if (up) r.segs = fill(r.segs, up.a, up.b, r.homeSegs);
+      if (home) r.homeSegs = fill(r.homeSegs, home.a, home.b, upSegs);
       r.controls = cut(r.controls); r.homeControls = cut(r.homeControls);
     }
     r.worst = r.controls.reduce((m, c) => Math.max(m, c.s), r.controls.length ? 0 : -1);
@@ -1509,6 +1511,11 @@ function overlay(segs, a, b, s) {
     if (g.b > b) out.push({ ...g, a: b });
   }
   return out.sort((x, y) => x.a - y.a);
+}
+// Segments with [a, b] replaced by the levels `from` has there.
+function fill(segs, a, b, from) {
+  for (const g of from) if (g.b > a && g.a < b) segs = overlay(segs, Math.max(a, g.a), Math.min(b, g.b), g.s);
+  return segs;
 }
 // `mixed`: the list also has closures from Caltrans' text, so every entry names its source; otherwise all come from the
 // lane closure feed and none needs to.
