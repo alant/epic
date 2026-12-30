@@ -26,6 +26,18 @@ test('only the resort itself being closed, and only with a date', () => {
   assert.deepEqual(closures({ Slides: [{ Title: 'Kirkwood Closed 12/30', IsActive: false }] }, 'Kirkwood', NOW), []);
 });
 
+// From PR-Agent's review of #30: an abbreviated month ending a "sentence", words starting like a month, and times.
+test('abbreviated months, month-like words and times', () => {
+  const slide = Title => ({ Slides: [{ Title, IsActive: true }] });
+  assert.deepEqual(closures(slide('Northstar closed Dec. 30 due to storm'), 'Northstar', NOW).map(x => x.date), ['2026-12-30']);
+  assert.deepEqual(datesIn('The mountain will be closed, maybe 2 days', NOW), []);
+  assert.deepEqual(datesIn('closed marking 3 lanes', NOW), []);
+  assert.deepEqual(datesIn('closed 12/31 to 4 pm', NOW), ['2026-12-31']);
+  assert.deepEqual(datesIn('closed 12/31 to 9:00 AM', NOW), ['2026-12-31']);
+  // Real month names still count (each in the year nearest the 2026-12-29 read).
+  assert.deepEqual(datesIn('closed Sept 3 and May 2', NOW), ['2026-09-03', '2027-05-02']);
+});
+
 test('dates', () => {
   assert.deepEqual(datesIn('closed 12/30 - 1/1', NOW), ['2026-12-30', '2026-12-31', '2027-01-01']);
   assert.deepEqual(datesIn('closed on Wednesday, December 30', NOW), ['2026-12-30']);

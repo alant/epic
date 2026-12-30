@@ -20,7 +20,8 @@ function dayOf(mon, day, now) {
 // "December 30 through January 1", "December 30-31"), up to a week, and from today for "closed through 1/1".
 export function datesIn(text, now = Date.now()) {
   const found = [];
-  const re = /\b(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/gi;
+  // Month names in full or the usual abbreviations only: a 3-letter prefix and any letters read "maybe 2" as May 2.
+  const re = /\b(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?\b|\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/gi;
   for (let m; (m = re.exec(text));) {
     const mon = m[1] ? +m[1] - 1 : MONTHS.findIndex(x => x.startsWith(m[3].toLowerCase().slice(0, 3)));
     const day = +(m[2] ?? m[4]);
@@ -31,7 +32,8 @@ export function datesIn(text, now = Date.now()) {
   const out = [];
   for (let i = 0; i < found.length; i++) {
     const f = found[i], after = text.slice(f.end);
-    const bare = after.match(/^\s*(?:-|–|—|to|through|thru)\s*(\d{1,2})\b(?!\/)/i);
+    // Not a time: "closed 12/1 to 4 pm" or "to 9:00 AM" is one day, not Dec 1–4.
+    const bare = after.match(/^\s*(?:-|–|—|to|through|thru)\s*(\d{1,2})\b(?!\/|:|\s*[ap]\.?m\b)/i);
     const next = found[i + 1];
     let last = null;
     if (next && /^\s*(?:-|–|—|to|through|thru)\s*$/i.test(text.slice(f.end, next.at))) { last = next.key; i++; }
@@ -58,7 +60,8 @@ export function closures(hero, name, now = Date.now()) {
   const out = new Map();
   for (const s of slides) {
     const title = plain(s.Title), body = plain(s.Body);
-    for (const sentence of `${title}. ${body}`.split(/(?<=[.!?])\s+/)) {
+    // Not after an abbreviated month: "Northstar closed Dec. 30" split there loses its date.
+    for (const sentence of `${title}. ${body}`.split(/(?<!\b(?:jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.)(?<=[.!?])\s+/i)) {
       if (!who.test(sentence)) continue;
       for (const date of datesIn(sentence, now)) if (!out.has(date)) out.set(date, { date, title, text: body.slice(0, 400) });
     }
