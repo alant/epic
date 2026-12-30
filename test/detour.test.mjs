@@ -258,20 +258,20 @@ test('a highway the detour runs along is still filled in', () => {
 function nsHome({ items = [], incidents = [] } = {}) {
   const { northstar } = roads({ cc: fixture('cc-d3-2026-12-28.json'), lcs: [], road: { highways: { 'I-80': [{ items }], 'SR-267': [] }, chp: [] } });
   page.feedCache.lcs3 = [];
-  northstar.incidents = incidents;
+  northstar.incidents = incidents.map(i => i.x.lat ? { ...i, p: page.locate(northstar, i.x.lat, i.x.lon) } : i);
   page.data.drive = { northstar: { home: structuredClone(NS_HOME) } };
   return page.driveHtml(northstar, 'home');
 }
 test("TomTom's block with nothing from Caltrans or CHP says so, Caltrans first (2026-12-28)", () => {
   const html = nsHome();
-  assert.match(html, /Caltrans reports nothing; TomTom finds no way this way/);
+  assert.match(html, /Caltrans reports no closure; TomTom finds no way this way/);
   assert.doesNotMatch(html, /risk-high/);
 });
 test("TomTom's block stays \"looks blocked\" when CHP or Caltrans has something", () => {
   assert.match(nsHome({ incidents: [{ x: { type: '1183-Trfc Collision-Unkn Inj', t: Date.now() } }] }), /this way looks blocked/);
   assert.match(nsHome({ items: ['Is closed from Truckee to Northstar (Nevada Co) - Due to a traffic collision'] }), /this way looks blocked/);
   // A truck-only item doesn't count: cars drive past it.
-  assert.match(nsHome({ items: ['All westbound trucks are required to stop at the brake check area 0.5 mi west of Nyack (Placer Co)'] }), /Caltrans reports nothing/);
+  assert.match(nsHome({ items: ['All westbound trucks are required to stop at the brake check area 0.5 mi west of Nyack (Placer Co)'] }), /Caltrans reports no closure/);
 });
 test('truck screening and CHP assists to Caltrans work leave Caltrans quiet (2026-12-28, live)', () => {
   // What the page had that afternoon: I-80 truck screening, written with a direction first, and CHP standing by at
@@ -279,7 +279,37 @@ test('truck screening and CHP assists to Caltrans work leave Caltrans quiet (202
   const items = ['**For Eastbound Traffic: Eastbound trucks are being screened at Applegate (Placer Co) - Drivers must have maximum chains in their possession in order to proceed - Permit loads are prohibited',
     '**For Westbound Traffic: Westbound trucks are being screened 5 mi west of Reno /at Mogul/ (Washoe Co) - Drivers must have maximum chains in their possession in order to proceed - Permit loads are prohibited'];
   assert.equal(page.truckOnly(items[0]), true);
-  assert.match(nsHome({ items, incidents: [{ x: { type: 'MZP-Assist CT with Maintenance', location: 'I80 E / Applegate Exit', t: Date.now() } }] }), /Caltrans reports nothing/);
+  assert.match(nsHome({ items, incidents: [{ x: { type: 'MZP-Assist CT with Maintenance', location: 'I80 E / Applegate Exit', t: Date.now() } }] }), /Caltrans reports no closure/);
   // A direction lead-in doesn't make a sentence about everyone truck-only.
   assert.equal(page.truckOnly('**For Westbound Traffic: Chains are required on all vehicles except 4-wheel-drive vehicles with snow tires'), false);
+});
+test('truck closures, chain requirements and advisories leave Caltrans quiet (2026-12-29, live)', () => {
+  // I-80's highway text that evening, with Northstar's way home blocked in TomTom and nothing closed or reported on it.
+  const items = ['**For Eastbound Traffic: Is closed eastbound to all tractor-semitrailer combinations at Applegate (Placer Co) - Due to snow - Single drive axle tractor-semitrailers towing double trailers are advised to use an alternate route',
+    'Chains are required on all vehicles except 4-wheel-drive vehicles with snow tires on all 4 wheels from 2.1 mi east of Baxter (Placer Co) to the Nevada State Line',
+    '**For Westbound Traffic: Is closed westbound to all tractor-semitrailer combinations at Truckee (Nevada Co) - Due to snow - Single drive axle tractor-semitrailers towing double trailers are advised to use an alternate route',
+    'Is closed to westbound all tractor-semitrailer combinations at Mogul (Washoe Co) - Due to snow - Single drive axle tractor-semitrailers towing double trailers are advised to use an alternate route',
+    'A high wind advisory is in effect from the Sacramento/Yolo Line to the Placer/Nevada Co line - Travel is not recommended for campers, trailers, or permit loads'];
+  assert.deepEqual(items.map(page.truckOnly), [true, false, true, true, false]);
+  assert.match(nsHome({ items }), /Caltrans reports no closure/);
+  // A closure to everyone still counts.
+  assert.equal(page.truckOnly('Is closed eastbound from Applegate to Truckee (Placer Co) - Due to snow'), false);
+  assert.match(nsHome({ items: [...items, 'Is closed eastbound from Applegate to Truckee (Placer Co) - Due to snow'] }), /this way looks blocked/);
+});
+test('an incident on the other side of the road, or CHP snow duty, leaves Caltrans quiet (2026-12-29, live)', () => {
+  // CHP that evening: an eastbound spinout at Blue Canyon, with TomTom blocking the way home (westbound).
+  const spin = dir => ({ x: { type: 'SPINOUT', location: `${dir} Jwo Blue Canyon`, desc: `${dir} JEO WHITMORE`, lat: 39.273467, lon: -120.713725, t: Date.now() } });
+  const snow = { x: { type: 'SNOW Information', location: '51121 Donner Pass Rd', desc: '**191-S16/70-CZP1** KVCT', lat: 39.316381, lon: -120.442656, t: Date.now() } };
+  assert.match(nsHome({ incidents: [spin('Eb'), snow] }), /Caltrans reports no closure/);
+  assert.match(nsHome({ incidents: [spin('Wb')] }), /this way looks blocked/);
+  // Both sides, or no side named: it counts.
+  assert.match(nsHome({ incidents: [{ x: { ...spin('Eb').x, desc: 'WB JEO WHITMORE' } }] }), /this way looks blocked/);
+  assert.match(nsHome({ incidents: [{ x: { ...spin('').x, location: 'I80 / Blue Canyon', desc: '' } }] }), /this way looks blocked/);
+  // CHP's highway letter names the side too: "I80 E" is the other side going home, and "I80 W" with "EB" in the
+  // description is both.
+  assert.match(nsHome({ incidents: [{ x: { ...spin('').x, location: 'I80 E / Blue Canyon', desc: '' } }] }), /Caltrans reports no closure/);
+  assert.match(nsHome({ incidents: [{ x: { ...spin('').x, location: 'I80 W / Blue Canyon', desc: 'EB JEO WHITMORE' } }] }), /this way looks blocked/);
+  // "E/O" and "E of" are where it is, not which side: no side named, so it counts.
+  for (const location of ['I80 E/O Blue Canyon', 'I80 E of Blue Canyon', 'I80 E / O Blue Canyon'])
+    assert.match(nsHome({ incidents: [{ x: { ...spin('').x, location, desc: '' } }] }), /this way looks blocked/, location);
 });
