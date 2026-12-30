@@ -454,6 +454,7 @@
   .cam figcaption { font-size: 11px; padding: 3px 6px; display: flex; justify-content: space-between; gap: 4px; align-items: center; }
   .cam figcaption b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cam figcaption .badge { font-size: 10px; padding: 0 4px; }
+  .cam figcaption .num { flex-shrink: 0; white-space: nowrap; }
   .pin { background: var(--panel); color: var(--ink); border: 2px solid var(--pc, #333); border-radius: 50%; width: 22px !important; height: 22px !important;
     margin: -11px 0 0 -11px !important; display: flex; align-items: center; justify-content: center; font: 700 10px/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
   .pin.hl { background: var(--accent); color: #fff; transform: scale(1.25); z-index: 30000 !important; }  /* over the resort labels, like a hovered pin (RISE) */
@@ -1598,9 +1599,14 @@ function passNow(id) {
   return { temp: hs[i].temp, code: hs[i].code, day: hs[i].day, snow6: next.reduce((s, h) => s + h.snow, 0), rain6: next.reduce((s, h) => s + h.rain, 0),
     gust6: Math.max(...next.map(h => h.gust)) };
 }
+// A camera's level. One on a stretch no station covers, within 400 m of a stretch that has a level, is at that
+// checkpoint and takes its level, as stations that close are one control point: "Hwy 50 at Meyers" sits 260 m on the
+// lake side of the Meyers station, where westbound traffic was held, and said "no data" (2026-12-29).
 function statusAt(r, along) {
   const seg = r.segs.find(s => along >= s.a && along <= s.b);
-  return seg ? seg.s : null;
+  if (seg?.s != null) return seg.s;
+  const near = r.segs.filter(s => s.s != null && s.a <= along + 400 && s.b >= along - 400);
+  return near.length ? Math.max(...near.map(s => s.s)) : null;
 }
 function cmsText(c) {
   const m = c.message || {};
@@ -1611,6 +1617,13 @@ function cmsText(c) {
 const mi = m => Math.round(m / (km() ? 1000 : 1609.34));   // distance along a route, in the chosen unit
 const milepost = m => km() ? t('km {n}', { n: mi(m) }) : t('mi {n}', { n: mi(m) });
 const badge = s => s == null ? `<span class="badge sx">${esc(t('no data'))}</span>` : `<span class="badge s${s}" title="${esc(t(CHAIN_TEXT[s]))}">${esc(t(CHAIN_LABEL[s]))}</span>`;
+// A camera's level. With its highway's chain feed loaded, no level means no station covers that stretch (the strip's
+// grey), not missing data: "no data" under "Hwy 50 at Pioneer Trail" read as a failed load (2026-12-29). Under a
+// thumbnail it's a "–" the width of "R0", the words its tooltip and label, since "no chain station" crowded out the
+// camera's name there; the lightbox has room for the words.
+const camBadge = (cam, short) => cam.s != null || !feedCache['cc' + (cam.c.location.route === 'SR-88' ? 10 : 3)] ? badge(cam.s)
+  : short ? `<span class="badge sx" title="${esc(t('no chain station on this stretch'))}" role="img" aria-label="${esc(t('no chain station on this stretch'))}">–</span>`
+  : `<span class="badge sx" title="${esc(t('no chain station on this stretch'))}">${esc(t('no chain station'))}</span>`;
 // A route's level in its tab and card heading: one badge when both directions agree, else one each, "↑ Closed ↓ R2", so
 // a closure going up only (SR-88 at Dew Drop, eastbound, 2026-12-29) doesn't read as the road closed both ways.
 function routeBadges(r) {
@@ -2278,11 +2291,14 @@ function caltransQuiet(r, dir) {
     && r.highways.every(h => (data.road.highways[h] || []).every(sec => sec.items.every(noBlock))) && !(r.incidents || []).some(i => !chpAssist(i) && !(dir && chpWay(r, i) && chpWay(r, i) !== dir));
 }
 const blockedText = (r, dir) => caltransQuiet(r, dir) ? t('Caltrans reports no closure; TomTom finds no way this way') : t('this way looks blocked');
+// The sign in place of a drive time: 🛑 for traffic held at a checkpoint (it goes again once released), 🚧 for a road
+// closed or no route at all; beside a Held or Closed pill, the same 🚧 for both read as one thing (Dec 2026).
+const noDriveSign = d => d.held ? '🛑' : '🚧';
 function driveHtml(r, dir = 'up', compact = false) {
   const d = drv(r.id, dir);
   // The Closed badge before it says why, so just the sign; the words are its tooltip.
   if (d?.closed) { const why = d.held ? t("Traffic held at the checkpoint: no drive time until it's released") : t('Road closed: no drive time');
-    return ` <span class="drive" title="${esc(why)}" role="img" aria-label="${esc(why)}">🚧</span>`; }
+    return ` <span class="drive" title="${esc(why)}" role="img" aria-label="${esc(why)}">${noDriveSign(d)}</span>`; }
   if (d?.noRoute) return ` <span class="drive" title="${esc(t('TomTom finds no open road for this drive'))}" role="img" aria-label="${esc(t('TomTom finds no open road for this drive'))}">🚧</span>`;
   if (d?.error) return ` <span class="drive note" title="${esc(d.error)}">🚗 ${esc(t('drive time unavailable'))}${fn()}</span>`;
   if (!d || d.minutes == null) return '';
@@ -2697,7 +2713,7 @@ function renderCams(fit) {
   const bust = Math.floor(loaded.roads / 60000);
   $('cams').innerHTML = (sel.cams || []).length ? sel.cams.map(cam => `<figure class="cam" data-n="${cam.n}">
       <div class="im"><img loading="lazy" alt="${esc(cam.c.location.locationName)}" src="${esc(cam.c.imageData.static.currentImageURL)}?t=${bust}"><span class="n">${cam.n}</span></div>
-      <figcaption><b title="${esc(cam.c.location.locationName)}">${esc(camName(cam.c))}</b><span class="num">${esc(milepost(cam.p.along))} ${badge(cam.s)}</span></figcaption></figure>`).join('')
+      <figcaption><b title="${esc(cam.c.location.locationName)}">${esc(camName(cam.c))}</b><span class="num">${esc(milepost(cam.p.along))} ${camBadge(cam, true)}</span></figcaption></figure>`).join('')
     : `<p class="note">${esc(data.cctv ? t('No Caltrans cameras along this route. Check the resort cams instead.') : t('Loading cameras…'))}</p>`;
 }
 const camName = c => c.location.locationName.replace(/^Hwy\s*\d+\s*at\s*/i, '').replace(/^\d+\s*-\s*/, '').replace(/_/g, ' ');
@@ -2973,7 +2989,7 @@ function openLightbox(n) {
   const st = cam.c.imageData.static;
   $('lbImg').src = st.currentImageURL + '?t=' + Date.now();
   $('lbImg').alt = cam.c.location.locationName;
-  $('lbCap').innerHTML = `${cam.n}. ${esc(cam.c.location.locationName)} ${badge(cam.s)}<small>${esc(t('{route} {dir} · {n} from {from} · {ft}', { route: cam.c.location.route, dir: t(cam.c.location.direction || ''), n: `${mi(cam.p.along)} ${km() ? t('km') : t('mi')}`, from: selRoute().from, ft: elev(Number(cam.c.location.elevation)) }))}</small>`;
+  $('lbCap').innerHTML = `${cam.n}. ${esc(cam.c.location.locationName)} ${camBadge(cam)}<small>${esc(t('{route} {dir} · {n} from {from} · {ft}', { route: cam.c.location.route, dir: t(cam.c.location.direction || ''), n: `${mi(cam.p.along)} ${km() ? t('km') : t('mi')}`, from: selRoute().from, ft: elev(Number(cam.c.location.elevation)) }))}</small>`;
   $('lbPlay').hidden = !st.referenceImage1UpdateAgoURL;
   $('lightbox').classList.add('open');
   highlight(n, true);
@@ -3116,7 +3132,7 @@ async function buildImage(mode) {
           if (real) { ctx.font = font(500, 22); ctx.fillStyle = '#14202b'; ctx.fillText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home')), xx, y); }
           ctx.font = font(500, 22); xx += ctx.measureText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home'))).width + 10;
           if (lvl >= 0) xx += pill(t(CHAIN_LABEL[lvl]), xx, y, CHAIN_HEX[lvl], lvl === 4) + 10;
-          if (real && (d?.closed || d?.noRoute)) { ctx.font = font(600, 22); ctx.fillText('🚧', xx, y); }  // like the page
+          if (real && (d?.closed || d?.noRoute)) { ctx.font = font(600, 22); ctx.fillText(noDriveSign(d), xx, y); }  // like the page
           else if (real && d?.minutes) { const sh = shownMin(d), faster = sh.m - d.minutes >= 5; ctx.font = font(600, 22); ctx.fillStyle = d.usual?.blocked && !caltransQuiet(x, dir) ? '#c62828' : d.usual?.blocked ? '#b26a00' : '#14202b';
             // Like the page: the time in ink, its traffic delay amber or red.
             const slow = !d.usual?.blocked && sh.m != null && !sh.only && !(d.detour && !detourBlocked(d)) ? delayText(d) : '';
@@ -3130,7 +3146,7 @@ async function buildImage(mode) {
         if (a) {
           // TomTom finding no way along it (usual.blocked) says so, as on the page, rather than an unmarked detour time.
           const leg = dir => { const d = drv(a.id, dir), lvl = dir === 'up' ? a.worst : a.worstHome, sh = d?.minutes != null && shownMin(d);
-            const drive = d?.closed || d?.noRoute ? '🚧' : d?.usual?.blocked ? `🚗 ${blockedText(a, dir)}` : sh?.m != null ? `🚗 ${fmtMin(sh.m)}†${sh.only ? ` (${t('detour')})` : ''}` : '';
+            const drive = d?.closed || d?.noRoute ? noDriveSign(d) : d?.usual?.blocked ? `🚗 ${blockedText(a, dir)}` : sh?.m != null ? `🚗 ${fmtMin(sh.m)}†${sh.only ? ` (${t('detour')})` : ''}` : '';
             return `${dir === 'up' ? '↑' : '↓'} ${lvl >= 0 ? t(CHAIN_LABEL[lvl]) : ''} ${drive}`.replace(/\s+/g, ' ').trim(); };
           const dirs = altDirs(x);
           y += 6; text(`${t(ALT_HEAD[dirs.join()], { route: a.name })} · ${dirs.map(leg).join(' · ')}`, P + 20, 21, 600, '#5b6875', W - 2 * P - 40);
@@ -3289,7 +3305,7 @@ async function buildBrief() {
         const lvl = dir === 'up' ? rt.worst : rt.worstHome, d = drv(rt.id, dir);
         rx += put(dir === 'up' ? '↑' : '↓', rx, ry, 30, 700, '#5b6875') + 6;
         if (lvl >= 0) rx += pill(t(CHAIN_LABEL[lvl]), rx, ry, CHAIN_HEX[lvl], lvl === 4) + 8;
-        if (d?.closed || d?.noRoute) rx += put('🚧', rx, ry, 26, 700, '#c62828') + 22;
+        if (d?.closed || d?.noRoute) rx += put(noDriveSign(d), rx, ry, 26, 700, '#c62828') + 22;
         else if (d?.minutes) { const sh = shownMin(d), slow = !d.usual?.blocked && sh.m != null && !sh.only ? slowBy(d) : 0;
           rx += put(d.usual?.blocked ? t('blocked') : sh.m == null ? '—' : fmtMin(sh.m) + '†' + (sh.only ? ' ' + t('detour') : ''), rx, ry, 26, 700, d.usual?.blocked ? '#c62828' : sh.only ? '#b45309' : '#14202b');
           // The time in ink, the delay after it amber or red, as on the page.
