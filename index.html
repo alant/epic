@@ -2246,14 +2246,24 @@ function dirHtml(r, dir) {
 // Truckee blocked coming home, with every Caltrans station on it at R0 and nothing else reported. Then the card leads
 // with Caltrans; with something reported, "this way looks blocked" stands. CHP's assists to Caltrans or a contractor
 // ("MZP-Assist CT with Maintenance", "CZP-Assist with Construction") aren't incidents: if that work closed anything,
-// the lane closure feed would say so.
-const chpAssist = i => /^[A-Z]ZP-/.test(i.x.type || '');
-function caltransQuiet(r) {
+// the lane closure feed would say so. Nor is "SNOW Information", CHP's note of the units on snow duty ("**191-S16/70-CZP1**
+// KVCT", "70-CZP1 … UNTIL 0100 HRS", 2026-12-29).
+const chpAssist = i => /^([A-Z]ZP-|SNOW Information\b)/.test(i.x.type || '');
+// The side of the road CHP puts an incident on ("Eb Jwo Blue Canyon", "EB JEO WHITMORE"), when it names just one, as
+// 'up' or 'home' for this route; null otherwise. On 2026-12-29 an eastbound spinout at Blue Canyon kept Northstar's
+// way home (westbound) "looks blocked".
+const CHP_DIR = { EB: 'East', WB: 'West', NB: 'North', SB: 'South' };
+function chpWay(r, i) {
+  const dirs = new Set([...`${i.x.location || ''} ${i.x.desc || ''}`.matchAll(/\b([ewns]b)\b/gi)].map(m => CHP_DIR[m[1].toUpperCase()]));
+  return dirs.size === 1 && i.p?.along != null ? wayOf(r, i.p.along, [...dirs][0]) : null;
+}
+// dir is the leg TomTom finds blocked: an incident on the other side of the road doesn't count.
+function caltransQuiet(r, dir) {
   if (!data.road?.highways || !data.road.chp || !r.closures || feedGap(r, 'lcs').length) return false;
   return !r.closures.some(x => x.c.closure.code1097?.isCode1097 === 'true' && x.c.closure.code1098?.isCode1098 !== 'true')
-    && r.highways.every(h => (data.road.highways[h] || []).every(sec => sec.items.every(truckOnly))) && !(r.incidents || []).some(i => !chpAssist(i));
+    && r.highways.every(h => (data.road.highways[h] || []).every(sec => sec.items.every(noBlock))) && !(r.incidents || []).some(i => !chpAssist(i) && !(dir && chpWay(r, i) && chpWay(r, i) !== dir));
 }
-const blockedText = r => caltransQuiet(r) ? t('Caltrans reports nothing; TomTom finds no way this way') : t('this way looks blocked');
+const blockedText = (r, dir) => caltransQuiet(r, dir) ? t('Caltrans reports no closure; TomTom finds no way this way') : t('this way looks blocked');
 function driveHtml(r, dir = 'up', compact = false) {
   const d = drv(r.id, dir);
   // The Closed badge before it says why, so just the sign; the words are its tooltip.
@@ -2273,8 +2283,8 @@ function driveHtml(r, dir = 'up', compact = false) {
   // A blocked detour is left out.
   const u = d.usual, blocked = u?.blocked, sh = shownMin(d), dBlocked = detourBlocked(d);
   const slow = sh.only ? '' : delayText(d);  // the usual way's traffic, as on a leg that stays on the route
-  const quiet = blocked && caltransQuiet(r);
-  const head = blocked ? esc(blockedText(r)) : sh.m == null ? esc(t('drive time unavailable'))
+  const quiet = blocked && caltransQuiet(r, dir);
+  const head = blocked ? esc(blockedText(r, dir)) : sh.m == null ? esc(t('drive time unavailable'))
     : `${esc(fmtMin(sh.m))}${fn()}${sh.only ? ` <small>(${esc(t('detour'))})</small>` : slow ? ` <small>(<span class="${delayRisk(d)}">${esc(slow)}</span>)</small>` : ''}`;
   const tip = quiet ? t('Caltrans and CHP report no closure, traffic control or incident on this route, but TomTom finds no way along it, maybe from a closure only it knows about')
     : t("TomTom's fastest way today leaves this route ({n}), likely around a closure or a jam", { n: miles(r.miles) })
@@ -2361,7 +2371,14 @@ $('routes').addEventListener('click', e => { const sm = e.target.closest?.('[dat
 // area 0.5 mi west of Nyack", Dec 2026): cars drive past, so it's listed muted and doesn't open the list by itself.
 // Only a sentence whose subject is trucks counts; "Chains are required on all vehicles except …" binds everyone.
 // Caltrans can lead with the direction: "**For Eastbound Traffic: Eastbound trucks are being screened at Applegate".
-const truckOnly = text => /^\W*(for\s+(east|west|north|south)bound\s+traffic\s*:\s*)?(all\s+)?((east|west|north|south)bound\s+)?(trucks|commercial vehicles|big rigs|tractor[- ]trailers)\b/i.test(text);
+// A closure to trucks is one too: "Is closed eastbound to all tractor-semitrailer combinations at Applegate", "Is
+// closed to westbound all tractor-semitrailer combinations at Mogul" (2026-12-29).
+const HW_DIR = String.raw`^\W*(for\s+(east|west|north|south)bound\s+traffic\s*:\s*)?`, TRUCKS = String.raw`(trucks|commercial vehicles|big rigs|tractor[- ](semi)?trailers?( combinations)?)\b`;
+const truckOnly = text => new RegExp(HW_DIR + String.raw`((all\s+)?((east|west|north|south)bound\s+)?|is\s+closed\s+(to\s+)?((east|west|north|south)bound\s+)?(to\s+)?all\s+)` + TRUCKS, 'i').test(text);
+// An item that binds cars but blocks nobody, for caltransQuiet(): chain requirements (the chain level already shows
+// them) and advisories ("A high wind advisory is in effect … Travel is not recommended for campers, trailers, or
+// permit loads"). On 2026-12-29 these kept Northstar's way home "looks blocked" with nothing closed on it.
+const noBlock = text => truckOnly(text) || new RegExp(HW_DIR + String.raw`(chains are required|an? [\w ]*advisory is in effect)\b`, 'i').test(text);
 // The route card's list entries, also used as the road map's popups.
 const routeHwText = r => r.highways.flatMap(h => (data.road?.highways?.[h] || []).flatMap(sec => sec.items.map(it => ({ h, it }))));
 const chpItem = i => `<li><b>${esc(chpType(i.x.type))}</b> · ${esc(i.x.location)}${i.x.desc ? ` / ${esc(i.x.desc)}` : ''} (${esc(milepost(i.p.along))}) · ${esc(ago(i.x.t))}${
@@ -3064,10 +3081,10 @@ async function buildImage(mode) {
           ctx.font = font(500, 22); xx += ctx.measureText((dir === 'up' ? t('↑ Going up') : t('↓ Coming home'))).width + 10;
           if (lvl >= 0) xx += pill(t(CHAIN_LABEL[lvl]), xx, y, CHAIN_HEX[lvl]) + 10;
           if (real && (d?.closed || d?.noRoute)) { ctx.font = font(600, 22); ctx.fillText('🚧', xx, y); }  // like the page
-          else if (real && d?.minutes) { const sh = shownMin(d), faster = sh.m - d.minutes >= 5; ctx.font = font(600, 22); ctx.fillStyle = d.usual?.blocked && !caltransQuiet(x) ? '#c62828' : d.usual?.blocked ? '#b26a00' : '#14202b';
+          else if (real && d?.minutes) { const sh = shownMin(d), faster = sh.m - d.minutes >= 5; ctx.font = font(600, 22); ctx.fillStyle = d.usual?.blocked && !caltransQuiet(x, dir) ? '#c62828' : d.usual?.blocked ? '#b26a00' : '#14202b';
             // Like the page: the time in ink, its traffic delay amber or red.
             const slow = !d.usual?.blocked && sh.m != null && !sh.only && !(d.detour && !detourBlocked(d)) ? delayText(d) : '';
-            const head = d.usual?.blocked ? `🚗 ${blockedText(x)}${detourBlocked(d) ? '' : ` · ${t('detour')} ${fmtMin(d.minutes)}†`}` : sh.m == null ? `🚗 ${t('drive time unavailable')}`
+            const head = d.usual?.blocked ? `🚗 ${blockedText(x, dir)}${detourBlocked(d) ? '' : ` · ${t('detour')} ${fmtMin(d.minutes)}†`}` : sh.m == null ? `🚗 ${t('drive time unavailable')}`
               : `🚗 ${fmtMin(sh.m)}†${sh.only ? ' (' + t('detour') + ')' : d.detour && !detourBlocked(d) ? ` (${faster ? t('faster detour: {t}', { t: fmtMin(d.minutes) }) : `${t('detour')}: ${fmtMin(d.minutes)}`})` : ''}`;
             ctx.fillText(head, xx, y);
             if (slow) { const hx = xx + ctx.measureText(head).width + 8; ctx.fillStyle = slowBy(d) >= 15 ? '#c62828' : '#b26a00'; ctx.fillText(`(${slow})`, hx, y); } }
@@ -3077,7 +3094,7 @@ async function buildImage(mode) {
         if (a) {
           // TomTom finding no way along it (usual.blocked) says so, as on the page, rather than an unmarked detour time.
           const leg = dir => { const d = drv(a.id, dir), lvl = dir === 'up' ? a.worst : a.worstHome, sh = d?.minutes != null && shownMin(d);
-            const drive = d?.closed || d?.noRoute ? '🚧' : d?.usual?.blocked ? `🚗 ${blockedText(a)}` : sh?.m != null ? `🚗 ${fmtMin(sh.m)}†${sh.only ? ` (${t('detour')})` : ''}` : '';
+            const drive = d?.closed || d?.noRoute ? '🚧' : d?.usual?.blocked ? `🚗 ${blockedText(a, dir)}` : sh?.m != null ? `🚗 ${fmtMin(sh.m)}†${sh.only ? ` (${t('detour')})` : ''}` : '';
             return `${dir === 'up' ? '↑' : '↓'} ${lvl >= 0 ? t(CHAIN_LABEL[lvl]) : ''} ${drive}`.replace(/\s+/g, ' ').trim(); };
           const dirs = altDirs(x);
           y += 6; text(`${t(ALT_HEAD[dirs.join()], { route: a.name })} · ${dirs.map(leg).join(' · ')}`, P + 20, 21, 600, '#5b6875', W - 2 * P - 40);
