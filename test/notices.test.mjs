@@ -53,6 +53,9 @@ test('an explicit year is kept', () => {
   assert.deepEqual(datesIn('Northstar closed 12/30/2025', NOW), ['2025-12-30']);
   assert.deepEqual(datesIn('Northstar closed 12/30/25', NOW), ['2025-12-30']);
   assert.deepEqual(datesIn('closed 2/30/2027', NOW), []);
+  assert.deepEqual(datesIn('Northstar closed December 30, 2025', NOW), ['2025-12-30']);
+  assert.deepEqual(datesIn('Northstar closed Dec. 30, 2025', NOW), ['2025-12-30']);
+  assert.deepEqual(datesIn('closed Dec 30 1500 hrs', NOW), ['2026-12-30']);
   assert.deepEqual(datesIn('closed 12/31/2026 - 1/1/2027', NOW), ['2026-12-31', '2027-01-01']);
 });
 
