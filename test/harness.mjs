@@ -36,7 +36,7 @@ export function loadPage({ elements = [] } = {}) {
     Boolean, RegExp, Error, TypeError, Proxy, Reflect, encodeURIComponent, decodeURIComponent, structuredClone,
     setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {},
     requestAnimationFrame: () => 0, queueMicrotask,
-    fetch: () => new Promise(() => {}),
+    fetch: () => new Promise(() => {}), AbortSignal,
     document, navigator: { language: 'en-US', languages: ['en-US'], userAgent: 'node' },
     location: new URL('http://localhost:8787/'), history: stub(),
     localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
@@ -48,7 +48,7 @@ export function loadPage({ elements = [] } = {}) {
   vm.createContext(ctx);
   vm.runInContext(main, ctx, { filename: 'index.html' });
   // Top-level const and function declarations are visible to a later script in the same context.
-  const page = vm.runInContext('({ data, matchRoads, detourHits, drv, detourBlocked, prepRoute, CHAIN, CLOSED, slowBy, delayText, driveHtml, closureItem, resortHtml, liftSpan, truckOnly, feedGap, feedCache, camBadge, textSpot, locate, spreadPins, bothWays, setRoutes, altShown, RESORTS, AVOID, detourText, closedOn, closedFlag, placeOtherLabels, availableDays, renderAll, setWx: (failed, wait = 0) => { wxFailed = failed; wxWaitUntil = wait; } })', ctx);
+  const page = vm.runInContext('({ data, matchRoads, detourHits, drv, detourBlocked, prepRoute, CHAIN, CLOSED, slowBy, delayText, driveHtml, closureItem, resortHtml, liftSpan, truckOnly, feedGap, feedCache, camBadge, textSpot, locate, spreadPins, bothWays, setRoutes, altShown, RESORTS, AVOID, detourText, closedOn, closedFlag, placeOtherLabels, availableDays, renderAll, wxQuery, setWx: (failed, wait = 0) => { wxFailed = failed; wxWaitUntil = wait; } })', ctx);
   return Object.assign(page, { el });
 }
 

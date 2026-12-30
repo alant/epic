@@ -75,9 +75,15 @@ async function checks() {
   const rs = await json('https://epic-api.whatup.workers.dev/v1/resorts', 'epic-api /v1/resorts', 60000);
   const broken = ['northstar', 'heavenly', 'kirkwood'].filter(id => rs.resorts?.[id]?.report?.base == null || !rs.resorts?.[id]?.terrain);
   if (broken.length) throw new Error(`epic-api /v1/resorts: no snow report or terrain for ${broken.join(', ')} (${(rs.errors || []).join('; ') || 'no errors listed'})`);
+  // /v1/forecast: Open-Meteo through the Worker. A copy over an hour old means its fetches have failed for that long
+  // (the TTL is 15 minutes; it keeps a failed fetch's previous copy), e.g. Cloudflare's shared IPs over Open-Meteo's
+  // limit, and visitors are calling Open-Meteo themselves.
+  const om = await json('https://epic-api.whatup.workers.dev/v1/forecast', 'epic-api /v1/forecast');
+  if (!om.res?.[0]?.hourly?.time?.length) throw new Error(`epic-api /v1/forecast: no forecast (${om.error || 'no hourly data'})`);
+  if (Date.now() - om.fetched > 3600e3) throw new Error(`epic-api /v1/forecast: last fetched ${Math.round((Date.now() - om.fetched) / 60e3)} min ago (${(om.errors || []).join('; ') || 'no errors listed'})`);
   const img = await get('https://cwwp2.dot.ca.gov/data/d3/cctv/image/hwy80atdonnersummit/hwy80atdonnersummit.jpg', 'camera image');
   if (!(img.headers.get('content-type') || '').startsWith('image/')) throw new Error('camera image: not an image');
-  return `ok, ${routes.length} routes, ${cams} I-80 cameras, ${road.chp.length} CHP incidents, 3 resort reports`;
+  return `ok, ${routes.length} routes, ${cams} I-80 cameras, ${road.chp.length} CHP incidents, 3 resort reports, forecast`;
 }
 
 async function checkIn(status) {
