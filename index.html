@@ -2546,7 +2546,7 @@ function baseMap(id) {
     .bindTooltip(() => esc(o.ikon ? t('{name}: on the Ikon Pass', { name: o.name }) : o.name), { direction: 'top', offset: [0, -7] }).addTo(m));
   // Placed again whenever the view or the markers on it change (camera and road pins come and go), once per frame.
   let queued = 0;
-  m.on('zoomend moveend resize layeradd layerremove', () => { queued ||= requestAnimationFrame(() => { queued = 0; placeOtherLabels(m, others); }); });
+  m.on('zoomend moveend resize layeradd layerremove', () => { queued ||= requestAnimationFrame(() => { queued = 0; placeClosedMarks(m); placeOtherLabels(m, others); }); });
   for (const r of RESORTS) L.marker([r.base.lat, r.base.lon], { icon: L.divIcon({ className: '', html: `<span class="resortpin" style="--rc:var(--${r.id});--rb:var(--${r.id}-pinbg, var(--${r.id}-bg, var(--${r.id})));--rci:var(--${r.id}-text, var(--${r.id}-ink, #fff))">${esc(r.name)}</span>`, iconSize: [0, 0] }), keyboard: false, interactive: false, zIndexOffset: 10000 }).addTo(m);
   // Over every pin, so a camera pin can't hide the resort's name (Northstar's sat under camera 15), and not interactive,
   // so taps and hovers go through to the pin underneath, which then rises over it (RISE). A 0×0 box centers the pill on
@@ -2563,33 +2563,43 @@ function baseMap(id) {
   return m;
 }
 // Each other ski area's label goes right of its dot, else left, above or below (centered or off to one side, a little
-// farther off when that's taken, as when a dot sits among camera pins), wherever it overlaps no marker (the
-// three resorts' pins, camera and road pins, the dots) and no label placed before it, and stays inside the map;
-// otherwise it's left out (the dot and its tooltip stay). So the Donner Summit cluster labels itself as the map zooms in
-// instead of piling up, and a dot under a camera pin still gets its name beside that pin.
+// farther off when that's taken, as when a dot sits among camera pins), wherever it overlaps no marker (the three resorts' pins, camera and road
+// pins, the dots) and no label placed before it, and stays inside the map. Failing that, a label that fits only by
+// running off the map's right edge is cut off there ("Diamond Pe", Dec 2026); otherwise it's left out (the dot and its
+// tooltip stay). So the Donner Summit cluster labels itself as the map zooms in instead of piling up, and a dot under a
+// camera pin still gets its name beside that pin. Round markers (pins, dots, 🚧, 🚫) are tested as circles, not their
+// square boxes: on 2026-12-30 the corners of camera pins 22 and 24 and of Kirkwood's 🚧 left Sierra-at-Tahoe's label no
+// spot that a circle test finds free.
 function placeOtherLabels(m, others) {
   const box = m.getContainer().getBoundingClientRect(), rect = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+  const shape = (e, pill) => { const r = rect(e); return { ...r, round: !pill && Math.abs((r.r - r.l) - (r.b - r.t)) < 2 }; };
   // A resort's pill (.resortpin) is wider than its marker's box, so it's measured itself.
-  const taken = [...m.getPane('markerPane').children].filter(e => !e.classList.contains('otherpin')).map(e => rect(e.querySelector('.resortpin') || e))
-    .concat(others.map(k => k.getElement()?.querySelector('i')).filter(Boolean).map(rect));
+  const taken = [...m.getPane('markerPane').children].filter(e => !e.classList.contains('otherpin')).map(e => { const p = e.querySelector('.resortpin'); return shape(p || e, !!p); })
+    .concat(others.map(k => k.getElement()?.querySelector('i')).filter(Boolean).map(e => shape(e)));
+  const hits = (r, o) => {
+    if (!o.round) return r.l < o.r + 2 && o.l - 2 < r.r && r.t < o.b + 1 && o.t - 1 < r.b;
+    const rad = (o.r - o.l) / 2, cx = o.l + rad, cy = (o.t + o.b) / 2;
+    return Math.hypot(Math.max(r.l - cx, 0, cx - r.r), Math.max(r.t - cy, 0, cy - r.b)) < rad + 1;
+  };
+  const free = r => r.l >= box.left && r.t >= box.top && r.b <= box.bottom && !taken.some(o => hits(r, o));
   for (const k of others) {
     const el = k.getElement(), span = el?.querySelector('span');
     if (!span) continue;
     const d = rect(el.querySelector('i')), w = span.offsetWidth, h = span.offsetHeight, cx = (d.l + d.r) / 2, cy = (d.t + d.b) / 2;
     // Above or below, centered first, then running off to the right or left of the dot, so it can clear a pin on one side
     // without going farther out: Sierra-at-Tahoe's dot sits between camera pins on US-50 with Kirkwood's label 22 px
-    // below, and centered under the dot its label always hit one or the other, 9 px down it missed Kirkwood's by under
-    // the 1 px margin, so there's a 4 px step too (Dec 2026).
+    // below, so there are small steps (Dec 2026).
     const xs = [cx - w / 2, d.l, d.r - w];
-    const at = [[d.r + 3, cy - h / 2], [d.l - 3 - w, cy - h / 2], ...[1, 4, 9, 17].flatMap(g => xs.flatMap(x => [[x, d.t - g - h], [x, d.b + g]]))]
-      .map(([x, y]) => ({ l: x, r: x + w, t: y, b: y + h }))
-      .find(r => r.l >= box.left && r.r <= box.right && r.t >= box.top && r.b <= box.bottom
-        && !taken.some(o => r.l < o.r + 2 && o.l - 2 < r.r && r.t < o.b + 1 && o.t - 1 < r.b));
-    span.classList.toggle('on', !!at);
-    if (!at) continue;
-    taken.push(at);
+    const at = [[d.r + 3, cy - h / 2], [d.l - 3 - w, cy - h / 2], ...[1, 2, 3, 4, 6, 9, 13, 17].flatMap(g => xs.flatMap(x => [[x, d.t - g - h], [x, d.b + g]]))]
+      .map(([x, y]) => ({ l: x, r: x + w, t: y, b: y + h }));
+    // Cut off at the right edge: only positions that start at the dot or right of it, with a few letters showing.
+    const spot = at.find(r => r.r <= box.right && free(r))
+      || at.filter(r => r.l >= d.l - 1 && r.r > box.right && box.right - r.l >= Math.min(w, 36)).map(r => ({ ...r, r: box.right })).find(free);
+    span.classList.toggle('on', !!spot);
+    if (!spot) continue;
+    taken.push(spot);
     const e = el.getBoundingClientRect();
-    span.style.left = `${at.l - e.left}px`; span.style.top = `${at.t - e.top}px`;
+    span.style.left = `${spot.l - e.left}px`; span.style.top = `${spot.t - e.top}px`;
   }
 }
 function initMap() {
@@ -2605,11 +2615,37 @@ const mapDetours = sel => ['up', 'home'].map(dir => ({ dir, d: drv(sel.id, dir) 
 // Every route in its chain levels (the picked one bold), and the picked route's detours dashed blue.
 // A closed stretch on a thin line (a lake road, or a route not picked) is easy to miss, as SR-89's half mile at Emerald
 // Bay was: a 🚧 sits in its middle, under the numbered pins. Next to each other, closed parts count as one stretch.
+// `spots` are other points along the stretch, nearest the middle first, for placeClosedMarks().
 function closedMarks(layer, r, segs, name) {
   const runs = [];
   for (const g of segs) if (g.s === CLOSED) { const last = runs.at(-1); if (last && g.a - last.b < 50) last.b = g.b; else runs.push({ a: g.a, b: g.b }); }
-  for (const x of runs) L.marker(slice(r, (x.a + x.b) / 2, (x.a + x.b) / 2)[0], { icon: L.divIcon({ className: 'closepin', html: '🚧', iconSize: [24, 24] }), keyboard: false, zIndexOffset: -500 })
-    .addTo(layer).bindTooltip(`${name}: ${t(CHAIN_TEXT[CLOSED])}`);
+  for (const x of runs) {
+    const mk = L.marker(slice(r, (x.a + x.b) / 2, (x.a + x.b) / 2)[0], { icon: L.divIcon({ className: 'closepin', html: '🚧', iconSize: [24, 24] }), keyboard: false, zIndexOffset: -500 });
+    mk.spots = Array.from({ length: 21 }, (_, i) => i).sort((i, j) => Math.abs(i - 10) - Math.abs(j - 10)).map(i => { const at = x.a + (x.b - x.a) * i / 20; return slice(r, at, at)[0]; });
+    mk.addTo(layer).bindTooltip(`${name}: ${t(CHAIN_TEXT[CLOSED])}`);
+  }
+}
+// A 🚧 whose middle is under a resort's pill (drawn over every pin) moves along its stretch to the nearest point the
+// pills leave clear: on 2026-12-30 SR-89 Luther Pass → SR-88 Carson Pass was closed from Carson Pass to Kirkwood, and
+// its 🚧 sat behind Kirkwood's pill. When the whole stretch is under one (that one, at most zooms), the 🚧 goes just
+// below the pill, or above it at the map's bottom edge. Redone with the labels, since the pills keep their size as the
+// map zooms.
+function placeClosedMarks(m) {
+  const box = m.getContainer().getBoundingClientRect(), H = m.getSize().y;
+  const pills = [...m.getPane('markerPane').querySelectorAll('.resortpin')].map(e => e.getBoundingClientRect())
+    .map(r => ({ l: r.left - box.left, r: r.right - box.left, t: r.top - box.top, b: r.bottom - box.top }));
+  // Within g px of the 🚧's middle: 14 is its whole box with a margin, 6 its middle, so a pill grazing its edge (SR-89
+  // West Shore's beside Heavenly's) doesn't move it.
+  const under = (p, g = 14) => pills.find(o => p.x - g < o.r && o.l < p.x + g && p.y - g < o.b && o.t < p.y + g);
+  m.eachLayer(l => {
+    if (!l.spots) return;
+    const clear = l.spots.find(ll => !under(m.latLngToContainerPoint(ll))) || l.spots.find(ll => !under(m.latLngToContainerPoint(ll), 6)), to = clear || l.spots[0];
+    if (!l.getLatLng().equals(to)) l.setLatLng(to);
+    const el = l.getElement(), p = m.latLngToContainerPoint(to), o = !clear && under(p, 6);
+    // The icon's own offset (Leaflet sets margin-top from its 24 px box's anchor), moved past the pill.
+    const dy = !o ? 0 : o.b + 14 + 12 <= H ? o.b + 14 - p.y : o.t - 14 - p.y;
+    if (el) el.style.marginTop = `${dy - 12}px`;
+  });
 }
 // Why each `avoid` road in tahoe-roads.json is no way around its highway.
 const AVOID = {
