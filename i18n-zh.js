@@ -457,4 +457,5 @@ window.ZH = {
   "no Caltrans chain station covers this stretch this way": "这个方向的这一段没有 Caltrans 防滑链检查站",
   "road closed": "道路封闭",
   "no chain station on this stretch": "这一段没有防滑链检查站",
+  "no chain station": "无检查站",
 };

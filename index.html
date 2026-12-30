@@ -454,6 +454,7 @@
   .cam figcaption { font-size: 11px; padding: 3px 6px; display: flex; justify-content: space-between; gap: 4px; align-items: center; }
   .cam figcaption b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cam figcaption .badge { font-size: 10px; padding: 0 4px; }
+  .cam figcaption .num { flex-shrink: 0; white-space: nowrap; }
   .pin { background: var(--panel); color: var(--ink); border: 2px solid var(--pc, #333); border-radius: 50%; width: 22px !important; height: 22px !important;
     margin: -11px 0 0 -11px !important; display: flex; align-items: center; justify-content: center; font: 700 10px/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
   .pin.hl { background: var(--accent); color: #fff; transform: scale(1.25); z-index: 30000 !important; }  /* over the resort labels, like a hovered pin (RISE) */
@@ -1616,6 +1617,13 @@ function cmsText(c) {
 const mi = m => Math.round(m / (km() ? 1000 : 1609.34));   // distance along a route, in the chosen unit
 const milepost = m => km() ? t('km {n}', { n: mi(m) }) : t('mi {n}', { n: mi(m) });
 const badge = s => s == null ? `<span class="badge sx">${esc(t('no data'))}</span>` : `<span class="badge s${s}" title="${esc(t(CHAIN_TEXT[s]))}">${esc(t(CHAIN_LABEL[s]))}</span>`;
+// A camera's level. With its highway's chain feed loaded, no level means no station covers that stretch (the strip's
+// grey), not missing data: "no data" under "Hwy 50 at Pioneer Trail" read as a failed load (2026-12-29). Under a
+// thumbnail it's a "–" the width of "R0", the words its tooltip and label, since "no chain station" crowded out the
+// camera's name there; the lightbox has room for the words.
+const camBadge = (cam, short) => cam.s != null || !feedCache['cc' + (cam.c.location.route === 'SR-88' ? 10 : 3)] ? badge(cam.s)
+  : short ? `<span class="badge sx" title="${esc(t('no chain station on this stretch'))}" role="img" aria-label="${esc(t('no chain station on this stretch'))}">–</span>`
+  : `<span class="badge sx" title="${esc(t('no chain station on this stretch'))}">${esc(t('no chain station'))}</span>`;
 // A route's level in its tab and card heading: one badge when both directions agree, else one each, "↑ Closed ↓ R2", so
 // a closure going up only (SR-88 at Dew Drop, eastbound, 2026-12-29) doesn't read as the road closed both ways.
 function routeBadges(r) {
@@ -2705,7 +2713,7 @@ function renderCams(fit) {
   const bust = Math.floor(loaded.roads / 60000);
   $('cams').innerHTML = (sel.cams || []).length ? sel.cams.map(cam => `<figure class="cam" data-n="${cam.n}">
       <div class="im"><img loading="lazy" alt="${esc(cam.c.location.locationName)}" src="${esc(cam.c.imageData.static.currentImageURL)}?t=${bust}"><span class="n">${cam.n}</span></div>
-      <figcaption><b title="${esc(cam.c.location.locationName)}">${esc(camName(cam.c))}</b><span class="num">${esc(milepost(cam.p.along))} ${badge(cam.s)}</span></figcaption></figure>`).join('')
+      <figcaption><b title="${esc(cam.c.location.locationName)}">${esc(camName(cam.c))}</b><span class="num">${esc(milepost(cam.p.along))} ${camBadge(cam, true)}</span></figcaption></figure>`).join('')
     : `<p class="note">${esc(data.cctv ? t('No Caltrans cameras along this route. Check the resort cams instead.') : t('Loading cameras…'))}</p>`;
 }
 const camName = c => c.location.locationName.replace(/^Hwy\s*\d+\s*at\s*/i, '').replace(/^\d+\s*-\s*/, '').replace(/_/g, ' ');
@@ -2981,7 +2989,7 @@ function openLightbox(n) {
   const st = cam.c.imageData.static;
   $('lbImg').src = st.currentImageURL + '?t=' + Date.now();
   $('lbImg').alt = cam.c.location.locationName;
-  $('lbCap').innerHTML = `${cam.n}. ${esc(cam.c.location.locationName)} ${badge(cam.s)}<small>${esc(t('{route} {dir} · {n} from {from} · {ft}', { route: cam.c.location.route, dir: t(cam.c.location.direction || ''), n: `${mi(cam.p.along)} ${km() ? t('km') : t('mi')}`, from: selRoute().from, ft: elev(Number(cam.c.location.elevation)) }))}</small>`;
+  $('lbCap').innerHTML = `${cam.n}. ${esc(cam.c.location.locationName)} ${camBadge(cam)}<small>${esc(t('{route} {dir} · {n} from {from} · {ft}', { route: cam.c.location.route, dir: t(cam.c.location.direction || ''), n: `${mi(cam.p.along)} ${km() ? t('km') : t('mi')}`, from: selRoute().from, ft: elev(Number(cam.c.location.elevation)) }))}</small>`;
   $('lbPlay').hidden = !st.referenceImage1UpdateAgoURL;
   $('lightbox').classList.add('open');
   highlight(n, true);

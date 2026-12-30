@@ -41,4 +41,11 @@ test('the Meyers camera is Held with the Meyers checkpoint', () => {
   assert.equal(cam('Hwy 50 at Echo Summit').s, HELD);
   // Pioneer Trail, 1.3 km on, is past any checkpoint: still no data.
   assert.equal(cam('Pioneer_Trail_ED50_EB_1').s, null);
+  // ...which says no station covers it once the chain feed has loaded, and "no data" only before.
+  assert.match(page.camBadge(cam('Pioneer_Trail_ED50_EB_1')), />no data</);
+  page.feedCache.cc3 = data.cc;
+  assert.match(page.camBadge(cam('Pioneer_Trail_ED50_EB_1')), />no chain station</);
+  assert.match(page.camBadge(cam('Pioneer_Trail_ED50_EB_1'), true), /aria-label="no chain station on this stretch">–</);
+  assert.match(page.camBadge(cam('Hwy 50 at Meyers')), />Held</);
+  delete page.feedCache.cc3;
 });
