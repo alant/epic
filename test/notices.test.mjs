@@ -119,9 +119,9 @@ test('a closure for today stays after its slide comes down', async () => {
 
 // The same day with no earlier read to keep: the slide says Kirkwood opens 12/31, lift hours (9–4) started, 0 lifts open.
 test('closed today when the resort says it opens a later day and no lift is open', async () => {
-  const { opensLater, closedToday } = await import('../worker/src/notices.js');
+  const { openingNotice, closedToday } = await import('../worker/src/notices.js');
   const hero = fixture('hero-kirkwood-2026-12-30.json'), at = t => Date.parse(`2026-12-30T${t}:00-08:00`);
-  const later = opensLater(hero, 'Kirkwood', at('12:30'));
+  const later = openingNotice(hero, 'Kirkwood', at('12:30'));
   assert.equal(later.date, '2026-12-31');
   assert.equal(later.title, '27" of snow and counting');
   assert.deepEqual(closedToday([], later, 0, ['09:00', '16:00'], at('12:30')).map(c => c.date), ['2026-12-30']);
@@ -130,6 +130,24 @@ test('closed today when the resort says it opens a later day and no lift is open
   assert.deepEqual(closedToday([], later, 1, ['09:00', '16:00'], at('12:30')), []);
   assert.deepEqual(closedToday([], null, 0, ['09:00', '16:00'], at('12:30')), []);
   // "Timber Creek beginner terrain … is open" and the 12/29 slides (closed 12/30, no opening) aren't one.
-  assert.equal(opensLater({ Slides: [{ Title: 'New lodge opening 12/31', IsActive: true }] }, 'Kirkwood', at('12:30')), null);
-  assert.equal(opensLater(fixture('hero-northstar-2026-12-29.json'), 'Northstar', NOW)?.date ?? null, null);
+  assert.equal(openingNotice({ Slides: [{ Title: 'New lodge opening 12/31', IsActive: true }] }, 'Kirkwood', at('12:30')), null);
+  assert.equal(openingNotice(fixture('hero-northstar-2026-12-29.json'), 'Northstar', NOW)?.date ?? null, null);
+  // An opening today doesn't make today closed.
+  assert.deepEqual(closedToday([], { ...later, date: '2026-12-30' }, 0, ['09:00', '16:00'], at('12:30')), []);
+});
+
+// 2026-12-31, the day after the storm closure: all three posted what the day would be like, and the notices for the day
+// itself had gone missing (only later days counted). Northstar and Kirkwood name the day; Heavenly's has no date, so it's
+// about today.
+test("each resort's opening notice on the day it's about", async () => {
+  const { openingNotice } = await import('../worker/src/notices.js');
+  const DAY = Date.parse('2026-12-31T08:00:00-08:00'), read = (id, name) => openingNotice(fixture(`hero-${id}-2026-12-31.json`), name, DAY);
+  const n = read('northstar', 'Northstar'), h = read('heavenly', 'Heavenly'), k = read('kirkwood', 'Kirkwood');
+  assert.deepEqual([n.date, n.delays], ['2026-12-31', true]);
+  assert.match(n.text, /delays are expected/);
+  assert.deepEqual([h.date, h.delays], [null, true]);
+  assert.match(h.text, /anticipate delayed openings/);
+  assert.deepEqual([k.date, k.delays], ['2026-12-31', true]);
+  // Gone the next day; a past date isn't today's notice.
+  assert.equal(openingNotice(fixture('hero-kirkwood-2026-12-31.json'), 'Kirkwood', Date.parse('2027-01-01T08:00:00-08:00')), null);
 });

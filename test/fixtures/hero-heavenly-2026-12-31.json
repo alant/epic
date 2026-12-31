@@ -1,0 +1,42 @@
+{
+ "Slides": [
+  {
+   "Name": "Hero Slide Winter 2026 - New Terrain",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "Getting the Mountain Ready for You!",
+   "SubTitle": "Stay Safe",
+   "Body": "<div style=\"color: #000000;\">\n<div style=\"color: #000000;\">\n<div style=\"color: #000000;\">Our mountain operations teams are working hard to dig out, prepare terrain, and safely open the mountain. <strong>Please anticipate delayed openings</strong> as our teams continue their work. Check weather forecasts, road conditions, and Heavenly's latest mountain updates, as terrain availability and operations may change throughout the day.</div>\n&nbsp;</div>\n</div>"
+  },
+  {
+   "Name": "Pass FY27",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "BUY EARLY & SAVE​",
+   "SubTitle": "",
+   "Body": "Passes are off sale. Purchase your lift tickets in advance and save up to $80 per lift ticket.<br />"
+  }
+ ],
+ "MobileSlides": [
+  {
+   "Name": "Hero Slide Winter 2026 - Mobile new terrain",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "Getting the Mountain Ready for You!",
+   "SubTitle": "Be Safe ",
+   "Body": "<div style=\"color: #000000;\">Our mountain operations teams are working hard to dig out, prepare terrain, and safely open the mountain. <strong>Please anticipate delayed openings</strong> as our teams continue their work. Check weather forecasts, road conditions, and Heavenly's latest mountain updates, as terrain availability and operations may change throughout the day.</div>"
+  },
+  {
+   "Name": "Pass FY27 - Mobile",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "BUY EARLY & SAVE​",
+   "SubTitle": "",
+   "Body": "Passes are off sale. Purchase your lift tickets in advance and save up to $80 per lift ticket.<br />"
+  }
+ ]
+}

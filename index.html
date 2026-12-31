@@ -1834,13 +1834,18 @@ function closedFlag(r, key) {
   return `<div class="flag bad">🚫 ${esc(t('{resort} closed {day}', { resort: r.name, day: dayName(key) }))}<small><span lang="en"><b>${esc(c.title)}</b>${c.text ? ` ${esc(c.text)}` : ''}</span>
     <a href="${esc(homeUrl(r))}" target="_blank" rel="noopener">${esc(t('Resort site'))} ↗</a></small></div>`;
 }
-// The resort saying it'll try to open on a later day, on that day's card: "Kirkwood will be working tirelessly in an
-// attempt to open 12/31. Expect significant delays…" (2026-12-30, the day it was closed). Amber, in its own words, with
-// the blackout and wind flags still under it, since both still apply that day. The Worker's `opening` (null without one).
+// What the resort says about opening, on the card of the day it's about, in its own words: "Kirkwood will be working
+// tirelessly in an attempt to open 12/31. Expect significant delays…" (posted the day before, while closed), "Northstar
+// will open … Thursday, December 31 … delays are expected", or Heavenly's undated "Please anticipate delayed openings",
+// shown today (2026-12-31: they were dropped on the day itself, which is when the delays matter). Amber, with the
+// blackout and wind flags still under it, since both still apply. The Worker's `opening`: { date, title, text, delays }.
 function openingFlag(r, key) {
   const o = data.resorts?.[r.id]?.opening;
-  if (!o || o.date !== key) return '';
-  return `<div class="flag warn">⏳ ${esc(t('{resort} plans to open {day}', { resort: r.name, day: dayName(key) }))}<small><span lang="en"><b>${esc(o.title)}</b>${o.text ? ` ${esc(o.text)}` : ''}</span>
+  if (!o || (o.date ?? dayKey(Date.now())) !== key) return '';
+  const day = dayName(key);
+  const head = !o.date ? t('{resort} expects a delayed opening {day}', { resort: r.name, day })
+    : o.delays ? t('{resort} plans to open {day}, with delays', { resort: r.name, day }) : t('{resort} plans to open {day}', { resort: r.name, day });
+  return `<div class="flag warn">⏳ ${esc(head)}<small><span lang="en"><b>${esc(o.title)}</b>${o.text ? ` ${esc(o.text)}` : ''}</span>
     <a href="${esc(homeUrl(r))}" target="_blank" rel="noopener">${esc(t('Resort site'))} ↗</a></small></div>`;
 }
 function passFlag(r, key) {

@@ -111,29 +111,38 @@ export function keepToday(closed, before, opens = [], liftsOpen = null, now = Da
   return [kept, ...closed].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-// The first slide where the resort itself says it opens on a later day: "Kirkwood will be working tirelessly in an
-// attempt to open 12/31" (2026-12-30, the day it was closed). { date, title, text } or null. The sentence has to name
-// the resort or "the mountain"/"the resort", so "Timber Creek beginner terrain … is open" or a lodge opening isn't it.
-export function opensLater(hero, name, now = Date.now()) {
+// What the resort says about opening, for the card of the day it's about: the first slide where the resort itself says
+// it opens on a day from today on ("Kirkwood will be working tirelessly in an attempt to open 12/31", posted while it was
+// closed 12/30; "Northstar will open for skiing & riding on Thursday, December 31 … delays are expected", 12/31), else one
+// with no date that expects delayed openings ("Please anticipate delayed openings", Heavenly 12/31), which is about
+// today, since a slide says nothing about when it was posted. { date (null when undated), title, text, delays } or null.
+// A dated sentence has to name the resort or "the mountain"/"the resort" before "open", so "Timber Creek beginner terrain
+// … is open" or a lodge opening isn't one. They used to count only after today, and the delay notices for the day itself
+// went missing from its card (2026-12-31).
+const DELAY = /\bdelay(?:s|ed)?\b/i;
+export function openingNotice(hero, name, now = Date.now()) {
   const today = todayOf(now), who = new RegExp(`\\b(?:${name}|the\\s+(?:mountain|resort))\\b`, 'i');
   const slides = [...(hero?.Slides || []), ...(hero?.MobileSlides || [])].filter(s => s && s.IsActive !== false);
+  let undated = null;
   for (const s of slides) {
-    const title = plain(s.Title), body = plain(s.Body);
+    const title = plain(s.Title), body = plain(s.Body), all = `${title}. ${plain(s.SubTitle)}. ${body}`;
+    const notice = { title, text: body.slice(0, 400), delays: DELAY.test(all) };
     for (const sentence of `${title}. ${body}`.split(/(?<=[.!?])\s+/)) {
       const m = /\b(?:re-?)?open(?:s|ing)?\b/i.exec(sentence);
       if (!m || !who.test(sentence.slice(0, m.index))) continue;
-      const date = datesIn(sentence.slice(m.index), now).find(d => d > today);
-      if (date) return { date, title, text: body.slice(0, 400) };
+      const date = datesIn(sentence.slice(m.index), now).find(d => d >= today);
+      if (date) return { date, ...notice };
     }
+    if (!undated && notice.delays && /\bopen/i.test(all) && !datesIn(all, now).length) undated = { date: null, ...notice };
   }
-  return null;
+  return undated;
 }
 // Closed today when nobody said so in as many words: the resort says it opens on a later day, lift hours started over an
 // hour ago (so it isn't a storm delay) and no lift is open. On 2026-12-30 Kirkwood's slide said only "in an attempt to
 // open 12/31", with 0 of 13 lifts open at noon. Once added, keepToday() holds it to the end of the day.
 export function closedToday(closed, later, liftsOpen, hours, now = Date.now()) {
   const today = todayOf(now);
-  if (!Array.isArray(closed) || !later || liftsOpen !== 0 || !hours?.[0] || closed.some(c => c.date === today)) return closed;
+  if (!Array.isArray(closed) || !(later?.date > today) || liftsOpen !== 0 || !hours?.[0] || closed.some(c => c.date === today)) return closed;
   const [h, m] = hours[0].split(':').map(Number);
   const [nh, nm] = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now).split(':').map(Number);
   if (nh * 60 + nm < h * 60 + m + 60) return closed;
