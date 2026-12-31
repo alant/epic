@@ -224,7 +224,7 @@
 
   /* Ski-day picker */
   .days { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-  .days button { display: flex; flex-direction: column; align-items: center; min-width: 58px; padding: 4px 6px; line-height: 1.2; }
+  .days button { position: relative; display: flex; flex-direction: column;  /* relative: keeps the .sr label inside the scrolling row, or it widens the page */ align-items: center; min-width: 58px; padding: 4px 6px; line-height: 1.2; }
   .days button small { color: var(--muted); font-size: 11px; }
   .days button .bo { color: var(--bad); font-size: 10px; font-weight: 600; white-space: nowrap; }
   .days button .bo.marks { display: inline-flex; align-items: center; gap: 2px; }
