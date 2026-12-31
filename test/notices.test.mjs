@@ -158,6 +158,11 @@ test('no delayed-opening flag for denied delays or a closed resort (review of 20
   assert.equal(openingNotice(slide('Lifts open on time', 'No delays expected this morning, the mountain is open.'), 'Heavenly', DAY), null);
   assert.equal(openingNotice(slide('Storm update', "Delays aren't expected. We open at 9."), 'Heavenly', DAY), null);
   assert.equal(openingNotice(slide('Storm update', 'Heavenly is closed today. Expect delayed openings once we reopen.'), 'Heavenly', DAY), null);
+  assert.equal(openingNotice(slide('Storm update', "Heavenly won't be delayed. We open at 9."), 'Heavenly', DAY), null);
+  // Other negations beside a real delay still count.
+  for (const body of ['Some lifts will not open on time, so expect delays.', "Upper terrain isn't ready; expect delayed openings.",
+    'No upper-mountain access yet, expect significant delays.'])
+    assert.equal(openingNotice(slide('Opening update', body), 'Heavenly', DAY)?.delays, true, body);
   // A dated opening keeps its date but says no delays.
   const n = openingNotice(slide('Northstar will open 12/31', 'Delays are not expected.'), 'Northstar', DAY);
   assert.deepEqual([n.date, n.delays], ['2026-12-31', false]);

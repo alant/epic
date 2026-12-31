@@ -119,11 +119,13 @@ export function keepToday(closed, before, opens = [], liftsOpen = null, now = Da
 // today, since a slide says nothing about when it was posted. { date (null when undated), title, text, delays } or null.
 // A dated sentence has to name the resort or "the mountain"/"the resort" before "open", so "Timber Creek beginner terrain
 // … is open" or a lodge opening isn't one. They used to count only after today, and the delay notices for the day itself
-// went missing from its card (2026-12-31). Delays count only in a sentence that doesn't deny them ("no delays
-// expected", "delays are not expected"), and an undated slide where the resort says it's closed ("Heavenly is closed
-// today; expect delayed openings once we reopen") isn't about opening today.
-const DELAY = /\bdelay(?:s|ed)?\b/i, NO_DELAY = /\b(?:no|not|without|never)\b|n['’]t\b/i;
-const delaysIn = text => text.split(/(?<=[.!?])\s+/).some(x => DELAY.test(x) && !NO_DELAY.test(x));
+// went missing from its card (2026-12-31). Delays that are denied don't count ("no delays expected", "delays are not
+// expected", "won't be delayed"): only a negation within two words of "delay" is dropped, since storm notices pair
+// other ones with a real delay ("Some lifts will not open on time, so expect delays"). An undated slide where the
+// resort says it's closed ("Heavenly is closed today; expect delayed openings once we reopen") isn't about today.
+const DELAY = /\bdelay(?:s|ed)?\b/i;
+const NO_DELAY = /(?:\b(?:no|without|never|not)|n['’]t)\s+(?:\w+\s+){0,2}delay(?:s|ed)?\b|\bdelay(?:s|ed)?\s+(?:(?:\w+\s+){0,2}(?:not|never)\b|\w*n['’]t\b)/gi;
+const delaysIn = text => DELAY.test(text.replace(NO_DELAY, ''));
 export function openingNotice(hero, name, now = Date.now()) {
   const today = todayOf(now), who = new RegExp(`\\b(?:${name}|the\\s+(?:mountain|resort))\\b`, 'i');
   const slides = [...(hero?.Slides || []), ...(hero?.MobileSlides || [])].filter(s => s && s.IsActive !== false);
