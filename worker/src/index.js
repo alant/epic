@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { closures } from './notices.js';
+import { closures, openings, keepToday, opensLater, closedToday } from './notices.js';
 
 // epic-api: the small backend for epic.ahtang.com. It fetches sources a browser can't read directly
 // (no CORS headers) and serves them as JSON:
@@ -21,7 +21,8 @@ import { closures } from './notices.js';
 
 const ORIGINS = [/^https:\/\/epic\.ahtang\.com$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 const UA = 'epic.ahtang.com (+https://epic.ahtang.com; conditions page)';
-// Bump SHAPE when an answer's JSON shape changes, so the Refresher drops stored answers from the old code at once.
+// Bump SHAPE when an answer's JSON shape changes, so the Refresher drops stored answers from the old code at once. A
+// deploy alone already refetches (VERSION), but an old-shape answer must not lend its parts to the new one.
 const SHAPE = 17;
 // How long an answer counts as fresh: the full TTL for any 200, even a partial one (retrying every minute because one
 // TomTom leg keeps failing would multiply TomTom calls ~10x and use up the daily quota), 60 s for a full failure.
@@ -370,7 +371,8 @@ async function terrain(id) {
 const RESORT_NAMES = { northstar: 'Northstar', heavenly: 'Heavenly', kirkwood: 'Kirkwood' };
 async function homeNotices(id) {
   const { html, url } = await resortPage(id, '');
-  return closures(embedded(html, 'Hero', url), RESORT_NAMES[id]);
+  const hero = embedded(html, 'Hero', url);
+  return { closed: closures(hero, RESORT_NAMES[id]), opens: openings(hero), later: opensLater(hero, RESORT_NAMES[id]) };
 }
 // 'live' (a JPEG), 'offline' (Brown Rice's "scheduled to be offline" PNG, which it serves with a 200), 'error', or
 // 'none' for a resort without a stake camera.
@@ -387,7 +389,7 @@ async function resorts() {
   for (const id of Object.keys(RESORT_SITES)) {
     const [rep, ter, cam, home] = await Promise.allSettled([snowReport(id), terrain(id), stake(id), homeNotices(id)]);
     out[id] = { report: rep.value ?? null, terrain: ter.value ?? null, stake: cam.value?.url ?? null, stakeStatus: cam.value?.status ?? 'error',
-      closed: home.value ?? null, at: Date.now() };
+      closed: home.value?.closed ?? null, opens: home.value?.opens ?? [], opening: home.value?.later ?? null, at: Date.now() };
     for (const r of [rep, ter, home]) if (r.reason) errors.push(r.reason.message || String(r.reason));
     // A camera failure is only logged (Workers observability), not listed in `errors`: the page reports those to
     // Sentry, and a flaky camera isn't worth an alert. The card shows "Stake cam not responding".
@@ -425,8 +427,10 @@ export default {
       if (!success) return json({ error: 'Too many requests; try again in a minute.' }, 429, req);
     }
 
-    // Layer 1: this data center's cache, keyed by path only, so every visitor here shares one answer.
-    const cache = caches.default, key = new Request(`https://epic-api.cache/${kind}?shape=${SHAPE}`);  // new shape, new key
+    // Layer 1: this data center's cache, keyed by path only, so every visitor here shares one answer. The deploy's version
+    // is in the key too (VERSION, wrangler.jsonc), so a deploy's first request in each data center goes to the Refresher
+    // instead of serving the old code's answer for the rest of its TTL.
+    const cache = caches.default, key = new Request(`https://epic-api.cache/${kind}?shape=${SHAPE}&v=${env.VERSION?.id ?? ''}`);
     const hit = fresh ? null : await cache.match(key);
     // The stored copy's max-age is for caches.default only; browsers get no-store (see json()).
     if (hit) { const r = new Response(hit.body, hit); for (const [k, v] of Object.entries(cors(req))) r.headers.set(k, v); r.headers.set('x-cache', 'hit'); r.headers.set('cache-control', 'no-store'); return r; }
@@ -508,18 +512,24 @@ function keepGoodRoad(v, prev) {
 // Same for /v1/resorts, per resort and part: a failed snow report or home page keeps the previous one for 6 hours
 // (resorts post them once or twice a day), a failed terrain read for 30 minutes (lift holds change by the minute). `at` stays the time
 // the kept part was read, so the page can show how old it is.
+// A closure for today stays once read while no lift is open, until the day is over (keepToday()), and is inferred when
+// the resort says it opens on a later day and no lift is open (closedToday()); `opens` is only for that. `opening` is the resort's own word on a later opening day, which the
+// page shows on that day's card.
 function keepGoodResorts(v, prev) {
   const p = prev?.body?.resorts, b = v.body?.resorts;
-  if (!p || !b) return v;
+  if (!b) return v;
   for (const [id, r] of Object.entries(b)) {
-    const o = p[id];
+    const o = p?.[id], { opens } = r, lifts = r.terrain?.lifts?.[0] ?? null;
+    delete r.opens;
+    r.closed = closedToday(r.closed, r.opening, lifts, r.terrain?.hours);
     if (!o) continue;
+    r.closed = keepToday(r.closed, o.closed, opens, lifts);
     const oAt = part => o[part + 'At'] ?? o.at;
     if (!r.report && o.report && Date.now() - oAt('report') < 6 * 3600e3) { r.report = o.report; r.reportAt = oAt('report'); }
     if (!r.terrain && o.terrain && Date.now() - oAt('terrain') < 30 * 60e3) { r.terrain = o.terrain; r.terrainAt = oAt('terrain'); }
     // A failed home page keeps the closures read before for 6 hours, like the snow report: a closure is posted the day
     // before and doesn't change by the minute.
-    if (!r.closed && o.closed && Date.now() - oAt('closed') < 6 * 3600e3) { r.closed = o.closed; r.closedAt = oAt('closed'); }
+    if (!r.closed && o.closed && Date.now() - oAt('closed') < 6 * 3600e3) { r.closed = o.closed; r.opening = o.opening ?? null; r.closedAt = oAt('closed'); }
   }
   if (Object.values(b).some(r => r.report || r.terrain)) v.status = 200;
   return v;
@@ -537,13 +547,18 @@ export class Refresher extends DurableObject {
   }
   // `fresh` (the forecast's ?fresh=1) refetches a copy that's at least FRESH_FLOOR old, so nobody can make it fetch more
   // often than that, and everyone after gets the new copy.
+  // An answer stored by an earlier deploy (`ver`, the VERSION binding's id) is refetched on the first request after the
+  // deploy, so a fix shows at once instead of after the TTL (2026-12-30: the closure fix waited behind a 10-minute-old
+  // /v1/resorts). It still lends its parts to the new answer below when its SHAPE matches. One extra refresh per
+  // endpoint per deploy, so ≤ 16 TomTom calls.
   async answer(kind, fresh = false) {
     const cur = this.mem[kind] ?? (this.mem[kind] = await this.ctx.storage.get(kind));
-    const age = Date.now() - cur?.at;
-    if (cur?.shape === SHAPE && age < ttlOf(kind, cur.status) * 1000 && !(fresh && age >= FRESH_FLOOR * 1000)) return { ...cur, fetched: false };
+    const age = Date.now() - cur?.at, ver = this.env.VERSION?.id ?? '';
+    if (cur?.shape === SHAPE && (cur.ver ?? '') === ver && age < ttlOf(kind, cur.status) * 1000 && !(fresh && age >= FRESH_FLOOR * 1000)) return { ...cur, fetched: false };
     // Only an answer in the current SHAPE may lend its parts to the new one.
     const prev = cur?.shape === SHAPE ? cur : null;
     this.inflight[kind] ??= produce(kind, this.env).then(v => ({ drive: keepGoodLegs, road: keepGoodRoad, resorts: keepGoodResorts, forecast: keepGoodForecast })[kind](v, prev)).then(async v => {
+      v.ver = ver;
       this.mem[kind] = v;
       await this.ctx.storage.put(kind, v);
       return v;

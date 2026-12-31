@@ -37,3 +37,48 @@ test('the 10-day grid says why it is empty', () => {
   page.renderAll();
   assert.match(page.el.grid.innerHTML, /free limit for this network is used up \(HTTP 429\)\. Trying again at \d/);
 });
+
+// 2026-12-30: all three resorts closed for the storm, and today's button said "⛔ blackout" (the holiday blackout)
+// once Kirkwood took its closure slide down. Every resort closed says so instead.
+test('the day picker says which resorts are closed', () => {
+  const page = loadPage({ elements: ['days'] });
+  page.data.wx = null;
+  const [today] = Array.from(page.availableDays());
+  const closed = ids => { page.data.resorts = Object.fromEntries(page.RESORTS.map(r => [r.id, { closed: ids.includes(r.id) ? [{ date: today, title: `${r.name} Closed`, text: '' }] : [] }])); };
+  const button = () => page.el.days.innerHTML.split('</button>')[0];
+  closed(page.RESORTS.map(r => r.id));
+  page.renderAll();
+  assert.match(button(), /🚫 closed/);
+  assert.doesNotMatch(button(), /⛔/);
+  // Some closed: 🚫 and their badges, like a partial blackout, which then names only the resorts still open (12/30 is a
+  // holiday blackout for the local passes, so Kirkwood's ⛔ follows).
+  closed(['northstar', 'heavenly']);
+  page.renderAll();
+  assert.doesNotMatch(button(), /🚫 closed/);
+  assert.match(button(), /title="Closed at Northstar, Heavenly">🚫/);
+  assert.match(button(), /title="Blackout at Kirkwood">⛔/);
+  closed([]);
+  page.renderAll();
+  assert.doesNotMatch(button(), /🚫/);
+  assert.match(button(), /⛔ blackout/);
+});
+
+// 2026-12-30, closed for the storm: Kirkwood's site said it would try to open 12/31 with significant delays. Tomorrow's
+// card says so, with the blackout flag still under it; today's and other days' don't.
+test("the card for the day a resort plans to open says so", () => {
+  const page = loadPage({ elements: ['days', 'cards'] });
+  page.data.wx = null;
+  const [today, tomorrow] = Array.from(page.availableDays());
+  page.data.resorts = Object.fromEntries(page.RESORTS.map(r => [r.id, { closed: [] }]));
+  page.data.resorts.kirkwood.opening = { date: tomorrow, title: '27" of snow and counting',
+    text: 'Kirkwood will be working tirelessly in an attempt to open 12/31. Expect significant delays as teams work to get dug out and operational.' };
+  const card = id => page.el.cards.innerHTML.split('<article').find(a => a.includes(`--${id})`));
+  page.state.day = tomorrow;
+  page.renderAll();
+  assert.match(card('kirkwood'), /⏳ Kirkwood plans to open \w+/);
+  assert.match(card('kirkwood'), /Expect significant delays/);
+  assert.doesNotMatch(card('northstar'), /plans to open/);
+  page.state.day = today;
+  page.renderAll();
+  assert.doesNotMatch(card('kirkwood'), /plans to open/);
+});
