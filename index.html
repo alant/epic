@@ -1795,26 +1795,29 @@ function availableDays() {
   if (!any) return Array.from({ length: 10 }, (_, i) => dayKey(+noon(today) + i * 864e5));
   return dailyOf(any.summit).map(d => d.key).filter(k => k >= today);
 }
-// A day's blackout in its picker button, which is too small for names: "blackout" when every resort is out for the
-// chosen pass(es), otherwise the badges of the resorts that are (as on the cards and tabs), named in the tooltip and to
-// screen readers. Two-letter codes didn't work: Northstar and Kirkwood read "NO KI" (2026-12-29). '' when none is.
-function dayBlackout(key) {
-  const hit = RESORTS.filter(r => blockedPasses(r.id, key).length);
+// A day's blackout and closures in its picker button, which is too small for names: a word when it's every resort
+// ("⛔ blackout", "🚫 closed"), otherwise the badges of the resorts it is (as on the cards and tabs), named in the tooltip
+// and to screen readers. Two-letter codes didn't work: Northstar and Kirkwood read "NO KI" (2026-12-29).
+function dayMarks(sign, word, label, hit) {
   if (!hit.length) return '';
-  if (hit.length === RESORTS.length) return `<span class="bo">⛔ ${esc(t('blackout'))}</span>`;
-  const names = t('Blackout at {resorts}', { resorts: hit.map(r => r.name).join(t(', ')) });
-  return `<span class="bo marks" title="${esc(names)}">⛔${hit.map(r => markHtml(r.id)).join('')}<span class="sr">${esc(names)}</span></span>`;
+  if (hit.length === RESORTS.length) return `<span class="bo">${sign} ${esc(word)}</span>`;
+  const names = label(hit.map(r => r.name).join(t(', ')));
+  return `<span class="bo marks" title="${esc(names)}">${sign}${hit.map(r => markHtml(r.id)).join('')}<span class="sr">${esc(names)}</span></span>`;
+}
+// Resorts closed that day come first (2026-12-30: Northstar and Heavenly closed, Kirkwood not); the blackout then names
+// only the resorts still open, since it doesn't matter at a closed one. '' when neither.
+function dayBlackout(key) {
+  const shut = RESORTS.filter(r => closedOn(r.id, key));
+  const hit = RESORTS.filter(r => !shut.includes(r) && blockedPasses(r.id, key).length);
+  return dayMarks('🚫', t('closed'), resorts => t('Closed at {resorts}', { resorts }), shut)
+    + dayMarks('⛔', t('blackout'), resorts => t('Blackout at {resorts}', { resorts }), hit);
 }
 function renderDays() {
   const days = availableDays();
   if (!days.length) { $('days').innerHTML = ''; return; }
   if (!state.day || !days.includes(state.day)) state.day = hourOf(Date.now()) < 14 ? days[0] : days[1] || days[0];
-  $('days').innerHTML = days.map(k => {
-    // Every resort closed that day says so instead of the blackout, which doesn't matter then.
-    const bo = dayBlackout(k), shut = RESORTS.every(r => closedOn(r.id, k));
-    return `<button type="button" data-day="${k}" aria-pressed="${k === state.day}">
-    <b>${esc(dayName(k))}</b><small>${mdFmt.format(noon(k))}</small>${shut ? `<span class="bo">🚫 ${esc(t('closed'))}</span>` : bo}</button>`;
-  }).join('');
+  $('days').innerHTML = days.map(k => `<button type="button" data-day="${k}" aria-pressed="${k === state.day}">
+    <b>${esc(dayName(k))}</b><small>${mdFmt.format(noon(k))}</small>${dayBlackout(k)}</button>`).join('');
 }
 $('days').addEventListener('click', e => { const b = e.target.closest('button[data-day]'); if (b) { state.day = b.dataset.day; renderAll(); } });
 
@@ -1829,6 +1832,15 @@ function closedFlag(r, key) {
   const c = closedOn(r.id, key);
   if (!c) return '';
   return `<div class="flag bad">🚫 ${esc(t('{resort} closed {day}', { resort: r.name, day: dayName(key) }))}<small><span lang="en"><b>${esc(c.title)}</b>${c.text ? ` ${esc(c.text)}` : ''}</span>
+    <a href="${esc(homeUrl(r))}" target="_blank" rel="noopener">${esc(t('Resort site'))} ↗</a></small></div>`;
+}
+// The resort saying it'll try to open on a later day, on that day's card: "Kirkwood will be working tirelessly in an
+// attempt to open 12/31. Expect significant delays…" (2026-12-30, the day it was closed). Amber, in its own words, with
+// the blackout and wind flags still under it, since both still apply that day. The Worker's `opening` (null without one).
+function openingFlag(r, key) {
+  const o = data.resorts?.[r.id]?.opening;
+  if (!o || o.date !== key) return '';
+  return `<div class="flag warn">⏳ ${esc(t('{resort} plans to open {day}', { resort: r.name, day: dayName(key) }))}<small><span lang="en"><b>${esc(o.title)}</b>${o.text ? ` ${esc(o.text)}` : ''}</span>
     <a href="${esc(homeUrl(r))}" target="_blank" rel="noopener">${esc(t('Resort site'))} ↗</a></small></div>`;
 }
 function passFlag(r, key) {
@@ -1913,7 +1925,7 @@ function renderCards() {
     const [icon, words] = wx(s?.code);
     return `<article class="panel card" style="--rc:var(--${r.id})">
       <h3>${markHtml(r.id)}${esc(r.name)} <small>${esc(t('summit {s} · base {b}', { s: elev(r.summit.ft), b: elev(r.base.ft) }))}</small></h3>
-      ${state.day && closedOn(r.id, state.day) ? closedFlag(r, state.day) : `${state.day ? passFlag(r, state.day) : ''}
+      ${state.day && closedOn(r.id, state.day) ? closedFlag(r, state.day) : `${state.day ? openingFlag(r, state.day) + passFlag(r, state.day) : ''}
       ${risk === 'high' ? holdFlag(s, dn) : ''}`}
       <div class="statwrap"><div class="stats">
         <div class="stat"><div class="k">${esc(t('Measured snow, last 24h'))}${snowFn()}</div>

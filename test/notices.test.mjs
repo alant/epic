@@ -93,3 +93,43 @@ test("the card's flag, for that day only", async () => {
   page.data.resorts = { northstar: {} };
   assert.equal(page.closedOn('northstar', '2026-12-30'), null);
 });
+
+// 2026-12-30: during the closure Kirkwood replaced "Kirkwood Mountain Closed 12/30" with "27in and counting … in an
+// attempt to open 12/31", and the Worker dropped today's closure. One read earlier holds until the day is over.
+test('a closure for today stays after its slide comes down', async () => {
+  const { keepToday, openings } = await import('../worker/src/notices.js');
+  const before = closures(fixture('hero-kirkwood-2026-12-29.json'), 'Kirkwood', NOW);
+  const DAY = Date.parse('2026-12-30T12:30:00-08:00'), hero = fixture('hero-kirkwood-2026-12-30.json');
+  const now = closures(hero, 'Kirkwood', DAY);
+  assert.deepEqual(now, []);
+  const opens = openings(hero, DAY);
+  assert.deepEqual(opens, ['2026-12-31']);
+  // 0 of 13 lifts open that day; a failed terrain read (null) keeps it too.
+  assert.deepEqual(keepToday(now, before, opens, 0, DAY).map(c => c.date), ['2026-12-30']);
+  assert.deepEqual(keepToday(now, before, opens, null, DAY).map(c => c.date), ['2026-12-30']);
+  // Let go once a lift opens or a slide says it opens today, and gone the next day.
+  assert.deepEqual(keepToday(now, before, opens, 2, DAY), []);
+  const reopen = { Slides: [{ Title: 'Kirkwood is open today!', IsActive: true }] };
+  assert.deepEqual(keepToday([], before, openings(reopen, DAY), 0, DAY), []);
+  assert.deepEqual(keepToday(now, before, opens, 0, Date.parse('2026-12-31T08:00:00-08:00')), []);
+  // A closure ahead isn't kept once its slide is gone (it can be called off), and a failed read stays null.
+  assert.deepEqual(keepToday([], before, [], 0, NOW), []);
+  assert.equal(keepToday(null, before, [], 0, DAY), null);
+});
+
+// The same day with no earlier read to keep: the slide says Kirkwood opens 12/31, lift hours (9–4) started, 0 lifts open.
+test('closed today when the resort says it opens a later day and no lift is open', async () => {
+  const { opensLater, closedToday } = await import('../worker/src/notices.js');
+  const hero = fixture('hero-kirkwood-2026-12-30.json'), at = t => Date.parse(`2026-12-30T${t}:00-08:00`);
+  const later = opensLater(hero, 'Kirkwood', at('12:30'));
+  assert.equal(later.date, '2026-12-31');
+  assert.equal(later.title, '27" of snow and counting');
+  assert.deepEqual(closedToday([], later, 0, ['09:00', '16:00'], at('12:30')).map(c => c.date), ['2026-12-30']);
+  // Not before an hour into lift hours (a storm delay), with a lift open, or without the resort's word.
+  assert.deepEqual(closedToday([], later, 0, ['09:00', '16:00'], at('09:45')), []);
+  assert.deepEqual(closedToday([], later, 1, ['09:00', '16:00'], at('12:30')), []);
+  assert.deepEqual(closedToday([], null, 0, ['09:00', '16:00'], at('12:30')), []);
+  // "Timber Creek beginner terrain … is open" and the 12/29 slides (closed 12/30, no opening) aren't one.
+  assert.equal(opensLater({ Slides: [{ Title: 'New lodge opening 12/31', IsActive: true }] }, 'Kirkwood', at('12:30')), null);
+  assert.equal(opensLater(fixture('hero-northstar-2026-12-29.json'), 'Northstar', NOW)?.date ?? null, null);
+});

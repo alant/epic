@@ -31,6 +31,8 @@ window.ZH = {
   'Blackout {day} for:': '{day}禁用的季卡：',
   'Blackout for:': '禁用：',
   'Blackout at {resorts}': '{resorts}禁用',
+  'Closed at {resorts}': '{resorts}关闭',
+  '{resort} plans to open {day}': '{resort}计划{day}开放',
   'Blizzard Warning': '暴风雪警告',
   'Breezy': '有风',
   'Calm': '风小',

@@ -80,3 +80,62 @@ export function closures(hero, name, now = Date.now()) {
   }
   return [...out.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
+
+const todayOf = now => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(now);
+// Dates the slides say something opens or reopens on ("open 12/31", "reopening Thursday 12/31", "open today"),
+// whatever the subject: only used to let go of a closure kept for today (keepToday()), so a stray match just falls back
+// to what the slides say now.
+export function openings(hero, now = Date.now()) {
+  const slides = [...(hero?.Slides || []), ...(hero?.MobileSlides || [])].filter(s => s && s.IsActive !== false);
+  const out = new Set();
+  for (const s of slides) for (const sentence of `${plain(s.Title)}. ${plain(s.Body)}`.split(/(?<=[.!?])\s+/)) {
+    const m = /\b(?:re-?)?open(?:s|ed|ing)?\b/i.exec(sentence);
+    if (!m) continue;
+    const rest = sentence.slice(m.index);
+    for (const d of datesIn(rest, now)) out.add(d);
+    if (/\btoday\b/i.test(rest)) out.add(todayOf(now));
+  }
+  return [...out].sort();
+}
+// A closure read earlier for today stays until the day is over, even once the slide is gone, while no lift is open:
+// on 2026-12-30 Kirkwood swapped "Kirkwood Mountain Closed 12/30" for "27in and counting … in an attempt to open 12/31"
+// during the closure, with 0 of 13 lifts open, and today's day picker went from "closed" back to "blackout". Resorts
+// post closures the day before and take them down once they're under way. It's let go when a lift opens (`liftsOpen`,
+// the terrain page's count; null when that read failed, which keeps it) or a slide says the resort opens today. Days
+// ahead follow the slides as they are now, since a planned closure can be called off.
+export function keepToday(closed, before, opens = [], liftsOpen = null, now = Date.now()) {
+  const today = todayOf(now);
+  if (!Array.isArray(closed) || opens.includes(today) || liftsOpen > 0) return closed;
+  const kept = (before || []).find(c => c.date === today);
+  if (!kept || closed.some(c => c.date === today)) return closed;
+  return [kept, ...closed].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// The first slide where the resort itself says it opens on a later day: "Kirkwood will be working tirelessly in an
+// attempt to open 12/31" (2026-12-30, the day it was closed). { date, title, text } or null. The sentence has to name
+// the resort or "the mountain"/"the resort", so "Timber Creek beginner terrain … is open" or a lodge opening isn't it.
+export function opensLater(hero, name, now = Date.now()) {
+  const today = todayOf(now), who = new RegExp(`\\b(?:${name}|the\\s+(?:mountain|resort))\\b`, 'i');
+  const slides = [...(hero?.Slides || []), ...(hero?.MobileSlides || [])].filter(s => s && s.IsActive !== false);
+  for (const s of slides) {
+    const title = plain(s.Title), body = plain(s.Body);
+    for (const sentence of `${title}. ${body}`.split(/(?<=[.!?])\s+/)) {
+      const m = /\b(?:re-?)?open(?:s|ing)?\b/i.exec(sentence);
+      if (!m || !who.test(sentence.slice(0, m.index))) continue;
+      const date = datesIn(sentence.slice(m.index), now).find(d => d > today);
+      if (date) return { date, title, text: body.slice(0, 400) };
+    }
+  }
+  return null;
+}
+// Closed today when nobody said so in as many words: the resort says it opens on a later day, lift hours started over an
+// hour ago (so it isn't a storm delay) and no lift is open. On 2026-12-30 Kirkwood's slide said only "in an attempt to
+// open 12/31", with 0 of 13 lifts open at noon. Once added, keepToday() holds it to the end of the day.
+export function closedToday(closed, later, liftsOpen, hours, now = Date.now()) {
+  const today = todayOf(now);
+  if (!Array.isArray(closed) || !later || liftsOpen !== 0 || !hours?.[0] || closed.some(c => c.date === today)) return closed;
+  const [h, m] = hours[0].split(':').map(Number);
+  const [nh, nm] = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now).split(':').map(Number);
+  if (nh * 60 + nm < h * 60 + m + 60) return closed;
+  return [{ date: today, title: later.title, text: later.text }, ...closed];
+}
