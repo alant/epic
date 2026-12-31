@@ -75,10 +75,31 @@ test("the card for the day a resort plans to open says so", () => {
   const card = id => page.el.cards.innerHTML.split('<article').find(a => a.includes(`--${id})`));
   page.state.day = tomorrow;
   page.renderAll();
-  assert.match(card('kirkwood'), /⏳ Kirkwood plans to open \w+/);
+  assert.match(card('kirkwood'), /⏳ Kirkwood plans to open \w+</);
   assert.match(card('kirkwood'), /Expect significant delays/);
   assert.doesNotMatch(card('northstar'), /plans to open/);
   page.state.day = today;
   page.renderAll();
   assert.doesNotMatch(card('kirkwood'), /plans to open/);
+});
+
+// 2026-12-31: on the day itself, Northstar's dated notice ("delays are expected") and Heavenly's undated one ("anticipate
+// delayed openings") go on today's card; Heavenly's isn't on tomorrow's.
+test("today's card shows the resort's delay notice", () => {
+  const page = loadPage({ elements: ['days', 'cards'] });
+  page.data.wx = null;
+  const [today, tomorrow] = Array.from(page.availableDays());
+  page.data.resorts = Object.fromEntries(page.RESORTS.map(r => [r.id, { closed: [] }]));
+  page.data.resorts.northstar.opening = { date: today, title: 'Thursday, December 31', text: 'Northstar will open for skiing & riding on Thursday, December 31. … delays are expected.', delays: true };
+  page.data.resorts.heavenly.opening = { date: null, title: 'Getting the Mountain Ready for You!', text: 'Please anticipate delayed openings as our teams continue their work.', delays: true };
+  const card = id => page.el.cards.innerHTML.split('<article').find(a => a.includes(`--${id})`));
+  page.state.day = today;
+  page.renderAll();
+  assert.match(card('northstar'), /⏳ Northstar plans to open Today, with delays/);
+  assert.match(card('heavenly'), /⏳ Heavenly expects a delayed opening Today/);
+  assert.match(card('heavenly'), /anticipate delayed openings/);
+  page.state.day = tomorrow;
+  page.renderAll();
+  assert.doesNotMatch(card('heavenly'), /delayed opening/);
+  assert.doesNotMatch(card('northstar'), /plans to open/);
 });

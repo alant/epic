@@ -33,6 +33,8 @@ window.ZH = {
   'Blackout at {resorts}': '{resorts}禁用',
   'Closed at {resorts}': '{resorts}关闭',
   '{resort} plans to open {day}': '{resort}计划{day}开放',
+  '{resort} plans to open {day}, with delays': '{resort}计划{day}开放，将有延迟',
+  '{resort} expects a delayed opening {day}': '{resort}{day}预计延迟开放',
   'Blizzard Warning': '暴风雪警告',
   'Breezy': '有风',
   'Calm': '风小',

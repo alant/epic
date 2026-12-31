@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { closures, openings, keepToday, opensLater, closedToday } from './notices.js';
+import { closures, openings, keepToday, openingNotice, closedToday } from './notices.js';
 
 // epic-api: the small backend for epic.ahtang.com. It fetches sources a browser can't read directly
 // (no CORS headers) and serves them as JSON:
@@ -23,7 +23,7 @@ const ORIGINS = [/^https:\/\/epic\.ahtang\.com$/, /^http:\/\/localhost(:\d+)?$/,
 const UA = 'epic.ahtang.com (+https://epic.ahtang.com; conditions page)';
 // Bump SHAPE when an answer's JSON shape changes, so the Refresher drops stored answers from the old code at once. A
 // deploy alone already refetches (VERSION), but an old-shape answer must not lend its parts to the new one.
-const SHAPE = 17;
+const SHAPE = 18;
 // How long an answer counts as fresh: the full TTL for any 200, even a partial one (retrying every minute because one
 // TomTom leg keeps failing would multiply TomTom calls ~10x and use up the daily quota), 60 s for a full failure.
 const ttlOf = (kind, status) => status === 200 ? TTL[kind] : 60;
@@ -372,7 +372,7 @@ const RESORT_NAMES = { northstar: 'Northstar', heavenly: 'Heavenly', kirkwood: '
 async function homeNotices(id) {
   const { html, url } = await resortPage(id, '');
   const hero = embedded(html, 'Hero', url);
-  return { closed: closures(hero, RESORT_NAMES[id]), opens: openings(hero), later: opensLater(hero, RESORT_NAMES[id]) };
+  return { closed: closures(hero, RESORT_NAMES[id]), opens: openings(hero), opening: openingNotice(hero, RESORT_NAMES[id]) };
 }
 // 'live' (a JPEG), 'offline' (Brown Rice's "scheduled to be offline" PNG, which it serves with a 200), 'error', or
 // 'none' for a resort without a stake camera.
@@ -389,7 +389,7 @@ async function resorts() {
   for (const id of Object.keys(RESORT_SITES)) {
     const [rep, ter, cam, home] = await Promise.allSettled([snowReport(id), terrain(id), stake(id), homeNotices(id)]);
     out[id] = { report: rep.value ?? null, terrain: ter.value ?? null, stake: cam.value?.url ?? null, stakeStatus: cam.value?.status ?? 'error',
-      closed: home.value?.closed ?? null, opens: home.value?.opens ?? [], opening: home.value?.later ?? null, at: Date.now() };
+      closed: home.value?.closed ?? null, opens: home.value?.opens ?? [], opening: home.value?.opening ?? null, at: Date.now() };
     for (const r of [rep, ter, home]) if (r.reason) errors.push(r.reason.message || String(r.reason));
     // A camera failure is only logged (Workers observability), not listed in `errors`: the page reports those to
     // Sentry, and a flaky camera isn't worth an alert. The card shows "Stake cam not responding".
@@ -513,8 +513,8 @@ function keepGoodRoad(v, prev) {
 // (resorts post them once or twice a day), a failed terrain read for 30 minutes (lift holds change by the minute). `at` stays the time
 // the kept part was read, so the page can show how old it is.
 // A closure for today stays once read while no lift is open, until the day is over (keepToday()), and is inferred when
-// the resort says it opens on a later day and no lift is open (closedToday()); `opens` is only for that. `opening` is the resort's own word on a later opening day, which the
-// page shows on that day's card.
+// the resort says it opens on a later day and no lift is open (closedToday()); `opens` is only for that. `opening` is
+// what the resort says about opening (openingNotice()), which the page shows on the card of the day it's about.
 function keepGoodResorts(v, prev) {
   const p = prev?.body?.resorts, b = v.body?.resorts;
   if (!b) return v;
