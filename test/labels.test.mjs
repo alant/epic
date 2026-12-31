@@ -39,3 +39,17 @@ test('a label with no room but off the right edge is cut off there: "Diamond Pe"
   page.placeOtherLabels(fakeMap([marker([227, 338, 14, 34], true), marker([241, 357, 43, 55]), marker([260, 357, 0, 22])]), [tight.k]);
   assert.ok(!tight.span.on);
 });
+
+test("Sierra-at-Tahoe's label touches but clears pin 24 and the 🚧 over Kirkwood's pill (2026-12-31)", () => {
+  // Measured at 393 px wide: the only room is just below the dot running right, between camera pin 24 above and a 🚧
+  // above Kirkwood's pill below, 1 px short with a 1 px margin round them.
+  const pills = [[275, 341, 127, 147], [243, 309, 209, 229]];
+  const pins = [[228, 250, 174, 196], [250, 272, 166, 188], [262, 284, 163, 185], [274, 296, 165, 187], [276, 298, 152, 174],
+    [279, 301, 150, 172], [252, 276, 118, 142], [291, 315, 201, 225], [236, 260, 224, 248], [187, 205, 204, 222]];
+  const sierra = other([266, 278, 174, 186], 83, 13);
+  page.placeOtherLabels(fakeMap([...pills.map(p => marker(p, true)), ...pins.map(p => marker(p))]), [sierra.k]);
+  assert.ok(sierra.span.on);
+  const at = sierra.at();
+  assert.ok(at.t >= 186 && at.t <= 189, `just below the dot, at ${at.t}`);
+  assert.ok(!pills.some(p => overlaps(at, p)));
+});

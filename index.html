@@ -2663,10 +2663,13 @@ function placeOtherLabels(m, others) {
   // A resort's pill (.resortpin) is wider than its marker's box, so it's measured itself.
   const taken = [...m.getPane('markerPane').children].filter(e => !e.classList.contains('otherpin')).map(e => { const p = e.querySelector('.resortpin'); return shape(p || e, !!p); })
     .concat(others.map(k => k.getElement()?.querySelector('i')).filter(Boolean).map(e => shape(e)));
+  // Against a round marker, the label's line box less its leading (1 px top and bottom of the 10.5 px text's 13 px line)
+  // may touch the circle: on 2026-12-31 Sierra-at-Tahoe's only room, between camera pin 24 and the 🚧 over Kirkwood's
+  // pill, was 1 px short with a 1 px margin round both.
   const hits = (r, o) => {
     if (!o.round) return r.l < o.r + 2 && o.l - 2 < r.r && r.t < o.b + 1 && o.t - 1 < r.b;
     const rad = (o.r - o.l) / 2, cx = o.l + rad, cy = (o.t + o.b) / 2;
-    return Math.hypot(Math.max(r.l - cx, 0, cx - r.r), Math.max(r.t - cy, 0, cy - r.b)) < rad + 1;
+    return Math.hypot(Math.max(r.l - cx, 0, cx - r.r), Math.max(r.t + 1 - cy, 0, cy - r.b + 1)) < rad;
   };
   const free = r => r.l >= box.left && r.t >= box.top && r.b <= box.bottom && !taken.some(o => hits(r, o));
   for (const k of others) {
@@ -2677,7 +2680,7 @@ function placeOtherLabels(m, others) {
     // without going farther out: Sierra-at-Tahoe's dot sits between camera pins on US-50 with Kirkwood's label 22 px
     // below, so there are small steps (Dec 2026).
     const xs = [cx - w / 2, d.l, d.r - w];
-    const at = [[d.r + 3, cy - h / 2], [d.l - 3 - w, cy - h / 2], ...[1, 2, 3, 4, 6, 9, 13, 17].flatMap(g => xs.flatMap(x => [[x, d.t - g - h], [x, d.b + g]]))]
+    const at = [[d.r + 3, cy - h / 2], [d.l - 3 - w, cy - h / 2], ...[1, 2, 3, 4, 5, 6, 7, 9, 11, 13, 15, 17].flatMap(g => xs.flatMap(x => [[x, d.t - g - h], [x, d.b + g]]))]
       .map(([x, y]) => ({ l: x, r: x + w, t: y, b: y + h }));
     // Cut off at the right edge: only positions that start at the dot or right of it, with a few letters showing.
     const spot = at.find(r => r.r <= box.right && free(r))
