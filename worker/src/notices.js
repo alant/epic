@@ -120,11 +120,16 @@ export function keepToday(closed, before, opens = [], liftsOpen = null, now = Da
 // A dated sentence has to name the resort or "the mountain"/"the resort" before "open", so "Timber Creek beginner terrain
 // … is open" or a lodge opening isn't one. They used to count only after today, and the delay notices for the day itself
 // went missing from its card (2026-12-31). Delays that are denied don't count ("no delays expected", "delays are not
-// expected", "won't be delayed"): only a negation within two words of "delay" is dropped, since storm notices pair
-// other ones with a real delay ("Some lifts will not open on time, so expect delays"). An undated slide where the
-// resort says it's closed ("Heavenly is closed today; expect delayed openings once we reopen") isn't about today.
+// expected", "won't be delayed", "we don't expect any delays"): only a negation of the delay itself is dropped, since
+// storm notices pair other ones with a real delay ("Some lifts will not open on time, so expect delays", "Expect delays
+// as not all lifts are ready"). An undated slide where the resort says it's closed ("Heavenly is closed today; expect
+// delayed openings once we reopen") isn't about today.
 const DELAY = /\bdelay(?:s|ed)?\b/i;
-const NO_DELAY = /(?:\b(?:no|without|never|not)|n['’]t)\s+(?:\w+\s+){0,2}delay(?:s|ed)?\b|\bdelay(?:s|ed)?\s+(?:(?:\w+\s+){0,2}(?:not|never)\b|\w*n['’]t\b)/gi;
+const NO_DELAY = new RegExp([
+  /\b(?:no|without|never)\s+(?:\w+\s+){0,2}delay(?:s|ed)?\b/.source,
+  /(?:\bnot|n['’]t)\s+(?:be\s+|(?:expect|anticipate)\w*\s+(?:any\s+)?)delay(?:s|ed)?\b/.source,
+  /\bdelay(?:s|ed)?\s+(?:(?:are|is|were|was|will|may|might|should|would|can|could|do|does|did)\s+(?:not|never)\b|not\s+(?:expected|anticipated|likely)\b|\w*n['’]t\b)/.source,
+].join('|'), 'gi');
 const delaysIn = text => DELAY.test(text.replace(NO_DELAY, ''));
 export function openingNotice(hero, name, now = Date.now()) {
   const today = todayOf(now), who = new RegExp(`\\b(?:${name}|the\\s+(?:mountain|resort))\\b`, 'i');
