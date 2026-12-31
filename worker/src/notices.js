@@ -63,9 +63,10 @@ export function datesIn(text, now = Date.now()) {
 // resort itself is closed: its name, "the mountain" or "the resort" then "closed" ("Northstar Closed", "Kirkwood
 // Mountain will be closed", "Heavenly is closed"), not lifts or terrain. Only dated ones: "closed tomorrow" can't be
 // placed, since a slide carries no time it was posted.
+const closedBy = name => new RegExp(`\\b(?:${name}(?:\\s+(?:mountain|resort))?|the\\s+(?:mountain|resort))\\s+(?:(?:will|is|remains?|to)\\s+(?:be\\s+|remain\\s+)?)?closed\\b`, 'i');
 export function closures(hero, name, now = Date.now()) {
   const slides = [...(hero?.Slides || []), ...(hero?.MobileSlides || [])].filter(s => s && s.IsActive !== false);
-  const who = new RegExp(`\\b(?:${name}(?:\\s+(?:mountain|resort))?|the\\s+(?:mountain|resort))\\s+(?:(?:will|is|remains?|to)\\s+(?:be\\s+|remain\\s+)?)?closed\\b`, 'i');
+  const who = closedBy(name);
   const out = new Map();
   for (const s of slides) {
     const title = plain(s.Title), body = plain(s.Body);
@@ -118,22 +119,26 @@ export function keepToday(closed, before, opens = [], liftsOpen = null, now = Da
 // today, since a slide says nothing about when it was posted. { date (null when undated), title, text, delays } or null.
 // A dated sentence has to name the resort or "the mountain"/"the resort" before "open", so "Timber Creek beginner terrain
 // … is open" or a lodge opening isn't one. They used to count only after today, and the delay notices for the day itself
-// went missing from its card (2026-12-31).
-const DELAY = /\bdelay(?:s|ed)?\b/i;
+// went missing from its card (2026-12-31). Delays count only in a sentence that doesn't deny them ("no delays
+// expected", "delays are not expected"), and an undated slide where the resort says it's closed ("Heavenly is closed
+// today; expect delayed openings once we reopen") isn't about opening today.
+const DELAY = /\bdelay(?:s|ed)?\b/i, NO_DELAY = /\b(?:no|not|without|never)\b|n['’]t\b/i;
+const delaysIn = text => text.split(/(?<=[.!?])\s+/).some(x => DELAY.test(x) && !NO_DELAY.test(x));
 export function openingNotice(hero, name, now = Date.now()) {
   const today = todayOf(now), who = new RegExp(`\\b(?:${name}|the\\s+(?:mountain|resort))\\b`, 'i');
   const slides = [...(hero?.Slides || []), ...(hero?.MobileSlides || [])].filter(s => s && s.IsActive !== false);
+  const closed = closedBy(name);
   let undated = null;
   for (const s of slides) {
     const title = plain(s.Title), body = plain(s.Body), all = `${title}. ${plain(s.SubTitle)}. ${body}`;
-    const notice = { title, text: body.slice(0, 400), delays: DELAY.test(all) };
+    const notice = { title, text: body.slice(0, 400), delays: delaysIn(all) };
     for (const sentence of `${title}. ${body}`.split(/(?<=[.!?])\s+/)) {
       const m = /\b(?:re-?)?open(?:s|ing)?\b/i.exec(sentence);
       if (!m || !who.test(sentence.slice(0, m.index))) continue;
       const date = datesIn(sentence.slice(m.index), now).find(d => d >= today);
       if (date) return { date, ...notice };
     }
-    if (!undated && notice.delays && /\bopen/i.test(all) && !datesIn(all, now).length) undated = { date: null, ...notice };
+    if (!undated && notice.delays && /\bopen/i.test(all) && !closed.test(all) && !datesIn(all, now).length) undated = { date: null, ...notice };
   }
   return undated;
 }

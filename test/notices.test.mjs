@@ -151,3 +151,14 @@ test("each resort's opening notice on the day it's about", async () => {
   // Gone the next day; a past date isn't today's notice.
   assert.equal(openingNotice(fixture('hero-kirkwood-2026-12-31.json'), 'Kirkwood', Date.parse('2027-01-01T08:00:00-08:00')), null);
 });
+
+test('no delayed-opening flag for denied delays or a closed resort (review of 2026-12-31)', async () => {
+  const { openingNotice } = await import('../worker/src/notices.js');
+  const DAY = Date.parse('2026-12-31T08:00:00-08:00'), slide = (Title, Body) => ({ Slides: [{ Title, Body, IsActive: true }] });
+  assert.equal(openingNotice(slide('Lifts open on time', 'No delays expected this morning, the mountain is open.'), 'Heavenly', DAY), null);
+  assert.equal(openingNotice(slide('Storm update', "Delays aren't expected. We open at 9."), 'Heavenly', DAY), null);
+  assert.equal(openingNotice(slide('Storm update', 'Heavenly is closed today. Expect delayed openings once we reopen.'), 'Heavenly', DAY), null);
+  // A dated opening keeps its date but says no delays.
+  const n = openingNotice(slide('Northstar will open 12/31', 'Delays are not expected.'), 'Northstar', DAY);
+  assert.deepEqual([n.date, n.delays], ['2026-12-31', false]);
+});
