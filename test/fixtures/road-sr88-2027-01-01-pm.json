@@ -1,0 +1,15 @@
+{
+ "highways": {
+  "SR-88": [
+   {
+    "area": "IN THE CENTRAL CALIFORNIA AREA & SIERRA NEVADA",
+    "items": [
+     "Is closed 0.2 mi west of Silverlake (Amador Co) - Due to snow - Motorists are advised to use an alternate route",
+     "Is closed from 3.5 mi east of Silver Lake to Kirkwood /Carson Spur/ (Amador Co) - Due to avalanche control - Motorists are advised to use an alternate route",
+     "Is closed to westbound traffic at the East Jct of SR 89 (Alpine Co) - Due to a traffic collision - Motorists are advised to use an alternate route",
+     "Chains are required on all vehicles except 4-wheel-drive vehicles with snow tires on all 4 wheels from Cooks Station (Amador Co) to Peddler Hill (Amador Co)"
+    ]
+   }
+  ]
+ }
+}

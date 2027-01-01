@@ -51,3 +51,60 @@ test('with the Carson Spur closed too, the gate closes the road up to that closu
   // The pair closes the Carson Spur coming home too.
   assert.equal(k.closedHome, true);
 });
+
+// Caltrans' highway text closes a road at one point as well: "Is closed 0.2 mi west of Silverlake" and "Is closed at
+// Peddler Hill Summit" (2027-01-01) were only list entries, with R2 and a drive time across them. Each is a gate now,
+// like a lone closed checkpoint; a closure to trucks only ("Is closed to all tractor-semitrailer combinations from
+// Applegate …") leaves the road open.
+function textRoads(road) {
+  page.setRoutes(routes());
+  Object.assign(data, { cc: [...fixture('cc-d10-2027-01-01.json'), ...fixture('cc-d3-2026-12-29-i80.json')], lcs: [], cctv: [], cms: [], road: fixture(road), drive: null });
+  page.matchRoads();
+  return id => data.routes.find(r => r.id === id);
+}
+test('"Is closed 0.2 mi west of Silverlake" closes SR-88 from there, both ways (2027-01-01, live)', () => {
+  const kirkwood = textRoads('road-sr88-2027-01-01-pm.json')('kirkwood');
+  const gate = Array.from(kirkwood.closures).find(x => /Silverlake/.test(x.c.location.begin.beginLocationName));
+  assert.ok(gate && gate.b - gate.a < 400);
+  assert.ok(kirkwood.closedUp && kirkwood.closedHome);
+  // Going up: closed from the gate on to the Carson Spur closure, with the gate in the chain list.
+  for (const m of [51, 53, 55]) assert.equal(at(kirkwood.upSegs, m * MI), page.CLOSED, `mi ${m}`);
+  assert.ok(Array.from(kirkwood.controls).some(c => /Silverlake/.test(c.name) && c.s === page.CLOSED));
+  // Below it, chains as Caltrans reports them.
+  assert.equal(at(kirkwood.upSegs, 30 * MI), 2);
+});
+test('"Is closed at Peddler Hill Summit" closes SR-88 at the PEDDLER VISTA station (2027-01-01, live)', () => {
+  const kirkwood = textRoads('road-sr88-2027-01-01.json')('kirkwood');
+  assert.ok(kirkwood.closedHome);
+  assert.ok(Array.from(kirkwood.homeControls).some(c => c.name === 'Peddler Hill Summit' && c.s === page.CLOSED));
+});
+test('truck closures and a junction off the route close nothing (2027-01-01, live)', () => {
+  // The chain feed (2026-12-29) has I-80 held at Truckee coming home; the truck closures add nothing to it.
+  const bare = textRoads('road-i80-sr267-2027-01-01.json')('northstar'), closed = r => [r.closedUp, r.closedHome, Array.from(r.controls, c => c.s), Array.from(r.homeControls, c => c.s)];
+  const before = closed(bare);
+  assert.equal(bare.closures.length, 0);
+  data.road = null;
+  page.matchRoads();
+  assert.deepEqual(before, closed(data.routes.find(r => r.id === 'northstar')));
+  // "Is closed to westbound traffic at the East Jct of SR 89" is Woodfords, past Kirkwood: a pin, not a closure.
+  const kirkwood = textRoads('road-sr88-2027-01-01-pm.json')('kirkwood');
+  assert.ok(!Array.from(kirkwood.closures).some(x => /Jct/.test(x.c.location.begin.beginLocationName)));
+});
+
+// Only the highway itself: the item has to start with "Is closed" (after any "For Eastbound Traffic:", whose direction
+// counts), so a lane, ramp or vista point closed at a station leaves the road open.
+test('a lane, ramp or vista point closed at a station is no road closure', () => {
+  const closures = items => {
+    const road = fixture('road-sr88-2027-01-01-pm.json');
+    road.highways['SR-88'][0].items = items;
+    page.setRoutes(routes());
+    Object.assign(data, { cc: fixture('cc-d10-2027-01-01.json'), lcs: [], cctv: [], cms: [], road, drive: null });
+    page.matchRoads();
+    return Array.from(data.routes.find(r => r.id === 'kirkwood').closures, x => [x.c.location.begin.beginLocationName, x.c.location.travelFlowDirection]);
+  };
+  assert.deepEqual(closures(['1 lane is closed at Silver Lake (Amador Co) - Due to construction',
+    'The vista point is closed at Peddler Hill Summit (Amador Co) - Due to snow',
+    'The #1 lane is closed from Cooks Station to Silver Lake (Amador Co) - Due to construction']), []);
+  assert.deepEqual(closures(['**For Eastbound Traffic: Is closed at Silver Lake (Amador Co) - Due to snow']), [['Silver Lake', 'East']]);
+  assert.deepEqual(closures(['**For Westbound Traffic: Is closed from Silver Lake to Cooks Station (Amador Co) - Due to snow']), [['Silver Lake', 'West']]);
+});
