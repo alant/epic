@@ -2421,6 +2421,8 @@ function textOff(r, it, h) {
     const host = withAlts().find(q => q.closures?.some(x => x.c === tc)), x = host?.closures.find(x => x.c === tc);
     if (!x) { const l = tc.location, p = [l.begin.beginLatitude, l.begin.beginLongitude];
       return p[0] === l.end.endLatitude && p[1] === l.end.endLongitude && locate(r, ...p).off > FAR; }
+    // Too short to run 1 km along anything (a gate, a short closure): off when both ends are, as a lone point is.
+    if (x.b - x.a < 750) return [x.a, x.b].every(m => locate(r, ...slice(host, m, m)[0]).off > FAR);
     let run = 0;
     for (let m = x.a; m <= x.b; m += 250) { run = locate(r, ...slice(host, m, m)[0]).off < NEAR ? run + 250 : 0; if (run >= 1000) return false; }
     return true;
@@ -2430,20 +2432,28 @@ function textOff(r, it, h) {
   return pts.length > 0 && pts.every(p => locate(r, ...p).off > FAR);
 }
 // Every place a highway-text item names on its highway: each Caltrans station it names, a TEXT_PLACES point, and where
-// textSpot() puts it ("3.5 mi east of" one measured along the route).
+// textSpot() puts it ("3.5 mi east of" one measured along the route). None (so the item counts) for "N mi west of" a
+// TEXT_PLACES place, which nothing measures: "5 mi west of the East Jct of SR 89" is near Pickett's Junction, not at
+// Woodfords.
 function textPlaces(r, it, h) {
   const text = ` ${placeKey(it)} `, pts = [];
   for (const c of data.cc || []) {
     const l = c.location, k = l?.route === h && placeKey(l.locationName || '');
     if (k && (text.includes(` ${k} `) || text.includes(` ${squash(k)} `))) pts.push([+l.latitude, +l.longitude]);
   }
-  for (const [name, pt] of TEXT_PLACES[h] || []) if (text.includes(` ${name} `)) pts.push(pt);
+  for (const [name, pt] of TEXT_PLACES[h] || []) {
+    const i = text.indexOf(` ${name} `);
+    if (i < 0) continue;
+    if (/ \d+(?: \d+)? MI (?:NORTH|EAST|SOUTH|WEST) OF (?:THE )?$/.test(text.slice(0, i + 1))) return [];
+    pts.push(pt);
+  }
   const spot = textSpot(r, it, h, true);
   return spot ? [...pts, spot] : pts;
 }
 // dir is the leg TomTom finds blocked: an incident on the other side of the road doesn't count.
 function caltransQuiet(r, dir) {
-  if (!data.road?.highways || !data.road.chp || !r.closures || feedGap(r, 'lcs').length) return false;
+  // Nor with a district's chain controls never loaded: its closed and held checkpoints would be missing.
+  if (!data.road?.highways || !data.road.chp || !r.closures || feedGap(r, 'lcs').length || feedGap(r, 'cc').length) return false;
   return !r.closures.some(x => x.c.closure.code1097?.isCode1097 === 'true' && x.c.closure.code1098?.isCode1098 !== 'true')
     && routeHwText(r).every(({ h, it }) => noBlock(it) || textOff(r, it, h)) && !(r.incidents || []).some(i => !chpAssist(i) && !(dir && chpWay(r, i) && chpWay(r, i) !== dir));
 }
@@ -2828,7 +2838,8 @@ function drawRoutes(layer, sel, detours, alt = mapAlt(sel)) {
     const { a, dirs } = alt, name = t(ALT_HEAD[dirs.join()], { route: a.name });
     L.polyline(a.line, { color: css('--detour'), weight: 14, opacity: .25, interactive: false }).addTo(layer);
     // Offered both ways, each stretch takes its worse direction, as the lake roads do.
-    for (const s of (dirs.length > 1 ? bothWays(a) : dirs[0] === 'up' ? a.upSegs : a.homeSegs) || [{ a: 0, b: a.len, s: null }])
+    // Before Caltrans has loaded (drive times can come first), it has no stretches yet: drawn grey.
+    for (const s of (!a.upSegs || !a.homeSegs ? null : dirs.length > 1 ? bothWays(a) : dirs[0] === 'up' ? a.upSegs : a.homeSegs) || [{ a: 0, b: a.len, s: null }])
       lvlLine(layer, slice(a, s.a, s.b), s.s, { weight: 4, opacity: 1 })
         .bindTooltip(`${name}: ${s.s == null ? t('no chain-control data') : t(CHAIN_TEXT[s.s])}`, { sticky: true });
   }

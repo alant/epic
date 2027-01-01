@@ -202,3 +202,35 @@ test('offered both ways, the map draws each stretch of the other way at its wors
   // That day the two directions' stretches differ, so drawing going up alone would hide coming home's.
   assert.notDeepEqual(Array.from(p.bothWays(alt), g => g.s), Array.from(alt.upSegs, g => g.s));
 });
+
+// Third review of textOff() and caltransQuiet(), against the same day's data.
+function jan1With(item) {
+  const road = fixture('road-kirkwood-east-2027-01-01.json');
+  road.highways['SR-88'][0].items.push(item);
+  jan1();
+  data.road = road;
+  page.matchRoads();
+  return data.alts[0];
+}
+test('"N mi west of" a place with no station is not taken for the place itself', () => {
+  // Woodfords is 9 km off the way from the east; 5 mi west of it is near Pickett's Junction, on it.
+  assert.equal(page.caltransQuiet(jan1With('Traffic is being held 5 mi west of the East Jct of SR 89 (Alpine Co) - Due to a spinout'), 'up'), false);
+});
+test('a closure at one point on another route, within 2 km of this one, counts', () => {
+  // On the way from Jackson, about 1.5 km from the way in from the east at the Kirkwood turnoff.
+  assert.equal(page.caltransQuiet(jan1With('Is closed 1 mi west of Kirkwood (Alpine Co) - Due to snow'), 'up'), false);
+});
+test("with a district's chain controls never loaded, Caltrans isn't taken as quiet", () => {
+  jan1();
+  delete page.feedCache.cc10;
+  assert.equal(page.caltransQuiet(data.alts[0], 'up'), false);
+  assert.equal(page.altShown(data.routes.find(r => r.id === 'kirkwood')), null);
+});
+test('the maps draw the other way grey when drive times come before Caltrans', () => {
+  const p = loadPage();
+  p.setRoutes(routes());
+  p.data.drive = { kirkwood: { up: { noRoute: true }, home: { noRoute: true } }, 'kirkwood-east': { up: { minutes: 160, miles: 89 }, home: { minutes: 150, miles: 89 } } };
+  const kirkwood = p.data.routes.find(r => r.id === 'kirkwood');
+  assert.deepEqual(Array.from(p.altDirs(kirkwood)), ['up', 'home']);
+  assert.doesNotThrow(() => p.drawRoutes({}, kirkwood, []));
+});
