@@ -51,3 +51,110 @@ test('and only then', () => {
   data.drive = { kirkwood: { up: { error: 'TomTom: no route found (road closed?)', noRoute: true } } };
   assert.equal(page.altShown(kirkwood)?.id, 'kirkwood-east');
 });
+
+// 2027-01-01: SR-88 closed west of Silverlake and over the Carson Spur, and westbound at Woodfords. TomTom had no route
+// to Kirkwood from the east either, though every Caltrans station from Luther Pass over Carson Pass was R0–R2 and none
+// of those closures was on that way. Caltrans wins over TomTom, so the card offers it.
+function jan1(drive = fixture('drive-kirkwood-2027-01-01.json')) {
+  page.setRoutes(routes());
+  Object.assign(page.feedCache, { lcs3: [], lcs10: [], cc3: [], cc10: [] });
+  Object.assign(data, { cc: fixture('cc-sr88-89-us50-2027-01-01.json'), lcs: fixture('lcs-sr88-89-us50-2027-01-01.json'), cctv: [], cms: [],
+    road: fixture('road-kirkwood-east-2027-01-01.json'), drive });
+  page.matchRoads();
+  return data.routes.find(r => r.id === 'kirkwood');
+}
+
+test('on 2027-01-01 TomTom found no way in from the east, but Caltrans had it open, so it is offered both ways', () => {
+  const kirkwood = jan1(), alt = data.alts[0];
+  assert.equal(kirkwood.closedUp, true);
+  assert.equal(alt.closedUp, false);
+  assert.equal(alt.closedHome, false);
+  assert.equal(page.caltransQuiet(alt, 'up'), true);
+  assert.deepEqual(Array.from(page.altDirs(kirkwood)), ['up', 'home']);
+  // It says Caltrans has it open rather than a bare 🚧.
+  assert.match(page.driveHtml(alt, 'up'), /Caltrans reports no closure; TomTom finds no way this way/);
+  // SR-88's own closures still count on the way from Jackson.
+  assert.equal(page.caltransQuiet(kirkwood, 'up'), false);
+});
+
+test('a Caltrans item on the way in from the east keeps it shut when TomTom finds no route', () => {
+  const road = fixture('road-kirkwood-east-2027-01-01.json');
+  road.highways['SR-89'][0].items.push('Traffic is being held at Luther Pass (Alpine Co) - Due to a spinout');
+  jan1();
+  data.road = road;
+  assert.equal(page.caltransQuiet(data.alts[0], 'up'), false);
+  assert.equal(page.altShown(data.routes.find(r => r.id === 'kirkwood')), null);
+});
+
+test('both maps draw the other way in, over a blue glow and under the picked route, only while it is offered', () => {
+  // A Leaflet stand-in that records each line drawn.
+  const lines = [], any = () => new Proxy(function () {}, { get: (_, k) => k === 'then' ? undefined : k === Symbol.toPrimitive ? () => '' : any(), apply: () => any(), construct: () => any() });
+  const L = new Proxy({}, { get: (_, k) => k === 'polyline' ? (pts, o) => { const l = { pts, o, addTo: () => l, bindTooltip: () => l }; lines.push(l); return l; } : any() });
+  const p = loadPage({ L });
+  p.setRoutes(routes());
+  Object.assign(p.feedCache, { lcs3: [], lcs10: [], cc3: [], cc10: [] });
+  Object.assign(p.data, { cc: fixture('cc-sr88-89-us50-2027-01-01.json'), lcs: fixture('lcs-sr88-89-us50-2027-01-01.json'), cctv: [], cms: [],
+    road: fixture('road-kirkwood-east-2027-01-01.json'), drive: fixture('drive-kirkwood-2027-01-01.json') });
+  p.matchRoads();
+  const kirkwood = p.data.routes.find(r => r.id === 'kirkwood'), alt = p.data.alts[0];
+  p.drawRoutes({}, kirkwood, []);
+  const glow = lines.findIndex(l => l.pts === alt.line && l.o.weight === 14);
+  assert.ok(glow >= 0, 'a glow along the whole way in from the east');
+  const own = lines.filter(l => l.o.weight === 4);
+  assert.ok(own.length > 0);
+  // The picked route's casing comes after, so Kirkwood's own line stays on top.
+  assert.ok(lines.findIndex(l => l.pts === kirkwood.line && l.o.weight === 10) > glow);
+  // With SR-88 open, there is nothing to draw.
+  lines.length = 0;
+  p.data.drive = null;
+  Object.assign(p.data, { cc: fixture('cc-sr88-89-us50-2027-01-01.json').filter(c => !/CLOSED|^RC$|^HT$/.test(c.statusData?.status)), lcs: [], road: { highways: {}, chp: [] } });
+  p.matchRoads();
+  assert.equal(p.mapAlt(kirkwood), null);
+  p.drawRoutes({}, kirkwood, []);
+  assert.ok(!lines.some(l => l.pts === alt.line));
+});
+
+test("going up, the last station's level stops at the resort's turnoff (2027-01-01)", () => {
+  jan1();
+  const alt = data.alts[0], last = alt.upSegs.at(-1), prev = alt.upSegs.at(-2);
+  // Red Lake Creek's R2 runs over Carson Pass to the Kirkwood turnoff, not on along Kirkwood Meadows Drive.
+  assert.equal(prev.s, 2);
+  assert.equal(last.s, null);
+  assert.equal(last.b, alt.len);
+  assert.ok(alt.len - last.a > 1500 && alt.len - last.a < 4000);
+  // It ends where coming home starts from, the same checkpoint.
+  assert.ok(Math.abs(last.a - alt.homeSegs.at(-1).a) < 400);
+});
+
+test("a shut route's tab says its other way is open, only while it is offered (2027-01-01)", () => {
+  const kirkwood = jan1();
+  assert.match(page.altTab(kirkwood), /althint.*↪/);
+  assert.match(page.altTab(kirkwood), /title="Other way in and home: US-50/);
+  assert.equal(page.altTab(data.routes.find(r => r.id === 'heavenly')), '');
+  // With SR-88 open, nothing.
+  data.drive = null;
+  Object.assign(data, { cc: data.cc.filter(c => !/CLOSED|^RC$|^HT$/.test(c.statusData?.status)), lcs: [], road: { highways: {}, chp: [] } });
+  page.matchRoads();
+  assert.equal(page.altTab(kirkwood), '');
+});
+
+test('the other way is offered only for the directions this way is shut and it is open', () => {
+  // SR-88 open by Caltrans; TomTom finds no way up it only: offered going up only.
+  const kirkwood = roads(null);
+  data.drive = { kirkwood: { up: { noRoute: true }, home: { minutes: 100, miles: 57 } } };
+  assert.deepEqual(Array.from(page.altDirs(kirkwood)), ['up']);
+  assert.match(page.altTab(kirkwood), /title="Other way in: /);
+  // Coming home only.
+  data.drive = { kirkwood: { up: { minutes: 100, miles: 57 }, home: { noRoute: true } } };
+  assert.deepEqual(Array.from(page.altDirs(kirkwood)), ['home']);
+  assert.match(page.altTab(kirkwood), /title="Other way home: /);
+  // Shut both ways, but the other way is shut going up too (TomTom, with a Caltrans hold on it): coming home only.
+  data.road = { highways: { 'SR-89': [{ items: ['Traffic is being held at Luther Pass (Alpine Co) - Due to a spinout'] }] }, chp: [] };
+  Object.assign(page.feedCache, { lcs3: [], lcs10: [] });
+  data.drive = { kirkwood: { up: { noRoute: true }, home: { noRoute: true } }, 'kirkwood-east': { up: { noRoute: true }, home: { minutes: 160, miles: 89 } } };
+  assert.deepEqual(Array.from(page.altDirs(kirkwood)), ['home']);
+  // Shut the same ways as this one: not offered at all.
+  data.drive['kirkwood-east'].home = { noRoute: true };
+  assert.deepEqual(Array.from(page.altDirs(kirkwood)), []);
+  assert.equal(page.altTab(kirkwood), '');
+});

@@ -1,0 +1,374 @@
+[
+ {
+  "index": "T89GA-0001-2026-12-30-04:01:00",
+  "recordTimestamp": {
+   "recordDate": "2027-01-01",
+   "recordTime": "09:13:02",
+   "recordEpoch": "1798823582"
+  },
+  "location": {
+   "travelFlowDirection": "North / South",
+   "begin": {
+    "beginDistrict": "3",
+    "beginLocationName": "Eagle Point Campground",
+    "beginFreeFormDescription": "Emerald bay",
+    "beginNearbyPlace": "South Lake Tahoe",
+    "beginLongitude": "-120.084165",
+    "beginLatitude": "38.951468",
+    "beginElevation": "6604",
+    "beginDirection": "",
+    "beginCounty": "El Dorado",
+    "beginRoute": "SR-89",
+    "beginRouteSuffix": "",
+    "beginPostmilePrefix": "",
+    "beginPostmile": "15.342",
+    "beginAlignment": "",
+    "beginMilepost": "46.738"
+   },
+   "end": {
+    "endDistrict": "3",
+    "endLocationName": "Rubicon Point",
+    "endFreeFormDescription": "Bliss state park",
+    "endNearbyPlace": "Tahoma",
+    "endLongitude": "-120.100228",
+    "endLatitude": "38.975235",
+    "endElevation": "6840",
+    "endDirection": "",
+    "endCounty": "El Dorado",
+    "endRoute": "SR-89",
+    "endRouteSuffix": "",
+    "endPostmilePrefix": "",
+    "endPostmile": "19.300",
+    "endAlignment": "",
+    "endMilepost": "50.696"
+   }
+  },
+  "closure": {
+   "closureID": "T89GA",
+   "logNumber": "1",
+   "closureTimestamp": {
+    "closureRequestDate": "2026-12-30",
+    "closureRequestTime": "10:02:47",
+    "closureRequestEpoch": "1798653767",
+    "closureStartDate": "2026-12-30",
+    "closureStartTime": "04:01:00",
+    "closureStartEpoch": "1798632060",
+    "closureEndDate": "2999-12-31",
+    "closureEndTime": "23:59:00",
+    "closureEndEpoch": "32503708740",
+    "isClosureEndIndefinite": "true"
+   },
+   "facility": "Conventional Hwy",
+   "typeOfClosure": "Full",
+   "typeOfWork": "Emergency Work",
+   "durationOfClosure": "Long Term",
+   "estimatedDelay": "Not Reported",
+   "lanesClosed": "All",
+   "totalExistingLanes": "2",
+   "isCHINReportable": "true",
+   "code1097": {
+    "isCode1097": "true",
+    "code1097Timestamp": {
+     "code1097Date": "2026-12-30",
+     "code1097Time": "10:04:07",
+     "code1097Epoch": "1798653847"
+    }
+   },
+   "code1098": {
+    "isCode1098": "false",
+    "code1098Timestamp": {
+     "code1098Date": "",
+     "code1098Time": "",
+     "code1098Epoch": ""
+    }
+   },
+   "code1022": {
+    "isCode1022": "false",
+    "code1022Timestamp": {
+     "code1022Date": "",
+     "code1022Time": "",
+     "code1022Epoch": ""
+    }
+   }
+  }
+ },
+ {
+  "index": "T88GA-0002-2026-12-29-17:01:00",
+  "recordTimestamp": {
+   "recordDate": "2027-01-01",
+   "recordTime": "09:13:03",
+   "recordEpoch": "1798823583"
+  },
+  "location": {
+   "travelFlowDirection": "East",
+   "begin": {
+    "beginDistrict": "10",
+    "beginLocationName": "Pedler Hill/Bear River Road",
+    "beginFreeFormDescription": "Peddler Vista",
+    "beginNearbyPlace": "Grizzly Flats",
+    "beginLongitude": "-120.278713",
+    "beginLatitude": "38.559328",
+    "beginElevation": "6538",
+    "beginDirection": "",
+    "beginCounty": "Amador",
+    "beginRoute": "SR-88",
+    "beginRouteSuffix": "",
+    "beginPostmilePrefix": "",
+    "beginPostmile": "52.800",
+    "beginAlignment": "",
+    "beginMilepost": "76.625"
+   },
+   "end": {
+    "endDistrict": "10",
+    "endLocationName": "Pedler Hill/Bear River Road",
+    "endFreeFormDescription": "Peddler Vista",
+    "endNearbyPlace": "Kit Carson",
+    "endLongitude": "-120.265523",
+    "endLatitude": "38.566792",
+    "endElevation": "6873",
+    "endDirection": "",
+    "endCounty": "Amador",
+    "endRoute": "SR-88",
+    "endRouteSuffix": "",
+    "endPostmilePrefix": "",
+    "endPostmile": "52.800",
+    "endAlignment": "",
+    "endMilepost": "77.785"
+   }
+  },
+  "closure": {
+   "closureID": "T88GA",
+   "logNumber": "2",
+   "closureTimestamp": {
+    "closureRequestDate": "2026-12-29",
+    "closureRequestTime": "17:07:15",
+    "closureRequestEpoch": "1798592835",
+    "closureStartDate": "2026-12-29",
+    "closureStartTime": "17:01:00",
+    "closureStartEpoch": "1798592460",
+    "closureEndDate": "2999-12-31",
+    "closureEndTime": "23:59:00",
+    "closureEndEpoch": "32503708740",
+    "isClosureEndIndefinite": "true"
+   },
+   "facility": "Conventional Hwy",
+   "typeOfClosure": "Full",
+   "typeOfWork": "Heavy Snow",
+   "durationOfClosure": "Long Term",
+   "estimatedDelay": "Not Reported",
+   "lanesClosed": "All",
+   "totalExistingLanes": "2",
+   "isCHINReportable": "true",
+   "code1097": {
+    "isCode1097": "true",
+    "code1097Timestamp": {
+     "code1097Date": "2026-12-29",
+     "code1097Time": "17:09:41",
+     "code1097Epoch": "1798592981"
+    }
+   },
+   "code1098": {
+    "isCode1098": "false",
+    "code1098Timestamp": {
+     "code1098Date": "",
+     "code1098Time": "",
+     "code1098Epoch": ""
+    }
+   },
+   "code1022": {
+    "isCode1022": "false",
+    "code1022Timestamp": {
+     "code1022Date": "",
+     "code1022Time": "",
+     "code1022Epoch": ""
+    }
+   }
+  }
+ },
+ {
+  "index": "T88UB-0002-2026-12-31-14:15:00",
+  "recordTimestamp": {
+   "recordDate": "2027-01-01",
+   "recordTime": "09:13:03",
+   "recordEpoch": "1798823583"
+  },
+  "location": {
+   "travelFlowDirection": "East",
+   "begin": {
+    "beginDistrict": "10",
+    "beginLocationName": "Kettleman Lane",
+    "beginFreeFormDescription": "",
+    "beginNearbyPlace": "Lodi",
+    "beginLongitude": "-121.173506",
+    "beginLatitude": "38.116290",
+    "beginElevation": "82",
+    "beginDirection": "",
+    "beginCounty": "San Joaquin",
+    "beginRoute": "SR-88",
+    "beginRouteSuffix": "",
+    "beginPostmilePrefix": "",
+    "beginPostmile": "10.651",
+    "beginAlignment": "",
+    "beginMilepost": "10.621"
+   },
+   "end": {
+    "endDistrict": "10",
+    "endLocationName": "Kettleman Lane",
+    "endFreeFormDescription": "",
+    "endNearbyPlace": "Lodi",
+    "endLongitude": "-121.173506",
+    "endLatitude": "38.116290",
+    "endElevation": "82",
+    "endDirection": "",
+    "endCounty": "San Joaquin",
+    "endRoute": "SR-88",
+    "endRouteSuffix": "",
+    "endPostmilePrefix": "",
+    "endPostmile": "10.651",
+    "endAlignment": "",
+    "endMilepost": "10.621"
+   }
+  },
+  "closure": {
+   "closureID": "T88UB",
+   "logNumber": "2",
+   "closureTimestamp": {
+    "closureRequestDate": "2026-12-31",
+    "closureRequestTime": "14:08:23",
+    "closureRequestEpoch": "1798754903",
+    "closureStartDate": "2026-12-31",
+    "closureStartTime": "14:15:00",
+    "closureStartEpoch": "1798755300",
+    "closureEndDate": "2026-12-31",
+    "closureEndTime": "22:01:00",
+    "closureEndEpoch": "1798783260",
+    "isClosureEndIndefinite": "false"
+   },
+   "facility": "Conventional Hwy",
+   "typeOfClosure": "Lane",
+   "typeOfWork": "Utility Work",
+   "durationOfClosure": "Standard",
+   "estimatedDelay": "5",
+   "lanesClosed": "RShoulder",
+   "totalExistingLanes": "2",
+   "isCHINReportable": "false",
+   "code1097": {
+    "isCode1097": "true",
+    "code1097Timestamp": {
+     "code1097Date": "2026-12-31",
+     "code1097Time": "14:08:53",
+     "code1097Epoch": "1798754933"
+    }
+   },
+   "code1098": {
+    "isCode1098": "false",
+    "code1098Timestamp": {
+     "code1098Date": "",
+     "code1098Time": "",
+     "code1098Epoch": ""
+    }
+   },
+   "code1022": {
+    "isCode1022": "false",
+    "code1022Timestamp": {
+     "code1022Date": "",
+     "code1022Time": "",
+     "code1022Epoch": ""
+    }
+   }
+  }
+ },
+ {
+  "index": "T89AA-0001-2026-12-15-10:45:00",
+  "recordTimestamp": {
+   "recordDate": "2027-01-01",
+   "recordTime": "09:13:03",
+   "recordEpoch": "1798823583"
+  },
+  "location": {
+   "travelFlowDirection": "South",
+   "begin": {
+    "beginDistrict": "10",
+    "beginLocationName": "Closure Gate",
+    "beginFreeFormDescription": "",
+    "beginNearbyPlace": "Markleeville",
+    "beginLongitude": "-119.726319",
+    "beginLatitude": "38.660554",
+    "beginElevation": "5731",
+    "beginDirection": "",
+    "beginCounty": "Alpine",
+    "beginRoute": "SR-89",
+    "beginRouteSuffix": "",
+    "beginPostmilePrefix": "",
+    "beginPostmile": "9.950",
+    "beginAlignment": "",
+    "beginMilepost": "17.546"
+   },
+   "end": {
+    "endDistrict": "10",
+    "endLocationName": "Alpine/Mono County Line",
+    "endFreeFormDescription": "",
+    "endNearbyPlace": "Topaz",
+    "endLongitude": "-119.593075",
+    "endLatitude": "38.680784",
+    "endElevation": "7942",
+    "endDirection": "",
+    "endCounty": "Alpine",
+    "endRoute": "SR-89",
+    "endRouteSuffix": "",
+    "endPostmilePrefix": "",
+    "endPostmile": "0.000",
+    "endAlignment": "",
+    "endMilepost": "7.596"
+   }
+  },
+  "closure": {
+   "closureID": "T89AA",
+   "logNumber": "1",
+   "closureTimestamp": {
+    "closureRequestDate": "2026-12-15",
+    "closureRequestTime": "10:45:31",
+    "closureRequestEpoch": "1797360331",
+    "closureStartDate": "2026-12-15",
+    "closureStartTime": "10:45:00",
+    "closureStartEpoch": "1797360300",
+    "closureEndDate": "2999-12-31",
+    "closureEndTime": "23:59:00",
+    "closureEndEpoch": "32503708740",
+    "isClosureEndIndefinite": "true"
+   },
+   "facility": "Conventional Hwy",
+   "typeOfClosure": "Full",
+   "typeOfWork": "Winter Closure",
+   "durationOfClosure": "Long Term",
+   "estimatedDelay": "Not Reported",
+   "lanesClosed": "All",
+   "totalExistingLanes": "2",
+   "isCHINReportable": "true",
+   "code1097": {
+    "isCode1097": "true",
+    "code1097Timestamp": {
+     "code1097Date": "2026-12-15",
+     "code1097Time": "10:49:02",
+     "code1097Epoch": "1797360542"
+    }
+   },
+   "code1098": {
+    "isCode1098": "false",
+    "code1098Timestamp": {
+     "code1098Date": "",
+     "code1098Time": "",
+     "code1098Epoch": ""
+    }
+   },
+   "code1022": {
+    "isCode1022": "false",
+    "code1022Timestamp": {
+     "code1022Date": "",
+     "code1022Time": "",
+     "code1022Epoch": ""
+    }
+   }
+  }
+ }
+]

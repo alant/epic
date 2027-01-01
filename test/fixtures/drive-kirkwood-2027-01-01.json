@@ -1,0 +1,22 @@
+{
+ "kirkwood": {
+  "up": {
+   "error": "TomTom: no route found (road closed?)",
+   "noRoute": true
+  },
+  "home": {
+   "error": "TomTom: no route found (road closed?)",
+   "noRoute": true
+  }
+ },
+ "kirkwood-east": {
+  "up": {
+   "error": "TomTom: no route found (road closed?)",
+   "noRoute": true
+  },
+  "home": {
+   "error": "TomTom: no route found (road closed?)",
+   "noRoute": true
+  }
+ }
+}
