@@ -123,8 +123,14 @@ export function keepToday(closed, before, opens = [], liftsOpen = null, now = Da
 // expected", "won't be delayed", "we don't expect any delays"): only a negation of the delay itself is dropped, since
 // storm notices pair other ones with a real delay ("Some lifts will not open on time, so expect delays", "Expect delays
 // as not all lifts are ready"). An undated slide where the resort says it's closed ("Heavenly is closed today; expect
-// delayed openings once we reopen") isn't about today.
-const DELAY = /\bdelay(?:s|ed)?\b/i;
+// delayed openings once we reopen") isn't about today. An undated one has to be about the mountain's operations, not
+// the roads ("expect delays on I-80"): it names opening, operations, lifts or terrain. It used to need "open", which
+// Northstar's "please expect some delays as our operations teams continue their storm recovery work" (2026-12-31
+// evening) doesn't say, while Heavenly's "delayed openings" that day did, so only Heavenly's card had the flag.
+const OPS = /\b(?:(?:re-?)?open\w*|operations?|lifts?|terrain)\b/i;
+// Asking for patience is how some resorts say it: Kirkwood's "Be patient with us as we work to get unburied and open"
+// (2026-12-31 evening) means delays as plainly as Northstar's "expect some delays" that day.
+const DELAY = /\bdelay(?:s|ed)?\b|\bbe\s+patient\b|\b(?:thank\s+you\s+for\s+|your\s+)?patience\b|\bbear\s+with\s+us\b/i;
 const NO_DELAY = new RegExp([
   /\b(?:no|without|never)\s+(?:\w+\s+){0,2}delay(?:s|ed)?\b/.source,
   /(?:\bnot|n['’]t)\s+(?:be\s+|(?:expect|anticipate)\w*\s+(?:any\s+)?)delay(?:s|ed)?\b/.source,
@@ -145,7 +151,7 @@ export function openingNotice(hero, name, now = Date.now()) {
       const date = datesIn(sentence.slice(m.index), now).find(d => d >= today);
       if (date) return { date, ...notice };
     }
-    if (!undated && notice.delays && /\bopen/i.test(all) && !closed.test(all) && !datesIn(all, now).length) undated = { date: null, ...notice };
+    if (!undated && notice.delays && OPS.test(all) && !closed.test(all) && !datesIn(all, now).length) undated = { date: null, ...notice };
   }
   return undated;
 }

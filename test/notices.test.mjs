@@ -152,6 +152,27 @@ test("each resort's opening notice on the day it's about", async () => {
   assert.equal(openingNotice(fixture('hero-kirkwood-2026-12-31.json'), 'Kirkwood', Date.parse('2027-01-01T08:00:00-08:00')), null);
 });
 
+// 2026-12-31 evening: Northstar's "Happy New Year!" slide expects delays from its operations teams' storm recovery,
+// like Heavenly's, but never says "open", which the undated rule needed; only Heavenly's card had the flag.
+test("an undated delay notice counts at every resort, with or without the words open or delay", async () => {
+  const { openingNotice } = await import('../worker/src/notices.js');
+  const DAY = Date.parse('2026-12-31T17:00:00-08:00'), slide = (Title, Body) => ({ Slides: [{ Title, Body, IsActive: true }] });
+  const n = openingNotice(fixture('hero-northstar-2026-12-31-pm.json'), 'Northstar', DAY);
+  assert.deepEqual([n.date, n.delays, n.title], [null, true, 'Happy New Year!']);
+  assert.match(n.text, /expect some delays as our operations teams/);
+  // The same words count for any resort's name.
+  for (const name of ['Northstar', 'Heavenly', 'Kirkwood'])
+    assert.equal(openingNotice(slide('Happy New Year!', `Celebrate at ${name}! Please expect some delays as our operations teams continue their storm recovery work.`), name, DAY)?.delays, true, name);
+  // Kirkwood's the same evening asks for patience instead of saying "delays", which means the same.
+  const k = openingNotice(fixture('hero-kirkwood-2026-12-31-pm.json'), 'Kirkwood', DAY);
+  assert.deepEqual([k.date, k.delays], [null, true]);
+  assert.match(k.text, /Be patient with us/);
+  for (const body of ['Please bear with us as our teams open lifts.', 'Thank you for your patience while we open terrain.'])
+    assert.equal(openingNotice(slide('Storm update', body), 'Heavenly', DAY)?.delays, true, body);
+  // Delays on the roads aren't the mountain's.
+  assert.equal(openingNotice(slide('Drive safe', 'Expect delays on I-80 and chain controls over Donner Summit.'), 'Northstar', DAY), null);
+});
+
 test('no delayed-opening flag for denied delays or a closed resort (review of 2026-12-31)', async () => {
   const { openingNotice } = await import('../worker/src/notices.js');
   const DAY = Date.parse('2026-12-31T08:00:00-08:00'), slide = (Title, Body) => ({ Slides: [{ Title, Body, IsActive: true }] });

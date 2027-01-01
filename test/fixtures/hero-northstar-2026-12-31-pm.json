@@ -1,0 +1,42 @@
+{
+ "Slides": [
+  {
+   "Name": "Winter - Snow Alert",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "Happy New Year! ",
+   "SubTitle": "Operations Outlook",
+   "Body": "<p>Celebrate the New Year at Northstar with fresh snow! There's plenty of powder to enjoy, but please expect some delays as our operations teams continue their storm recovery work.<br />\n<br />\nCheck the Lift &amp; Terrain Status for the latest updates.</p>"
+  },
+  {
+   "Name": "Pass FY27",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "BUY EARLY & SAVE​",
+   "SubTitle": "Your Northstar Escape Is Waiting",
+   "Body": "Passes are off sale. Purchase your lift tickets in advance and save up to $80 per lift ticket."
+  }
+ ],
+ "MobileSlides": [
+  {
+   "Name": "Winter - Snow Alert - Mobile",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "Happy New Year! ",
+   "SubTitle": "Operations Outlook",
+   "Body": "<p>Celebrate the New Year at Northstar with fresh snow! There's plenty of powder to enjoy, but please expect some delays as our operations teams continue their storm recovery work.&nbsp;&nbsp;<br />\n<br />\nCheck the Lift &amp; Terrain Status for the latest updates.</p>"
+  },
+  {
+   "Name": "Pass FY27 - Mobile",
+   "IsActive": true,
+   "StartDate": null,
+   "EndDate": null,
+   "Title": "BUY EARLY & SAVE​",
+   "SubTitle": "Your Northstar Escape Awaits",
+   "Body": "Passes are off sale. Purchase your lift tickets in advance and save up to $80 per lift ticket."
+  }
+ ]
+}
