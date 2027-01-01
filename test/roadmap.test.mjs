@@ -57,9 +57,10 @@ test('truck-only Caltrans items get no map pin (2027-01-01, live)', () => {
   assert.equal(page.truckOnly(data.road.highways['I-80'][0].items.find(it => /single drive axle/.test(it))), true);
 });
 
-// Caltrans' text says "Peddler Hill (Summit)" where its chain station is PEDDLER VISTA (2027-01-01, ROAD CLOSED); the
-// East Jct of SR 89 is Woodfords, past Kirkwood and off the route, so that one stays list-only.
-test('"Peddler Hill Summit" goes at the PEDDLER VISTA station (2027-01-01, live)', () => {
+// Caltrans' text says "Peddler Hill (Summit)" where its chain station is PEDDLER VISTA (2027-01-01, ROAD CLOSED), and
+// "East Jct of SR 89" on SR-88 is Woodfords, whose station is filed under SR-89: off the route past Kirkwood, but closed
+// westbound that day, which stops the way up from Carson Valley (TEXT_PLACES).
+test('"Peddler Hill Summit" and "East Jct of SR 89" get their pins (2027-01-01, live)', () => {
   const { data } = page;
   page.setRoutes(routes());
   Object.assign(data, { cc: fixture('cc-d10-2027-01-01.json'), lcs: [], cctv: [], cms: [], road: fixture('road-sr88-2027-01-01.json'), drive: null });
@@ -67,5 +68,20 @@ test('"Peddler Hill Summit" goes at the PEDDLER VISTA station (2027-01-01, live)
   const kirkwood = data.routes.find(r => r.id === 'kirkwood'), items = data.road.highways['SR-88'][0].items;
   const vista = data.cc.find(c => c.location.locationName === 'PEDDLER VISTA').location;
   assert.deepEqual(Array.from(page.textSpot(kirkwood, items.find(it => /Peddler Hill Summit/.test(it)))), [+vista.latitude, +vista.longitude]);
-  assert.equal(page.textSpot(kirkwood, items.find(it => /East Jct of SR 89/.test(it))), null);
+  assert.deepEqual(Array.from(page.textSpot(kirkwood, items.find(it => /East Jct of SR 89/.test(it)))), [38.77357, -119.81998]);
+  // Only on the highway the text is about, and not on a route far from it.
+  assert.equal(page.textSpot(data.routes.find(r => r.id === 'heavenly'), 'Is closed at the East Jct of SR 89'), null);
+});
+
+// Later that day Caltrans wrote "Is closed 0.2 mi west of Silverlake": one word, where the station is SILVER LAKE.
+test('"0.2 mi west of Silverlake" goes 0.2 mi west of the SILVER LAKE station (2027-01-01, live)', () => {
+  const { data } = page;
+  page.setRoutes(routes());
+  Object.assign(data, { cc: fixture('cc-d10-2027-01-01.json'), lcs: [], cctv: [], cms: [], road: fixture('road-sr88-2027-01-01-pm.json'), drive: null });
+  page.matchRoads();
+  const kirkwood = data.routes.find(r => r.id === 'kirkwood'), item = data.road.highways['SR-88'][0].items.find(it => /Silverlake/.test(it));
+  const silver = data.cc.find(c => c.location.locationName === 'SILVER LAKE').location;
+  const at = page.textSpot(kirkwood, item), base = page.locate(kirkwood, +silver.latitude, +silver.longitude).along;
+  assert.ok(at);
+  assert.equal(mile(base - page.locate(kirkwood, ...at).along), 0.2);
 });

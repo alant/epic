@@ -1344,11 +1344,14 @@ const onRoute = (r, loc) => r.highways.includes(loc.route);
 // Places Caltrans' text names differently from its chain station there: "Is closed at Peddler Hill Summit", "from Cooks
 // Station to Peddler Hill" at the PEDDLER VISTA station (2027-01-01, when it was ROAD CLOSED).
 const PLACE_ALIAS = [[/\bPEDDLER HILL( SUMMIT)?\b/g, 'PEDDLER VISTA']];
+// Caltrans spaces a name differently from place to place ("0.2 mi west of Silverlake" at the SILVER LAKE station,
+// 2027-01-01), so names are compared without their spaces.
+const squash = k => k.replace(/ /g, '');
 const placeKey = s => PLACE_ALIAS.reduce((k, [re, to]) => k.replace(re, to), s.toUpperCase().replace(/['’]/g, '').replace(/\([^)]*\)/g, ' ').replace(/\/[^/]*\//g, ' ').replace(/\s-\s.*$/, '').replace(/[^A-Z0-9]+/g, ' ').trim());
 const placeText = s => s.replace(/\([^)]*\bCo\)/g, '').replace(/\s+/g, ' ').trim();
 function textPlace(h, text) {
   const m = text.match(/^([\d.]+) mi (north|east|south|west) of (.+)$/i), key = placeKey(m ? m[3] : text);
-  const at = (data.cc || []).filter(c => c.location?.route === h && placeKey(c.location.locationName || '') === key)
+  const at = (data.cc || []).filter(c => c.location?.route === h && squash(placeKey(c.location.locationName || '')) === squash(key))
     .map(c => [+c.location.latitude, +c.location.longitude]);
   // Stations of one name sit together (one each way); the same name far apart is too vague to place.
   if (!at.length || at.some(p => dist(p, at[0]) > 2000)) return null;
@@ -1362,13 +1365,18 @@ function textPlace(h, text) {
 function textClosures() {
   const out = [];
   for (const [h, secs] of Object.entries(data.road?.highways || {})) for (const it of (secs || []).flatMap(sec => sec.items || [])) {
-    const m = it.match(/\bis closed (?:to (north|east|south|west)bound traffic )?(?:(north|east|south|west)bound )?from (.+?) to (.+?)(?:\s+-\s|$)/i);
+    const span = it.match(/\bis closed (?:to (north|east|south|west)bound traffic )?(?:(north|east|south|west)bound )?from (.+?) to (.+?)(?:\s+-\s|$)/i);
+    // Closed at one point ("Is closed 0.2 mi west of Silverlake", "Is closed at Peddler Hill Summit", 2027-01-01): a
+    // gate, with begin and end the same, which matchRoads() closes from there on like a lone closed checkpoint. A
+    // closure to trucks only leaves the road open.
+    const one = !span && !truckOnly(it) && it.match(/\bis closed (?:to (north|east|south|west)bound traffic )?(?:(north|east|south|west)bound )?(?:at (?:the )?)?(.+?)(?:\s+-\s|$)/i);
+    const m = span || one;
     if (!m) continue;
-    const a = textPlace(h, m[3]), b = textPlace(h, m[4]), way = m[1] || m[2];
+    const [from, to] = span ? [m[3], m[4]] : [m[3], m[3]], a = textPlace(h, from), b = textPlace(h, to), way = m[1] || m[2];
     if (!a || !b) continue;
     out.push({ fromText: true,
-      location: { begin: { beginRoute: h, beginLatitude: a[0], beginLongitude: a[1], beginLocationName: placeText(m[3]) },
-        end: { endLatitude: b[0], endLongitude: b[1], endLocationName: placeText(m[4]) },
+      location: { begin: { beginRoute: h, beginLatitude: a[0], beginLongitude: a[1], beginLocationName: placeText(from) },
+        end: { endLatitude: b[0], endLongitude: b[1], endLocationName: placeText(to) },
         travelFlowDirection: way ? way[0].toUpperCase() + way.slice(1).toLowerCase() : 'Both directions' },
       closure: { facility: 'Mainline', typeOfClosure: 'Full', code1097: { isCode1097: 'true' }, code1098: { isCode1098: 'false' },
         closureTimestamp: { isClosureEndIndefinite: 'true' } } });
@@ -2838,6 +2846,11 @@ $('cams').addEventListener('click', e => { const c = e.target.closest('.cam'); i
 // camera map, next to the route card's lists (whose entries get the same numbered pins). It's off until someone ticks
 // "Show the road reports below on a map" in the card (#roadMapOn, saved as `roadMap` in epic.prefs): the lists say it all without it.
 let roadMap, roadLayer;
+// Places Caltrans' text names on a highway that has no chain station there, by highway, as placeKey() writes them. SR-88's
+// "East Jct of SR 89" is Woodfords, where SR-89 comes down from Monitor Pass: the WOODFORDS station is filed under SR-89.
+// It's 24 km from Kirkwood as the crow flies, but a closure there stops the way up from Carson Valley (2027-01-01, "Is closed to
+// westbound traffic at the East Jct of SR 89 … Due to a traffic collision"), so it's pinned up to 50 km off the route.
+const TEXT_PLACES = { 'SR-88': [['EAST JCT OF SR 89', [38.77357, -119.81998]]] };
 // Where a Caltrans highway-text item is: the first Caltrans chain station on the route's highways that it names, with
 // "1.6 mi east of" one measured along the route (textPlace()). Items naming none ("Opened to normal traffic at 1.6 mi
 // east of Kyburz": Kyburz has no station) stay only in the list.
@@ -2846,9 +2859,15 @@ function textSpot(r, item) {
   let best = null;
   for (const c of data.cc || []) {
     const l = c.location, k = l && r.highways.includes(l.route) && placeKey(l.locationName || '');
-    const i = k ? text.indexOf(` ${k} `) : -1;
+    const i = !k ? -1 : text.includes(` ${k} `) ? text.indexOf(` ${k} `) : text.indexOf(` ${squash(k)} `);
     if (i >= 0 && (!best || i < best.i || (i === best.i && k.length > best.k.length))) best = { i, k, l };
   }
+  // A place with no station on the highway the text is about, named before any station, goes at its own point.
+  for (const h of r.highways) for (const [name, pt] of TEXT_PLACES[h] || []) {
+    const i = text.indexOf(` ${name} `);
+    if (i >= 0 && (!best || i < best.i)) best = { i, pt };
+  }
+  if (best?.pt) return locate(r, ...best.pt).off < 50e3 ? best.pt : null;
   if (!best) return null;
   const m = text.slice(0, best.i + 1).match(/ (\d+)(?: (\d+))? MI (NORTH|EAST|SOUTH|WEST) OF $/);
   const pt = textPlace(best.l.route, m ? `${m[1]}${m[2] ? '.' + m[2] : ''} mi ${m[3].toLowerCase()} of ${best.l.locationName}` : best.l.locationName);
