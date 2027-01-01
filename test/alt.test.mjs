@@ -158,3 +158,43 @@ test('the other way is offered only for the directions this way is shut and it i
   assert.deepEqual(Array.from(page.altDirs(kirkwood)), []);
   assert.equal(page.altTab(kirkwood), '');
 });
+
+// Review of the fix above: items reaching onto the way from the east from a place off it still count.
+test('a Caltrans item that reaches the way in from the east from a place off it keeps it shut', () => {
+  for (const item of [
+    // A closure whose ends are on different routes, so matchRoads() applies it to neither.
+    "Is closed from Silver Lake to Pickett's Junction (Alpine Co) - Due to snow",
+    // A hold over a range, which textClosures() doesn't place: its first place is off the way, its second on it.
+    "Traffic is being held from Silver Lake to Pickett's Junction (Alpine Co) - Due to a spinout",
+  ]) {
+    const road = fixture('road-kirkwood-east-2027-01-01.json');
+    road.highways['SR-88'][0].items.push(item);
+    jan1();
+    data.road = road;
+    page.matchRoads();
+    assert.equal(page.caltransQuiet(data.alts[0], 'up'), false, item);
+    assert.equal(page.altShown(data.routes.find(r => r.id === 'kirkwood')), null, item);
+  }
+  // Without them it's still offered: the Carson Spur closure ends at the Kirkwood turnoff, where this way ends too.
+  jan1();
+  assert.equal(page.caltransQuiet(data.alts[0], 'up'), true);
+});
+
+test('offered both ways, the map draws each stretch of the other way at its worse direction', () => {
+  const lines = [], any = () => new Proxy(function () {}, { get: (_, k) => k === 'then' ? undefined : k === Symbol.toPrimitive ? () => '' : any(), apply: () => any(), construct: () => any() });
+  const L = new Proxy({}, { get: (_, k) => k === 'polyline' ? (pts, o) => { const l = { pts, o, addTo: () => l, bindTooltip: () => l }; lines.push(l); return l; } : any() });
+  const p = loadPage({ L });
+  p.setRoutes(routes());
+  Object.assign(p.feedCache, { lcs3: [], lcs10: [], cc3: [], cc10: [] });
+  Object.assign(p.data, { cc: fixture('cc-sr88-89-us50-2027-01-01.json'), lcs: fixture('lcs-sr88-89-us50-2027-01-01.json'), cctv: [], cms: [],
+    road: fixture('road-kirkwood-east-2027-01-01.json'), drive: fixture('drive-kirkwood-2027-01-01.json') });
+  p.matchRoads();
+  const kirkwood = p.data.routes.find(r => r.id === 'kirkwood'), alt = p.data.alts[0];
+  assert.deepEqual(Array.from(p.altDirs(kirkwood)), ['up', 'home']);
+  p.drawRoutes({}, kirkwood, []);
+  // The 4 px lines are the other way's stretches: one per bothWays() stretch (Held would add its dashes).
+  const drawn = lines.filter(l => l.o.weight === 4 && !l.o.dashArray);
+  assert.equal(drawn.length, p.bothWays(alt).length);
+  // That day the two directions' stretches differ, so drawing going up alone would hide coming home's.
+  assert.notDeepEqual(Array.from(p.bothWays(alt), g => g.s), Array.from(alt.upSegs, g => g.s));
+});

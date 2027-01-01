@@ -1393,7 +1393,7 @@ function textClosures() {
 }
 function matchRoads() {
   const tc = textClosures(), lcs = [...data.lcs, ...tc];
-  data.textPlaced = new Set(tc.map(c => c.item));
+  data.textPlaced = new Map(tc.map(c => [c.item, c]));
   for (const r of [...withAlts(), ...(data.areaRoads || [])]) {
     // Chain controls: one entry per control point, with the worst level for each direction of travel. A
     // station's direction (East, West, North, South) is compared with the route's bearing there: "up" is
@@ -2404,14 +2404,38 @@ function chpWay(r, i) {
     .map(m => CHP_DIR[(m[1] || m[2]).toUpperCase()]));
   return dirs.size === 1 && i.p?.along != null ? wayOf(r, i.p.along, [...dirs][0]) : null;
 }
-// A highway-text item that isn't on this route: a closure textClosures() placed (matchRoads() applied it to every route it
-// touches, so r.closures has it when it's on this one), or any other item whose place is over 2 km off the route. On
-// 2027-01-01 SR-88's text had it closed west of Silverlake, from east of Silver Lake over the Carson Spur and westbound at
-// Woodfords, none of it on the way in from the east over Luther and Carson Passes. An item with no place counts.
+// A highway-text item that isn't on this route. On 2027-01-01 SR-88's text had it closed west of Silverlake, from east of
+// Silver Lake over the Carson Spur and westbound at Woodfords, none of it on the way in from the east over Luther and
+// Carson Passes. A closure textClosures() placed is off it when it isn't in r.closures and doesn't run along it for
+// 1 km on the route it was applied to (that Carson Spur closure ends at the Kirkwood turnoff, where the way from the
+// east ends too); one applied to no route (its ends on different routes) only when both ends are over 2 km off. Any
+// other item is off when every place it names is over 2 km off ("held from A to B" reaches the route if either end
+// does). An item naming no place the map can find counts.
+const FAR = 2000;
 function textOff(r, it, h) {
-  if (data.textPlaced?.has(it)) return true;
-  const pt = textSpot(r, it, h, true);
-  return !!pt && locate(r, ...pt).off > 2000;
+  const tc = data.textPlaced?.get(it);
+  if (tc) {
+    if (r.closures?.some(x => x.c === tc)) return false;
+    const host = withAlts().find(q => q.closures?.some(x => x.c === tc)), x = host?.closures.find(x => x.c === tc);
+    if (!x) { const l = tc.location; return [[l.begin.beginLatitude, l.begin.beginLongitude], [l.end.endLatitude, l.end.endLongitude]].every(p => locate(r, ...p).off > FAR); }
+    let run = 0;
+    for (let m = x.a; m <= x.b; m += 250) { run = locate(r, ...slice(host, m, m)[0]).off < NEAR ? run + 250 : 0; if (run >= 1000) return false; }
+    return true;
+  }
+  const pts = textPlaces(r, it, h);
+  return pts.length > 0 && pts.every(p => locate(r, ...p).off > FAR);
+}
+// Every place a highway-text item names on its highway: each Caltrans station it names, a TEXT_PLACES point, and where
+// textSpot() puts it ("3.5 mi east of" one measured along the route).
+function textPlaces(r, it, h) {
+  const text = ` ${placeKey(it)} `, pts = [];
+  for (const c of data.cc || []) {
+    const l = c.location, k = l?.route === h && placeKey(l.locationName || '');
+    if (k && (text.includes(` ${k} `) || text.includes(` ${squash(k)} `))) pts.push([+l.latitude, +l.longitude]);
+  }
+  for (const [name, pt] of TEXT_PLACES[h] || []) if (text.includes(` ${name} `)) pts.push(pt);
+  const spot = textSpot(r, it, h, true);
+  return spot ? [...pts, spot] : pts;
 }
 // dir is the leg TomTom finds blocked: an incident on the other side of the road doesn't count.
 function caltransQuiet(r, dir) {
@@ -2799,7 +2823,8 @@ function drawRoutes(layer, sel, detours, alt = mapAlt(sel)) {
   if (alt) {
     const { a, dirs } = alt, name = t(ALT_HEAD[dirs.join()], { route: a.name });
     L.polyline(a.line, { color: css('--detour'), weight: 14, opacity: .25, interactive: false }).addTo(layer);
-    for (const s of (dirs.includes('up') ? a.upSegs : a.homeSegs) || [{ a: 0, b: a.len, s: null }])
+    // Offered both ways, each stretch takes its worse direction, as the lake roads do.
+    for (const s of (dirs.length > 1 ? bothWays(a) : dirs[0] === 'up' ? a.upSegs : a.homeSegs) || [{ a: 0, b: a.len, s: null }])
       lvlLine(layer, slice(a, s.a, s.b), s.s, { weight: 4, opacity: 1 })
         .bindTooltip(`${name}: ${s.s == null ? t('no chain-control data') : t(CHAIN_TEXT[s.s])}`, { sticky: true });
   }
