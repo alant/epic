@@ -169,8 +169,13 @@ test("an undated delay notice counts at every resort, with or without the words 
   assert.match(k.text, /Be patient with us/);
   for (const body of ['Please bear with us as our teams open lifts.', 'Thank you for your patience while we open terrain.'])
     assert.equal(openingNotice(slide('Storm update', body), 'Heavenly', DAY)?.delays, true, body);
-  // Delays on the roads aren't the mountain's.
+  // Delays on the roads aren't the mountain's, lift tickets or not (review of the PR).
   assert.equal(openingNotice(slide('Drive safe', 'Expect delays on I-80 and chain controls over Donner Summit.'), 'Northstar', DAY), null);
+  assert.equal(openingNotice(slide('Drive safe', 'Expect delays on I-80. Buy lift tickets in advance and save.'), 'Northstar', DAY), null);
+  // Patience is only a delay when it's asked for now, in a slide that doesn't deny delays.
+  for (const body of ['Thank you for your patience during the storm. All lifts are open with no delays expected.',
+    'Ski with patience on open terrain.', 'Be patient in lift lines; no delays are expected.'])
+    assert.equal(openingNotice(slide('Storm update', body), 'Heavenly', DAY), null, body);
 });
 
 test('no delayed-opening flag for denied delays or a closed resort (review of 2026-12-31)', async () => {

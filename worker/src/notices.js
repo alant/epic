@@ -127,16 +127,20 @@ export function keepToday(closed, before, opens = [], liftsOpen = null, now = Da
 // the roads ("expect delays on I-80"): it names opening, operations, lifts or terrain. It used to need "open", which
 // Northstar's "please expect some delays as our operations teams continue their storm recovery work" (2026-12-31
 // evening) doesn't say, while Heavenly's "delayed openings" that day did, so only Heavenly's card had the flag.
-const OPS = /\b(?:(?:re-?)?open\w*|operations?|lifts?|terrain)\b/i;
-// Asking for patience is how some resorts say it: Kirkwood's "Be patient with us as we work to get unburied and open"
-// (2026-12-31 evening) means delays as plainly as Northstar's "expect some delays" that day.
-const DELAY = /\bdelay(?:s|ed)?\b|\bbe\s+patient\b|\b(?:thank\s+you\s+for\s+|your\s+)?patience\b|\bbear\s+with\s+us\b/i;
+// "Lift tickets" isn't operations: most slides sell them, whatever else they say.
+const OPS = /\b(?:(?:re-?)?open\w*|operations?|lifts?(?!\s+tickets?\b)|terrain)\b/i;
+const DELAY = /\bdelay(?:s|ed)?\b/i;
 const NO_DELAY = new RegExp([
   /\b(?:no|without|never)\s+(?:\w+\s+){0,2}delay(?:s|ed)?\b/.source,
   /(?:\bnot|n['’]t)\s+(?:be\s+|(?:expect|anticipate)\w*\s+(?:any\s+)?)delay(?:s|ed)?\b/.source,
   /\bdelay(?:s|ed)?\s+(?:(?:are|is|were|was|will|may|might|should|would|can|could|do|does|did)\s+(?:not|never)\b|not\s+(?:expected|anticipated|likely)\b|\w*n['’]t\b)/.source,
 ].join('|'), 'gi');
-const delaysIn = text => DELAY.test(text.replace(NO_DELAY, ''));
+// Asking for patience now is how some resorts say it: Kirkwood's "Be patient with us as we work to get unburied and
+// open" (2026-12-31 evening) means delays as plainly as Northstar's "expect some delays" that day. Only a request for
+// it while the work goes on ("be patient", "bear with us", "your patience as we…"), not thanks for patience already
+// given ("Thank you for your patience during the storm"), and not in a slide that denies delays.
+const PATIENCE = /\bbe\s+patient\b|\bbear\s+with\s+us\b|\bpatience\s+(?:as|while)\s+(?:we|our)\b/i;
+const delaysIn = text => { const rest = text.replace(NO_DELAY, ''); return DELAY.test(rest) || (rest === text && PATIENCE.test(text)); };
 export function openingNotice(hero, name, now = Date.now()) {
   const today = todayOf(now), who = new RegExp(`\\b(?:${name}|the\\s+(?:mountain|resort))\\b`, 'i');
   const slides = [...(hero?.Slides || []), ...(hero?.MobileSlides || [])].filter(s => s && s.IsActive !== false);
