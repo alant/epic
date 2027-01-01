@@ -2431,30 +2431,21 @@ function textOff(r, it, h) {
   const pts = textPlaces(r, it, h);
   return pts.length > 0 && pts.every(p => locate(r, ...p).off > FAR);
 }
-// Every place a highway-text item names on its highway: each Caltrans station and TEXT_PLACES point it names, with
-// a place that has "N mi west of" in front taken where textSpot() measures it along the route instead. None (so the item
-// counts) when an offset can't be measured: more than one (textSpot() measures the first), one it can't place ("8 mi
-// east of Silver Lake" runs past the end of the way from Jackson, yet is near Caples Lake, on the way from the east),
-// or one in front of a TEXT_PLACES place, which nothing measures ("5 mi west of the East Jct of SR 89" is near
-// Pickett's Junction, not at Woodfords).
-const OFFSET = String.raw` \d+(?: \d+)? MI (?:NORTH|EAST|SOUTH|WEST) OF (?:THE )?`;
+// Every place a highway-text item names on its highway: each Caltrans station and TEXT_PLACES point it names. None (so
+// the item counts) when it has an "N mi west of" anywhere: where that lands isn't measured here. Measuring it went wrong
+// four ways in review ("8 mi east of Silver Lake" past the end of the way from Jackson, "5 mi west of the East Jct of SR
+// 89", two offsets, an offset before a name no station has), and the offset items seen so far are closures
+// textClosures() places, which textOff() checks on their own.
+const OFFSET = / \d+(?: \d+)? MI (?:NORTH|EAST|SOUTH|WEST) OF /;
 function textPlaces(r, it, h) {
-  const text = ` ${placeKey(it)} `, pts = [], offs = text.match(new RegExp(OFFSET, 'g'))?.length || 0;
-  const spot = offs ? textSpot(r, it, h, true) : null;
-  if (offs > 1 || (offs && !spot)) return [];
-  const after = new RegExp(OFFSET + '$'), offset = i => after.test(text.slice(0, i + 1));
+  const text = ` ${placeKey(it)} `, pts = [];
+  if (OFFSET.test(text)) return [];
   for (const c of data.cc || []) {
-    const l = c.location, k = l?.route === h && placeKey(l.locationName || ''), i = k ? [` ${k} `, ` ${squash(k)} `].map(x => text.indexOf(x)).find(i => i >= 0) : undefined;
-    if (i == null) continue;
-    if (!offset(i)) pts.push([+l.latitude, +l.longitude]);
+    const l = c.location, k = l?.route === h && placeKey(l.locationName || '');
+    if (k && (text.includes(` ${k} `) || text.includes(` ${squash(k)} `))) pts.push([+l.latitude, +l.longitude]);
   }
-  for (const [name, pt] of TEXT_PLACES[h] || []) {
-    const i = text.indexOf(` ${name} `);
-    if (i < 0) continue;
-    if (offset(i)) return [];
-    pts.push(pt);
-  }
-  return spot ? [...pts, spot] : pts;
+  for (const [name, pt] of TEXT_PLACES[h] || []) if (text.includes(` ${name} `)) pts.push(pt);
+  return pts;
 }
 // dir is the leg TomTom finds blocked: an incident on the other side of the road doesn't count.
 function caltransQuiet(r, dir) {
@@ -2969,7 +2960,7 @@ function textSpot(r, item, h, anyOff = false) {
   }
   if (best?.pt) return anyOff || locate(r, ...best.pt).off < 50e3 ? best.pt : null;
   if (!best) return null;
-  const m = text.slice(0, best.i + 1).match(/ (\d+)(?: (\d+))? MI (NORTH|EAST|SOUTH|WEST) OF $/);
+  const m = text.slice(0, best.i + 1).match(/ (\d+)(?: (\d+))? MI (NORTH|EAST|SOUTH|WEST) OF (?:THE )?$/);
   const pt = textPlace(best.l.route, m ? `${m[1]}${m[2] ? '.' + m[2] : ''} mi ${m[3].toLowerCase()} of ${best.l.locationName}` : best.l.locationName);
   return pt && (anyOff || locate(r, ...pt).off < 2000) ? pt : null;
 }
