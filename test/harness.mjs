@@ -37,7 +37,8 @@ function element() {
 // `elements`: ids whose element keeps what's set on it, returned as `page.el[id]`; every other element is a stub.
 // `fetch`: a stand-in for fetch (by default it never settles). The page is visible (`document.hidden` is false).
 // `now`: the page's clock (ms), for a test tied to a date on the calendar, such as a holiday blackout.
-export function loadPage({ elements = [], fetch = () => new Promise(() => {}), now } = {}) {
+// `L`: a stand-in for Leaflet, for a test that checks what a map draws.
+export function loadPage({ elements = [], fetch = () => new Promise(() => {}), now, L = stub() } = {}) {
   const store = new Map();
   const el = Object.fromEntries(elements.map(id => [id, element()]));
   const document = new Proxy(stub(), { get: (t, k) => k === 'getElementById' ? id => el[id] ?? stub() : k === 'hidden' ? false : t[k] });
@@ -51,14 +52,14 @@ export function loadPage({ elements = [], fetch = () => new Promise(() => {}), n
     location: new URL('http://localhost:8787/'), history: stub(),
     localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
     matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }),
-    L: stub(), Sentry: stub(), BOT: false, ZH: {}, getComputedStyle: () => stub(), ResizeObserver: class { observe() {} disconnect() {} },
+    L, Sentry: stub(), BOT: false, ZH: {}, getComputedStyle: () => stub(), ResizeObserver: class { observe() {} disconnect() {} },
     addEventListener() {}, IntersectionObserver: class { observe() {} }, HTMLElement: class {}, Image: class {},
   };
   ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
   vm.createContext(ctx);
   vm.runInContext(main, ctx, { filename: 'index.html' });
   // Top-level const and function declarations are visible to a later script in the same context.
-  const page = vm.runInContext('({ data, matchRoads, detourHits, drv, detourBlocked, prepRoute, CHAIN, CLOSED, slowBy, delayText, driveHtml, closureItem, resortHtml, liftSpan, truckOnly, feedGap, feedCache, camBadge, textSpot, roadItems, locate, spreadPins, bothWays, setRoutes, altShown, RESORTS, AVOID, detourText, closedOn, closedFlag, openingFlag, state, placeOtherLabels, availableDays, renderAll, wxQuery, workerWx, tick, loaded, busy, setWx: (failed, wait = 0) => { wxFailed = failed; wxWaitUntil = wait; }, setWxOkAt: v => { wxOkAt = v; }, setWxRoundAt: v => { wxRoundAt = v; }, lastFailAt: () => lastFailAt })', ctx);
+  const page = vm.runInContext('({ data, matchRoads, detourHits, drv, detourBlocked, prepRoute, CHAIN, CLOSED, slowBy, delayText, driveHtml, closureItem, resortHtml, liftSpan, truckOnly, feedGap, feedCache, camBadge, textSpot, roadItems, locate, spreadPins, bothWays, setRoutes, altShown, altDirs, altTab, caltransQuiet, mapAlt, drawRoutes, RESORTS, AVOID, detourText, closedOn, closedFlag, openingFlag, state, placeOtherLabels, availableDays, renderAll, wxQuery, workerWx, tick, loaded, busy, setWx: (failed, wait = 0) => { wxFailed = failed; wxWaitUntil = wait; }, setWxOkAt: v => { wxOkAt = v; }, setWxRoundAt: v => { wxRoundAt = v; }, lastFailAt: () => lastFailAt })', ctx);
   return Object.assign(page, { el });
 }
 

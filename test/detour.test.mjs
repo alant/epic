@@ -257,7 +257,7 @@ test('a highway the detour runs along is still filled in', () => {
 // Caltrans wins over TomTom, so the card leads with it (amber); anything reported keeps "this way looks blocked" (red).
 function nsHome({ items = [], incidents = [] } = {}) {
   const { northstar } = roads({ cc: fixture('cc-d3-2026-12-28.json'), lcs: [], road: { highways: { 'I-80': [{ items }], 'SR-267': [] }, chp: [] } });
-  page.feedCache.lcs3 = [];
+  Object.assign(page.feedCache, { lcs3: [], cc3: [] });  // both district 3 feeds loaded
   northstar.incidents = incidents.map(i => i.x.lat ? { ...i, p: page.locate(northstar, i.x.lat, i.x.lon) } : i);
   page.data.drive = { northstar: { home: structuredClone(NS_HOME) } };
   return page.driveHtml(northstar, 'home');

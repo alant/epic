@@ -1,0 +1,357 @@
+{
+ "highways": {
+  "SR-88": [
+   {
+    "area": "IN THE CENTRAL CALIFORNIA AREA & SIERRA NEVADA",
+    "items": [
+     "Is closed 0.2 mi west of Silverlake (Amador Co) - Due to snow - Motorists are advised to use an alternate route",
+     "Is closed from 3.5 mi east of Silver Lake to Kirkwood /Carson Spur/ (Amador Co) - Due to avalanche control - Motorists are advised to use an alternate route",
+     "Is closed to westbound traffic at the East Jct of SR 89 (Alpine Co) - Due to a traffic collision - Motorists are advised to use an alternate route",
+     "Chains are required on all vehicles except 4-wheel-drive vehicles with snow tires on all 4 wheels from Cooks Station (Amador Co) to Peddler Hill (Amador Co)"
+    ]
+   }
+  ],
+  "SR-89": [
+   {
+    "area": "IN THE CENTRAL CALIFORNIA AREA & SIERRA NEVADA",
+    "items": [
+     "Chains are required on all vehicles except 4-wheel-drive vehicles with snow tires on all 4 wheels from Picketts Jct (Alpine Co) to 2.7 mi south of the Jct of US 50 (El Dorado Co) /Luther Pass/"
+    ]
+   }
+  ],
+  "US-50": [
+   {
+    "area": "IN THE SACRAMENTO VALLEY & THE LAKE TAHOE BASIN",
+    "items": [
+     "Chains are required on all vehicles except 4-wheel-drive vehicles with snow tires on all 4 wheels from 1.5 mi west of Kyburz to Meyers (El Dorado Co)"
+    ]
+   }
+  ]
+ },
+ "chp": [
+  {
+   "id": "261231SA0183",
+   "t": 1798731780000,
+   "type": "FLOOD-Roadway Flooding",
+   "location": "3031 Lo Hi Way",
+   "desc": "PVL FLOOD LOG 12/31",
+   "area": "Placerville",
+   "lat": 38.721063,
+   "lon": -120.830514,
+   "details": [
+    {
+     "t": 1798744800000,
+     "text": "1039 CORDS"
+    },
+    {
+     "t": 1798744380000,
+     "text": "SLO LN COVERED IN WATER"
+    },
+    {
+     "t": 1798731900000,
+     "text": "LN 1 - 1039 INTO CORDS"
+    },
+    {
+     "t": 1798731840000,
+     "text": "261231SA0178 - 8' STANDING WATER IN NB AND SB LANES FOR 20-30 FT / 38�35'16.29\"n / 121�01'30.24\"w / LATROBE CREEK RD"
+    }
+   ]
+  },
+  {
+   "id": "270101TK0037",
+   "t": null,
+   "type": "1125-Traffic Hazard",
+   "location": "N Upper Truckee Rd / W San Bernardino Ave",
+   "desc": "JSO",
+   "area": "South Lake",
+   "lat": 38.853375,
+   "lon": -120.034547,
+   "details": [
+    {
+     "t": null,
+     "text": "1039 EDSO - CORDS UPDATE"
+    },
+    {
+     "t": null,
+     "text": "13-S1 COMPLETELY ACROSS RDWY  // WILL NEED CHAINSAW"
+    },
+    {
+     "t": null,
+     "text": "1039 EDSO - CORDS"
+    },
+    {
+     "t": null,
+     "text": "13-R1 CITZ REPORT 1125 TREE N UPPER JSO SAN BERNARDINO"
+    }
+   ]
+  },
+  {
+   "id": "270101TK0033",
+   "t": null,
+   "type": "1182-Trfc Collision-No Inj",
+   "location": "0 I80 W",
+   "desc": "WB 80 JEO SCALES",
+   "area": "Truckee",
+   "lat": 39.370555,
+   "lon": -120.114119,
+   "details": [
+    {
+     "t": null,
+     "text": "VEH IS NOT DRIVABLE"
+    },
+    {
+     "t": null,
+     "text": "VEH IS ON ITS WHEELS"
+    },
+    {
+     "t": null,
+     "text": "1125 IN BOTH LANES"
+    },
+    {
+     "t": null,
+     "text": "VEH OT"
+    }
+   ]
+  },
+  {
+   "id": "270101TK0032",
+   "t": null,
+   "type": "1125-Traffic Hazard",
+   "location": "6 Mile Valley Rd / Lake Valley Rd",
+   "desc": "JSO",
+   "area": "Gold Run",
+   "lat": 39.30353,
+   "lon": -120.60659,
+   "details": [
+    {
+     "t": null,
+     "text": "1039 AF - 1022 [Shared]"
+    },
+    {
+     "t": null,
+     "text": "70-388 C227 97 WILL ASST WITH BLOCKING ROAD // WILL ADVS FURTHER [Shared]"
+    },
+    {
+     "t": null,
+     "text": "1039 3A CALL LOG #25521151 // ASSIGNED AF TOWING 916 204 4613 [Shared]"
+    },
+    {
+     "t": null,
+     "text": "A70-388 HAVE CT 98 AT  LAKE VALLEY TO BLOCK // INQ IF PLOW NEARBY TO 1023 AND BLOCK FOR 70-388 [Shared]"
+    },
+    {
+     "t": null,
+     "text": "VEH STUCK SIDEWAYS // 1125 RDWY [Shared]"
+    },
+    {
+     "t": null,
+     "text": "ROADS HAVE BEEN PLOWED ONE WAY // ROAD IS NARROW [Shared]"
+    },
+    {
+     "t": null,
+     "text": "ATTEMPTED TO MAKE A U-TURN AND VEH IS NOW STUCK"
+    },
+    {
+     "t": null,
+     "text": "\"STUCK IN THE RD CAUSE THERES ICE\""
+    }
+   ]
+  },
+  {
+   "id": "270101TK0028",
+   "t": null,
+   "type": "1125-Traffic Hazard",
+   "location": "I80 E / HIRSCHDALE RD OFR",
+   "desc": "EB AT BOCA",
+   "area": "Truckee",
+   "lat": 39.379644,
+   "lon": -120.099335,
+   "details": [
+    {
+     "t": null,
+     "text": "[Rotation Request Comment] 1039 FIVE STAR 530 389 9400 // WILL CALL BACK W/ ETA"
+    },
+    {
+     "t": null,
+     "text": ",45-R25  1185 HD FREIGHTLINER TRACTOR / BOX TRLR - 1124 BLKING SNOW REMOVAL"
+    }
+   ]
+  },
+  {
+   "id": "270101TK0027",
+   "t": null,
+   "type": "1125-Traffic Hazard",
+   "location": "I80 W / Donner Pass Rd OFR",
+   "desc": "WB 80 JWO DONNERGATE",
+   "area": "Truckee",
+   "lat": 39.323961,
+   "lon": -120.221726,
+   "details": [
+    {
+     "t": null,
+     "text": "[Rotation Request Comment] 1039 FIVE STAR 530 389 9400 // ETA 30 MIN - DOES NOT DELIVER FUEL"
+    },
+    {
+     "t": null,
+     "text": "[Rotation Request Comment] 1039 CAL NEV 866 359 3725 // ETA 1 HR"
+    },
+    {
+     "t": null,
+     "text": ",LOCATED WB JWO DONNERGATE REQ 1185 TO TRUCKEE // IF 1185 CAN BRING GAS AS WELL THAT MAY BE THE ISSUE"
+    },
+    {
+     "t": null,
+     "text": "1125 SLOW LANE"
+    }
+   ]
+  },
+  {
+   "id": "270101TK0024",
+   "t": null,
+   "type": "SNOW Information",
+   "location": "2243 Cornelian Dr",
+   "desc": "**13-S1/13-R1** MEYERS SNZP",
+   "area": "South Lake",
+   "lat": 38.847139,
+   "lon": -120.018482,
+   "details": [
+    {
+     "t": null,
+     "text": "13-R1 POLLY VEH 1739253 BM 8755 TIL 2200"
+    }
+   ]
+  },
+  {
+   "id": "270101TK0023",
+   "t": null,
+   "type": "SNOW Information",
+   "location": "51121 Donner Pass Rd",
+   "desc": "**C227** KINGVALE SNZP",
+   "area": "Truckee",
+   "lat": 39.316381,
+   "lon": -120.442656,
+   "details": []
+  },
+  {
+   "id": "270101TK0021",
+   "t": null,
+   "type": "SNOW Information",
+   "location": "Eb Jwo Blue Canyon",
+   "desc": "**45-D1/C218** WHITMORE SNZP",
+   "area": "Gold Run",
+   "lat": 39.273467,
+   "lon": -120.713725,
+   "details": [
+    {
+     "t": null,
+     "text": "45-D1 SWITCHED PVS --  VEH 1697270 BM 48551  [Shared]"
+    },
+    {
+     "t": null,
+     "text": "45-D1 OID 17397  VEH  1605369  TIL 2230"
+    }
+   ]
+  },
+  {
+   "id": "270101TK0016",
+   "t": null,
+   "type": "SNOW Information",
+   "location": "0 Schneider Cow Camp Rd",
+   "desc": "**94-R7** CAPLES SNZP",
+   "area": "South Lake",
+   "lat": 38.707674,
+   "lon": -120.038459,
+   "details": [
+    {
+     "t": null,
+     "text": "[Notification] [CHP]-Problem changed from CHAINS-Chain Control to SNOW Information by CHP"
+    }
+   ]
+  },
+  {
+   "id": "270101TK0012",
+   "t": null,
+   "type": "CHAINS-Chain Control",
+   "location": "10475 Pioneer Trl",
+   "desc": "** CHAINS  1/1 **",
+   "area": "Truckee",
+   "lat": 39.338241,
+   "lon": -120.174906,
+   "details": [
+    {
+     "t": null,
+     "text": "^89 R2 WOODFORDS TO MARKLEEVILLE"
+    },
+    {
+     "t": null,
+     "text": "^89 R2 XMAS VALLEY TO PICKETTS JCT"
+    },
+    {
+     "t": null,
+     "text": "^88 TURNING ALL TRUCKS"
+    },
+    {
+     "t": null,
+     "text": "^88 R2 DEW DROP TO PAYNESVILLE"
+    },
+    {
+     "t": null,
+     "text": "^89S R2 TRUCKEE TO EBRIGHTS"
+    },
+    {
+     "t": null,
+     "text": "^50 TRUCKS AT MAX"
+    },
+    {
+     "t": null,
+     "text": "^50 R2 SAND FLAT TO MEYERS"
+    },
+    {
+     "t": null,
+     "text": "^20 R2 VISTA POINT TO 20/80 JCT"
+    }
+   ]
+  },
+  {
+   "id": "270101TK0011",
+   "t": null,
+   "type": "CLOSURE-Closure of a Road",
+   "location": "2063 Hopi Ave",
+   "desc": "** CLOSURES 1/1 **",
+   "area": "South Lake",
+   "lat": 38.853592,
+   "lon": -120.018746,
+   "details": [
+    {
+     "t": null,
+     "text": "^80 EB CLOSED TO TRUCKS"
+    },
+    {
+     "t": null,
+     "text": "^80 WB CLOSED TO TRUCKS"
+    },
+    {
+     "t": null,
+     "text": "^OLD 40"
+    },
+    {
+     "t": null,
+     "text": "^SR88 AT CARSON SPUR"
+    },
+    {
+     "t": null,
+     "text": "^SR89 AT EMERALD BAY"
+    },
+    {
+     "t": null,
+     "text": "^SR89 AT MONITOR PASS"
+    },
+    {
+     "t": null,
+     "text": "^SR4 AT EBBETTS PASS"
+    }
+   ]
+  }
+ ],
+ "fetched": 1798823771136
+}

@@ -444,6 +444,8 @@
   .tabs button { display: inline-flex; align-items: flex-start; gap: .35em; text-align: left; line-height: 1.35; }
   .tabs button > .mark { margin: .05em 0 0; }
   .tabs button > .badge { margin-top: .15em; }
+  .althint { display: inline-block; padding: 0 .35em; border: 1px solid var(--detour); border-radius: 4px; color: var(--detour); font-size: 12px; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+  .tabs .althint { margin: .15em 0 0 -.15em; }
   .tabs button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
   .cams { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); grid-auto-rows: max-content; gap: 8px; max-height: 520px; overflow-y: auto; align-content: start; }
   @media (max-width: 960px) { .cams { max-height: none; } }
@@ -627,6 +629,7 @@
       <span><span class="badge s4" data-t>Held</span> <span data-t>traffic held at the checkpoint</span></span>
       <span><span class="badge s5" data-t>Closed</span> <span data-t>road closed</span></span>
       <span><span class="keybar sx" aria-hidden="true"></span> <span data-t>no chain station on this stretch</span></span>
+      <span><span class="althint" aria-hidden="true">↪</span> <span data-t>another way in or home is open (see the route's card)</span></span>
     </div>
     <div class="routes" id="routes"></div>
     <!-- The road map. renderRoads() moves it into the route card, next to the lists, while "Show the road reports below on a map" is on. -->
@@ -1379,7 +1382,7 @@ function textClosures() {
     if (!m) continue;
     const [from, to] = span ? [m[5], m[6]] : [m[5], m[5]], a = textPlace(h, from), b = textPlace(h, to), way = m[3] || m[4] || m[2];
     if (!a || !b) continue;
-    out.push({ fromText: true,
+    out.push({ fromText: true, item: it,
       location: { begin: { beginRoute: h, beginLatitude: a[0], beginLongitude: a[1], beginLocationName: placeText(from) },
         end: { endLatitude: b[0], endLongitude: b[1], endLocationName: placeText(to) },
         travelFlowDirection: way ? way[0].toUpperCase() + way.slice(1).toLowerCase() : 'Both directions' },
@@ -1389,7 +1392,8 @@ function textClosures() {
   return out;
 }
 function matchRoads() {
-  const lcs = [...data.lcs, ...textClosures()];
+  const tc = textClosures(), lcs = [...data.lcs, ...tc];
+  data.textPlaced = new Map(tc.map(c => [c.item, c]));
   for (const r of [...withAlts(), ...(data.areaRoads || [])]) {
     // Chain controls: one entry per control point, with the worst level for each direction of travel. A
     // station's direction (East, West, North, South) is compared with the route's bearing there: "up" is
@@ -1430,7 +1434,11 @@ function matchRoads() {
     const pairEnd = c => c.s >= 4 && r.homeControls.some(h => h.s === c.s && h.along > c.along + 400);
     if (!r.area) r.controls = r.controls.filter(c => r.len - c.along >= GATE || pairEnd(c));
     // Segments: going up, each station's level holds until the next station; coming home, until the previous one.
-    r.segs = segments(r, r.controls, false);
+    // Going up, the last one's holds only as far as the resort's turnoff, its farthest station (either way) under GATE
+    // from the end: past it is the resort's own road, with no chain station, grey as it is coming home. On 2027-01-01 the
+    // way in from the east carried Red Lake Creek's R2 on along Kirkwood Meadows Drive to the village.
+    const turnoff = all.findLast(c => r.len - c.along < GATE)?.along;
+    r.segs = segments(r, r.controls, false, r.area ? undefined : turnoff);
     r.homeSegs = segments(r, r.homeControls, true);
     // Caltrans holds or closes a stretch at a pair of checkpoints: going up at one end, coming home at the other
     // (US-50 held from Sand Flat east to Meyers west, I-80 closed from Colfax east to Truckee west, 2026-12-26).
@@ -1606,12 +1614,15 @@ function closureItem(x, mixed) {
   const mp = x.b - x.a > 400 ? `${milepost(x.a)}–${mi(x.b)}` : milepost(x.p.along);
   return `<li><b class="${/full/i.test(cl.typeOfClosure) ? 'risk-high' : 'risk-mod'}">${esc(t(cl.typeOfClosure))}</b> ${where} (${esc(mp)}, ${esc(t(l.travelFlowDirection))}): ${esc(x.c.fromText ? t('from Caltrans highway conditions') : mixed ? `${cl.typeOfWork} · ${t('from Caltrans lane closures')}` : cl.typeOfWork)} · ${when}</li>`;
 }
-function segments(r, cps, home) {
+// `end`: going up, where the last station's level stops (the resort's turnoff), grey from there.
+function segments(r, cps, home, end) {
   if (!cps.length) return [{ a: 0, b: r.len, s: null }];
   const segs = [];
   if (!home) {
     if (cps[0].along > 0) segs.push({ a: 0, b: cps[0].along, s: null });
-    cps.forEach((c, i) => segs.push({ a: c.along, b: i + 1 < cps.length ? cps[i + 1].along : r.len, s: c.s }));
+    const last = end > cps.at(-1).along + 1 ? end : r.len;
+    cps.forEach((c, i) => segs.push({ a: c.along, b: i + 1 < cps.length ? cps[i + 1].along : last, s: c.s }));
+    if (last < r.len) segs.push({ a: last, b: r.len, s: null });
   } else {
     cps.forEach((c, i) => segs.push({ a: i ? cps[i - 1].along : 0, b: c.along, s: c.s }));
     if (cps.at(-1).along < r.len) segs.push({ a: cps.at(-1).along, b: r.len, s: null });
@@ -2358,9 +2369,14 @@ const detourBlocked = d => d.detour && (d.hits?.length > 0 || d.hits?.avoid?.len
 // so on a Carson Spur closure Kirkwood's card would say only 🚧. Not for a direction it's shut in too: offering a way
 // that's closed as well is no help (2026-12-29, both ways listed with the way from the east closed both ways).
 const altOf = r => data.alts?.find(a => a.alt === r.id);
-const wayShut = (r, dir) => { const d = drv(r.id, dir); return !!(d?.closed || d?.noRoute || d?.usual?.blocked); };
+// For the other way (`alt`), TomTom finding no way along it doesn't shut it when Caltrans and CHP have nothing on it
+// (caltransQuiet()), since Caltrans wins over TomTom: on 2027-01-01, with SR-88 closed over the Carson Spur, TomTom had no
+// route to Kirkwood from the east either, while every station from Luther Pass over Carson Pass was R0–R2 and nothing
+// was closed there, so Kirkwood's card offered no way in at all.
+const wayShut = (r, dir, alt = false) => { const d = drv(r.id, dir);
+  return !!(d?.closed || ((d?.noRoute || d?.usual?.blocked) && !(alt && caltransQuiet(r, dir)))); };
 // The directions this way is shut in and the other way isn't, the ones the other way is shown for.
-const altDirs = r => { const a = altOf(r); return a ? ['up', 'home'].filter(d => wayShut(r, d) && !wayShut(a, d)) : []; };
+const altDirs = r => { const a = altOf(r); return a ? ['up', 'home'].filter(d => wayShut(r, d) && !wayShut(a, d, true)) : []; };
 const altShown = r => altDirs(r).length ? altOf(r) : null;
 const ALT_HEAD = { up: 'Other way in: {route}', home: 'Other way home: {route}', 'up,home': 'Other way in and home: {route}' };
 const ALT_WHY = { up: '{route} is shut going up', home: '{route} is shut coming home', 'up,home': '{route} is shut both ways' };
@@ -2388,11 +2404,55 @@ function chpWay(r, i) {
     .map(m => CHP_DIR[(m[1] || m[2]).toUpperCase()]));
   return dirs.size === 1 && i.p?.along != null ? wayOf(r, i.p.along, [...dirs][0]) : null;
 }
+// A highway-text item that isn't on this route. On 2027-01-01 SR-88's text had it closed west of Silverlake, from east of
+// Silver Lake over the Carson Spur and westbound at Woodfords, none of it on the way in from the east over Luther and
+// Carson Passes. A closure textClosures() placed is off it when it isn't in r.closures and doesn't run along it for
+// 1 km on the route it was applied to (that Carson Spur closure ends at the Kirkwood turnoff, where the way from the
+// east ends too); one applied to no route (its ends on different routes) only when it's at one point over 2 km off,
+// since a span's ends can lie on either side of the route ("from Silver Lake to Crystal Springs" covers Carson Pass and
+// Pickett's Junction) and the page has no highway line to check between them. Any other item is off when every place
+// it names is over 2 km off, except a range ("held from A to B", "between A and B"), which counts for the same reason,
+// and since only its first end's "N mi east of" is measured. An item naming no place the map can find counts.
+const FAR = 2000;
+function textOff(r, it, h) {
+  const tc = data.textPlaced?.get(it);
+  if (tc) {
+    if (r.closures?.some(x => x.c === tc)) return false;
+    const host = withAlts().find(q => q.closures?.some(x => x.c === tc)), x = host?.closures.find(x => x.c === tc);
+    if (!x) { const l = tc.location, p = [l.begin.beginLatitude, l.begin.beginLongitude];
+      return p[0] === l.end.endLatitude && p[1] === l.end.endLongitude && locate(r, ...p).off > FAR; }
+    // Too short to run 1 km along anything (a gate, a short closure): off when both ends are, as a lone point is.
+    if (x.b - x.a < 750) return [x.a, x.b].every(m => locate(r, ...slice(host, m, m)[0]).off > FAR);
+    let run = 0;
+    for (let m = x.a; m <= x.b; m += 250) { run = locate(r, ...slice(host, m, m)[0]).off < NEAR ? run + 250 : 0; if (run >= 1000) return false; }
+    return true;
+  }
+  if (/\bfrom\b.+\bto\b|\bbetween\b.+\band\b/i.test(it)) return false;
+  const pts = textPlaces(r, it, h);
+  return pts.length > 0 && pts.every(p => locate(r, ...p).off > FAR);
+}
+// Every place a highway-text item names on its highway: each Caltrans station and TEXT_PLACES point it names. None (so
+// the item counts) when it has an "N mi west of" anywhere: where that lands isn't measured here. Measuring it went wrong
+// four ways in review ("8 mi east of Silver Lake" past the end of the way from Jackson, "5 mi west of the East Jct of SR
+// 89", two offsets, an offset before a name no station has), and the offset items seen so far are closures
+// textClosures() places, which textOff() checks on their own.
+const OFFSET = / \d+(?: \d+)? MI (?:NORTH|EAST|SOUTH|WEST) OF /;
+function textPlaces(r, it, h) {
+  const text = ` ${placeKey(it)} `, pts = [];
+  if (OFFSET.test(text)) return [];
+  for (const c of data.cc || []) {
+    const l = c.location, k = l?.route === h && placeKey(l.locationName || '');
+    if (k && (text.includes(` ${k} `) || text.includes(` ${squash(k)} `))) pts.push([+l.latitude, +l.longitude]);
+  }
+  for (const [name, pt] of TEXT_PLACES[h] || []) if (text.includes(` ${name} `)) pts.push(pt);
+  return pts;
+}
 // dir is the leg TomTom finds blocked: an incident on the other side of the road doesn't count.
 function caltransQuiet(r, dir) {
-  if (!data.road?.highways || !data.road.chp || !r.closures || feedGap(r, 'lcs').length) return false;
+  // Nor with a district's chain controls never loaded: its closed and held checkpoints would be missing.
+  if (!data.road?.highways || !data.road.chp || !r.closures || feedGap(r, 'lcs').length || feedGap(r, 'cc').length) return false;
   return !r.closures.some(x => x.c.closure.code1097?.isCode1097 === 'true' && x.c.closure.code1098?.isCode1098 !== 'true')
-    && r.highways.every(h => (data.road.highways[h] || []).every(sec => sec.items.every(noBlock))) && !(r.incidents || []).some(i => !chpAssist(i) && !(dir && chpWay(r, i) && chpWay(r, i) !== dir));
+    && routeHwText(r).every(({ h, it }) => noBlock(it) || textOff(r, it, h)) && !(r.incidents || []).some(i => !chpAssist(i) && !(dir && chpWay(r, i) && chpWay(r, i) !== dir));
 }
 const blockedText = (r, dir) => caltransQuiet(r, dir) ? t('Caltrans reports no closure; TomTom finds no way this way') : t('this way looks blocked');
 // The sign in place of a drive time: 🛑 for traffic held at a checkpoint (it goes again once released), 🚧 for a road
@@ -2403,6 +2463,7 @@ function driveHtml(r, dir = 'up', compact = false) {
   // The Closed badge before it says why, so just the sign; the words are its tooltip.
   if (d?.closed) { const why = d.held ? t("Traffic held at the checkpoint: no drive time until it's released") : t('Road closed: no drive time');
     return ` <span class="drive" title="${esc(why)}" role="img" aria-label="${esc(why)}">${noDriveSign(d)}</span>`; }
+  if (d?.noRoute && caltransQuiet(r, dir)) return ` <span class="drive risk-mod" title="${esc(t('Caltrans and CHP report no closure or traffic control on this route and no incident on this side of the road (chain controls and truck restrictions leave it open), but TomTom finds no way along it, maybe from a closure only it knows about'))}">🚗 ${esc(blockedText(r, dir))}</span>`;
   if (d?.noRoute) return ` <span class="drive" title="${esc(t('TomTom finds no open road for this drive'))}" role="img" aria-label="${esc(t('TomTom finds no open road for this drive'))}">🚧</span>`;
   if (d?.error) return ` <span class="drive note" title="${esc(d.error)}">🚗 ${esc(t('drive time unavailable'))}${fn()}</span>`;
   if (!d || d.minutes == null) return '';
@@ -2572,7 +2633,7 @@ function renderRoads() {
     // to the badge). Both directions with their mileposts on a second route read as a puzzle (2026-12-29).
     // A run between two stations a few hundred meters apart ("KIRKWOOD (ALP) → KIRKWOOD", both mi 87) says nothing.
     const alt = altShown(r), dirs = alt ? altDirs(r) : [], altRuns = runs => runs.filter(x => x.s > 0 && (x.from === x.to || Math.abs(x.to.along - x.from.along) >= 800)).map(runHtml).join('');
-    const altHtml = !alt ? '' : `<li class="althead">${esc(t(ALT_HEAD[dirs.join()], { route: alt.name }))}
+    const altHtml = !alt ? '' : `<li class="althead"><span class="althint" aria-hidden="true">↪</span> ${esc(t(ALT_HEAD[dirs.join()], { route: alt.name }))}
         <small>${esc(t(ALT_WHY[dirs.join()], { route: r.name }))} · ${esc(t('from {from}, {n}', { from: alt.from, n: miles(alt.miles) }))} · <a href="${gmaps(alt)}" target="_blank" rel="noopener">${esc(t('in Google Maps'))}</a></small></li>
       ${(ROUTE_PASSES[alt.id] || []).map(passHtml).join('')}
       ${dirs.map(d => `<li class="dirhead">${esc(d === 'up' ? t('↑ Going up') : t('↓ Coming home'))} ${badge((d === 'up' ? alt.worst : alt.worstHome) >= 0 ? (d === 'up' ? alt.worst : alt.worstHome) : null)}${driveHtml(alt, d)}</li>
@@ -2718,6 +2779,11 @@ function initMap() {
 }
 // TomTom's detours for the picked route (none when Caltrans has it closed that way: TomTom can route through a
 // closure it doesn't know about).
+// The picked route's other way in while it's shown on the card (altShown()): drawn on both maps in its chain levels for
+// the directions it's offered, over a soft blue glow (the detours' blue: another way to go), a little thicker than the
+// other lines and under the picked one, so it reads as the open way without outweighing the route itself.
+const mapAlt = sel => { const a = altShown(sel); return a ? { a, dirs: altDirs(sel) } : null; };
+const altKey = alt => alt ? `${alt.a.id}:${alt.dirs.join()}` : '';
 const mapDetours = sel => ['up', 'home'].map(dir => ({ dir, d: drv(sel.id, dir) })).filter(x => x.d?.detour && !detourBlocked(x.d) && x.d.shape?.length > 1);
 // Every route in its chain levels (the picked one bold), and the picked route's detours dashed blue.
 // A closed stretch on a thin line (a lake road, or a route not picked) is easy to miss, as SR-89's half mile at Emerald
@@ -2746,7 +2812,7 @@ function lvlLine(layer, pts, s, style) {
   L.polyline(pts, { color: css('--c3'), ...style, dashArray: style.weight > 4 ? '10 10' : '6 6', lineCap: 'butt', interactive: false }).addTo(layer);
   return base;
 }
-function drawRoutes(layer, sel, detours) {
+function drawRoutes(layer, sel, detours, alt = mapAlt(sel)) {
   // The roads around the lake, under the routes: for driving between resorts or around a closed stretch.
   // The Nevada ones (no Caltrans highways) have no live data at all: they point to Nevada 511, NDOT's own site, by
   // tooltip and, for a tap on a phone, a popup with the link.
@@ -2765,6 +2831,15 @@ function drawRoutes(layer, sel, detours) {
     tipPop(L.marker(slice(r, r.len / 2, r.len / 2)[0], { icon: L.divIcon({ className: 'avoidpin', html: '🚫', iconSize: [18, 18] }), keyboard: false, zIndexOffset: -1500 })
       .addTo(layer), why, why);
   }
+  if (alt) {
+    const { a, dirs } = alt, name = t(ALT_HEAD[dirs.join()], { route: a.name });
+    L.polyline(a.line, { color: css('--detour'), weight: 14, opacity: .25, interactive: false }).addTo(layer);
+    // Offered both ways, each stretch takes its worse direction, as the lake roads do.
+    // Before Caltrans has loaded (drive times can come first), it has no stretches yet: drawn grey.
+    for (const s of (!a.upSegs || !a.homeSegs ? null : dirs.length > 1 ? bothWays(a) : dirs[0] === 'up' ? a.upSegs : a.homeSegs) || [{ a: 0, b: a.len, s: null }])
+      lvlLine(layer, slice(a, s.a, s.b), s.s, { weight: 4, opacity: 1 })
+        .bindTooltip(`${name}: ${s.s == null ? t('no chain-control data') : t(CHAIN_TEXT[s.s])}`, { sticky: true });
+  }
   // The picked route last, so nothing crosses it, over a casing (a light outline with a faint dark edge, in the page's
   // panel color so it works in dark mode too): only a little thicker than the rest, it was hard to pick out (Dec 2026).
   for (const r of [...data.routes.filter(r => r.id !== sel.id), sel]) {
@@ -2782,9 +2857,18 @@ function drawRoutes(layer, sel, detours) {
     .bindTooltip(`${dir === 'up' ? t('↑ Going up') : t('↓ Coming home')}: ${esc(detourText(d))}`, { sticky: true });
 }
 const selRoute = () => data.routes.find(r => r.id === state.route) || data.routes[0];
+// A shut route's tab hints when its other way in is open (altShown()): a ↪ chip after its badge, in the map's blue for
+// that way, with the words as its tooltip and for screen readers, so someone who sees Closed on the tab doesn't stop
+// there without opening the card. A line of text under the name made the tab taller, which was too loud.
+function altTab(r) {
+  const a = altShown(r);
+  if (!a) return '';
+  const tip = t(ALT_HEAD[altDirs(r).join()], { route: a.name });
+  return `<span class="althint" title="${esc(tip)}"><span aria-hidden="true">↪</span><span class="sr">${esc(tip)}</span></span>`;
+}
 function renderTabs() {
   $('tabs').innerHTML = data.routes.map(r => `<button type="button" data-route="${r.id}" aria-pressed="${r.id === selRoute().id}">
-    ${markHtml(r.resort)}${routeBadges(r)}<span>${esc(BY_ID[r.resort].name)} · ${esc(r.name)}${r.incidents?.length ? ` <b class="risk-high">⚠ ${r.incidents.length}</b>` : ''}</span></button>`).join('');
+    ${markHtml(r.resort)}${routeBadges(r)}${altTab(r)}<span>${esc(BY_ID[r.resort].name)} · ${esc(r.name)}${r.incidents?.length ? ` <b class="risk-high">⚠ ${r.incidents.length}</b>` : ''}</span></button>`).join('');
 }
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-route]');
@@ -2803,11 +2887,12 @@ function renderCams(fit) {
   // The detours are in the key, since a partial Caltrans refresh can block or clear one without moving loaded.roads.
   const detours = mapDetours(sel);
   const detourKey = detours.map(x => `${x.dir}:${x.d.miles}:${x.d.hits?.worst ?? ''}`).join();
-  const mapKey = `${sel.id}|${loaded.roads}|${data.areaRoads?.length || 0}|${data.driveAt || 0}|${detourKey}|${isDark()}|${lang()}|${state.units.dist}`;
+  const alt = mapAlt(sel);
+  const mapKey = `${sel.id}|${loaded.roads}|${data.areaRoads?.length || 0}|${data.driveAt || 0}|${detourKey}|${altKey(alt)}|${isDark()}|${lang()}|${state.units.dist}`;
   if (map && map._epicKey !== mapKey) {
     map._epicKey = mapKey;
     routeLayer.clearLayers();
-    drawRoutes(routeLayer, sel, detours);  // under the camera pins
+    drawRoutes(routeLayer, sel, detours, alt);  // under the camera pins
     camLayer.clearLayers(); markers.clear();
     for (const cam of sel.cams || []) {
       const m = L.marker([+cam.c.location.latitude, +cam.c.location.longitude], {
@@ -2818,10 +2903,10 @@ function renderCams(fit) {
     }
     drawHere();  // its color follows the theme, which is in the key
   }
-  // The view takes in the route and its detours: on a route pick, and once when a new detour shows up.
-  const fitKey = `${sel.id}|${detours.map(x => x.dir + x.d.miles).join()}`;
-  if (map && (fit || (detours.length && map._fitKey !== fitKey))) {
-    map.fitBounds(L.latLngBounds([...sel.line, ...detours.flatMap(x => x.d.shape)]), { padding: [20, 20] });
+  // The view takes in the route, its detours and its other way in: on a route pick, and once when a new one shows up.
+  const fitKey = `${sel.id}|${detours.map(x => x.dir + x.d.miles).join()}|${altKey(alt)}`;
+  if (map && (fit || ((detours.length || alt) && map._fitKey !== fitKey))) {
+    map.fitBounds(L.latLngBounds([...sel.line, ...detours.flatMap(x => x.d.shape), ...(alt?.a.line || [])]), { padding: [20, 20] });
     map._fitKey = fitKey;
   }
   // Rebuild the strip only when the route, language or the camera data changed, so images in flight aren't cancelled.
@@ -2859,7 +2944,7 @@ const TEXT_PLACES = { 'SR-88': [['EAST JCT OF SR 89', [38.77357, -119.81998]]] }
 // Where a Caltrans highway-text item is: the first Caltrans chain station on the route's highways that it names, with
 // "1.6 mi east of" one measured along the route (textPlace()). Items naming none ("Opened to normal traffic at 1.6 mi
 // east of Kyburz": Kyburz has no station) stay only in the list.
-function textSpot(r, item, h) {
+function textSpot(r, item, h, anyOff = false) {
   const text = ` ${placeKey(item)} `;
   let best = null;
   for (const c of data.cc || []) {
@@ -2873,11 +2958,11 @@ function textSpot(r, item, h) {
     const i = text.indexOf(` ${name} `);
     if (i >= 0 && (!best || i < best.i)) best = { i, pt };
   }
-  if (best?.pt) return locate(r, ...best.pt).off < 50e3 ? best.pt : null;
+  if (best?.pt) return anyOff || locate(r, ...best.pt).off < 50e3 ? best.pt : null;
   if (!best) return null;
-  const m = text.slice(0, best.i + 1).match(/ (\d+)(?: (\d+))? MI (NORTH|EAST|SOUTH|WEST) OF $/);
+  const m = text.slice(0, best.i + 1).match(/ (\d+)(?: (\d+))? MI (NORTH|EAST|SOUTH|WEST) OF (?:THE )?$/);
   const pt = textPlace(best.l.route, m ? `${m[1]}${m[2] ? '.' + m[2] : ''} mi ${m[3].toLowerCase()} of ${best.l.locationName}` : best.l.locationName);
-  return pt && locate(r, ...pt).off < 2000 ? pt : null;
+  return pt && (anyOff || locate(r, ...pt).off < 2000) ? pt : null;
 }
 // The route card's lists in the order shown, each entry with its pin: a number shared by the list and the road map, like
 // the cameras'. CHP shows its newest 6, as the list does. Caltrans text that names no place the map can find, or only
@@ -2962,21 +3047,21 @@ function renderRoadMap() {
     roadMap = baseMap('roadMap'); roadLayer = L.layerGroup().addTo(roadMap); roadLeaders = L.layerGroup().addTo(roadMap); fit = true;
     roadMap.on('zoomend', layoutPins);
   } else roadMap.invalidateSize();  // the card can change width with each re-render
-  const sel = selRoute(), detours = mapDetours(sel), items = Object.values(roadItems(sel)).flat().filter(e => e.n);
-  const bounds = roadMap._bounds = L.latLngBounds([...sel.line, ...detours.flatMap(x => x.d.shape)]);
+  const sel = selRoute(), detours = mapDetours(sel), alt = mapAlt(sel), items = Object.values(roadItems(sel)).flat().filter(e => e.n);
+  const bounds = roadMap._bounds = L.latLngBounds([...sel.line, ...detours.flatMap(x => x.d.shape), ...(alt?.a.line || [])]);
   if (roadMapSize()) fit = true;
   roadMapW = $('roadMap').clientWidth;  // so the observer's first call, right after this, isn't taken for a new width
   roadMapRO.disconnect(); roadMapRO.observe($('roadMap'));  // the lists are new with each re-render
   const lists = $('routes').querySelector('.rlists');
   if (lists) roadMapRO.observe(lists);
-  if (roadMap._route !== sel.id) { roadMap._route = sel.id; fit = true; }
+  if (roadMap._route !== sel.id || roadMap._alt !== altKey(alt)) { roadMap._route = sel.id; roadMap._alt = altKey(alt); fit = true; }
   // Redrawn only when a pin or line changed, so an open popup survives the every-minute re-render; the popups' text
   // (a CHP update, Caltrans rewording an item, "12 min ago") is refreshed in place below.
-  const key = `${sel.id}|${loaded.roads}|${data.areaRoads?.length || 0}|${data.driveAt || 0}|${detours.map(x => x.dir + x.d.miles).join()}|${isDark()}|${lang()}|${state.units.dist}|${items.map(e => [e.n, e.kind, e.at, e.tip, e.span ? [e.span.a, e.span.b] : '']).join('|')}`;
+  const key = `${sel.id}|${loaded.roads}|${data.areaRoads?.length || 0}|${data.driveAt || 0}|${detours.map(x => x.dir + x.d.miles).join()}|${altKey(alt)}|${isDark()}|${lang()}|${state.units.dist}|${items.map(e => [e.n, e.kind, e.at, e.tip, e.span ? [e.span.a, e.span.b] : '']).join('|')}`;
   if (roadMap._epicKey !== key) {
     roadMap._epicKey = key;
     roadLayer.clearLayers(); roadMarkers.clear();
-    drawRoutes(roadLayer, sel, detours);
+    drawRoutes(roadLayer, sel, detours, alt);
     // A closure's span, shaded over the chain colors (a full one in place is already drawn Closed).
     for (const e of items) if (e.span) L.polyline(slice(sel, e.span.a, e.span.b), { color: css(e.kind === 'closed' ? '--c5' : '--warn'), weight: 10, opacity: .35 }).addTo(roadLayer);
     for (const e of items) {
@@ -3277,7 +3362,7 @@ async function buildImage(mode) {
         if (a) {
           // TomTom finding no way along it (usual.blocked) says so, as on the page, rather than an unmarked detour time.
           const leg = dir => { const d = drv(a.id, dir), lvl = dir === 'up' ? a.worst : a.worstHome, sh = d?.minutes != null && shownMin(d);
-            const drive = d?.closed || d?.noRoute ? noDriveSign(d) : d?.usual?.blocked ? `🚗 ${blockedText(a, dir)}` : sh?.m != null ? `🚗 ${fmtMin(sh.m)}†${sh.only ? ` (${t('detour')})` : ''}` : '';
+            const drive = d?.closed || (d?.noRoute && !caltransQuiet(a, dir)) ? noDriveSign(d) : d?.usual?.blocked || d?.noRoute ? `🚗 ${blockedText(a, dir)}` : sh?.m != null ? `🚗 ${fmtMin(sh.m)}†${sh.only ? ` (${t('detour')})` : ''}` : '';
             return `${dir === 'up' ? '↑' : '↓'} ${lvl >= 0 ? t(CHAIN_LABEL[lvl]) : ''} ${drive}`.replace(/\s+/g, ' ').trim(); };
           const dirs = altDirs(x);
           y += 6; text(`${t(ALT_HEAD[dirs.join()], { route: a.name })} · ${dirs.map(leg).join(' · ')}`, P + 20, 21, 600, '#5b6875', W - 2 * P - 40);

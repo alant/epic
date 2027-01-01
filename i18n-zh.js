@@ -326,6 +326,7 @@ window.ZH = {
   "Resort site": "雪场官网",
   "Other way home: {route}": "另一条回程路线：{route}",
   "Other way in and home: {route}": "另一条进出山路线：{route}",
+  "another way in or home is open (see the route's card)": "另一条进山或下山路线可走（见该路线卡片）",
   "{route} is shut going up": "{route} 上山方向不通",
   "{route} is shut coming home": "{route} 回程方向不通",
   "{route} is shut both ways": "{route} 双向不通",
