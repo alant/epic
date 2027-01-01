@@ -59,7 +59,7 @@ export function loadPage({ elements = [], fetch = () => new Promise(() => {}), n
   vm.createContext(ctx);
   vm.runInContext(main, ctx, { filename: 'index.html' });
   // Top-level const and function declarations are visible to a later script in the same context.
-  const page = vm.runInContext('({ data, matchRoads, detourHits, drv, detourBlocked, prepRoute, CHAIN, CLOSED, slowBy, delayText, driveHtml, closureItem, resortHtml, liftSpan, truckOnly, feedGap, feedCache, camBadge, textSpot, roadItems, locate, spreadPins, bothWays, setRoutes, altShown, altDirs, altTab, caltransQuiet, mapAlt, drawRoutes, RESORTS, AVOID, detourText, closedOn, closedFlag, openingFlag, state, placeOtherLabels, availableDays, renderAll, wxQuery, workerWx, tick, loaded, busy, setWx: (failed, wait = 0) => { wxFailed = failed; wxWaitUntil = wait; }, setWxOkAt: v => { wxOkAt = v; }, setWxRoundAt: v => { wxRoundAt = v; }, lastFailAt: () => lastFailAt })', ctx);
+  const page = vm.runInContext('({ data, renderTabs, matchRoads, detourHits, drv, detourBlocked, prepRoute, CHAIN, CLOSED, slowBy, delayText, driveHtml, closureItem, resortHtml, liftSpan, truckOnly, feedGap, feedCache, camBadge, textSpot, roadItems, locate, spreadPins, bothWays, setRoutes, altShown, altDirs, altTab, caltransQuiet, mapAlt, drawRoutes, RESORTS, AVOID, detourText, closedOn, closedFlag, openingFlag, state, placeOtherLabels, availableDays, renderAll, wxQuery, workerWx, tick, loaded, busy, setWx: (failed, wait = 0) => { wxFailed = failed; wxWaitUntil = wait; }, setWxOkAt: v => { wxOkAt = v; }, setWxRoundAt: v => { wxRoundAt = v; }, lastFailAt: () => lastFailAt })', ctx);
   return Object.assign(page, { el });
 }
 
