@@ -1,6 +1,6 @@
 // Regenerates routes.json: the mountain stretch of each drive, used to place chain controls, cameras and
 // message signs along a route, and tahoe-roads.json: the roads around the lake that no route takes (Northstar to
-// Heavenly either shore, SR-89 down to I-80 at Truckee), which the maps color by chain level too. Not used by the site
+// Heavenly either shore, SR-89 down to I-80 at Truckee, I-80 and SR-88 out to Nevada), which the maps color by chain level too. Not used by the site
 // at runtime; run it only when a route or road changes.
 //
 // Usage: node tools/routes.mjs [routes|area]   (both when neither is given)
@@ -28,7 +28,7 @@ const ROUTES = [
 // Caltrans data, so it has none and is drawn as "no chain-control data".
 const AREA = [
   { id: 'sr89-truckee', name: 'SR-89 Truckee → Tahoe City', from: 'Truckee', to: 'Tahoe City', highways: ['SR-89'],
-    via: [[-120.2030, 39.3290], [-120.1449, 39.1665]] },
+    via: [[-120.2077, 39.3225], [-120.1449, 39.1665]] },
   { id: 'sr89-west', name: 'SR-89 West Shore', from: 'Tahoe City', to: 'South Lake Tahoe', highways: ['SR-89'],
     via: [[-120.1449, 39.1665], [-120.0050, 38.9190]] },
   { id: 'sr28', name: 'SR-28 North Shore', from: 'Tahoe City', to: 'Nevada state line', highways: ['SR-28'],
@@ -37,7 +37,13 @@ const AREA = [
     via: [[-120.1041, 39.2860], [-120.0263, 39.2385]] },
   { id: 'luther-carson', name: 'SR-89 Luther Pass → SR-88 Carson Pass', from: 'Meyers', to: 'Kirkwood', highways: ['SR-89', 'SR-88'],
     via: [[-120.02026, 38.84837], [-119.9397, 38.7879], [-120.07746, 38.70072]] },
-  { id: 'nv431', name: 'NV-431 Mt Rose Highway', from: 'Incline Village', to: 'I-580 (Reno)', highways: [],
+  // Out of the Sierra to the Nevada line, where Caltrans' chain controls end: for Reno (I-80 from the SR-267 exit to
+  // Gold Ranch, "End of Control") and Carson Valley (SR-88 from Pickett's Junction past Woodfords to Paynesville).
+  { id: 'i80-east', name: 'I-80 Truckee → Nevada state line', from: 'Truckee', to: 'Nevada state line', highways: ['I-80'],
+    via: [[-120.1676, 39.3374], [-119.99836, 39.49985]] },
+  { id: 'sr88-east', name: 'SR-88 Pickett\'s Junction → Nevada state line', from: 'Pickett\'s Junction', to: 'Nevada state line',
+    highways: ['SR-88', 'SR-89'], via: [[-119.9235, 38.7762], [-119.7790, 38.8468]] },
+  { id: 'nv431',name: 'NV-431 Mt Rose Highway', from: 'Incline Village', to: 'I-580 (Reno)', highways: [],
     via: [[-119.9727, 39.2508], [-119.7790, 39.4180]] },
   { id: 'nv-east', name: 'NV-28 → US-50 East Shore', from: 'Nevada state line', to: 'Stateline', highways: [],
     via: [[-120.0034, 39.2270], [-119.9147, 39.1040], [-119.94018, 38.9355]] },
