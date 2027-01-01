@@ -68,9 +68,10 @@ test('"Peddler Hill Summit" and "East Jct of SR 89" get their pins (2027-01-01, 
   const kirkwood = data.routes.find(r => r.id === 'kirkwood'), items = data.road.highways['SR-88'][0].items;
   const vista = data.cc.find(c => c.location.locationName === 'PEDDLER VISTA').location;
   assert.deepEqual(Array.from(page.textSpot(kirkwood, items.find(it => /Peddler Hill Summit/.test(it)))), [+vista.latitude, +vista.longitude]);
-  assert.deepEqual(Array.from(page.textSpot(kirkwood, items.find(it => /East Jct of SR 89/.test(it)))), [38.77357, -119.81998]);
-  // Only on the highway the text is about, and not on a route far from it.
-  assert.equal(page.textSpot(data.routes.find(r => r.id === 'heavenly'), 'Is closed at the East Jct of SR 89'), null);
+  assert.deepEqual(Array.from(page.textSpot(kirkwood, items.find(it => /East Jct of SR 89/.test(it)), 'SR-88')), [38.77357, -119.81998]);
+  // Only for an item on SR-88, on a route that has it: the way in from the east also has US-50 and SR-89.
+  assert.equal(page.textSpot(data.alts.find(r => r.id === 'kirkwood-east'), 'Is closed at the East Jct of SR 89', 'SR-89'), null);
+  assert.equal(page.textSpot(data.routes.find(r => r.id === 'heavenly'), 'Is closed at the East Jct of SR 89', 'SR-88'), null);
 });
 
 // Later that day Caltrans wrote "Is closed 0.2 mi west of Silverlake": one word, where the station is SILVER LAKE.

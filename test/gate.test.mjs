@@ -90,3 +90,21 @@ test('truck closures and a junction off the route close nothing (2027-01-01, liv
   const kirkwood = textRoads('road-sr88-2027-01-01-pm.json')('kirkwood');
   assert.ok(!Array.from(kirkwood.closures).some(x => /Jct/.test(x.c.location.begin.beginLocationName)));
 });
+
+// Only the highway itself: the item has to start with "Is closed" (after any "For Eastbound Traffic:", whose direction
+// counts), so a lane, ramp or vista point closed at a station leaves the road open.
+test('a lane, ramp or vista point closed at a station is no road closure', () => {
+  const closures = items => {
+    const road = fixture('road-sr88-2027-01-01-pm.json');
+    road.highways['SR-88'][0].items = items;
+    page.setRoutes(routes());
+    Object.assign(data, { cc: fixture('cc-d10-2027-01-01.json'), lcs: [], cctv: [], cms: [], road, drive: null });
+    page.matchRoads();
+    return Array.from(data.routes.find(r => r.id === 'kirkwood').closures, x => [x.c.location.begin.beginLocationName, x.c.location.travelFlowDirection]);
+  };
+  assert.deepEqual(closures(['1 lane is closed at Silver Lake (Amador Co) - Due to construction',
+    'The vista point is closed at Peddler Hill Summit (Amador Co) - Due to snow',
+    'The #1 lane is closed from Cooks Station to Silver Lake (Amador Co) - Due to construction']), []);
+  assert.deepEqual(closures(['**For Eastbound Traffic: Is closed at Silver Lake (Amador Co) - Due to snow']), [['Silver Lake', 'East']]);
+  assert.deepEqual(closures(['**For Westbound Traffic: Is closed from Silver Lake to Cooks Station (Amador Co) - Due to snow']), [['Silver Lake', 'West']]);
+});

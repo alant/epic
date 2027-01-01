@@ -1362,17 +1362,22 @@ function textPlace(h, text) {
   const along = p.along + (wayOf(r, p.along, dir) === 'up' ? 1 : -1) * +m[1] * 1609.34;
   return along < 0 || along > r.len ? null : slice(r, along, along)[0];
 }
+// The highway itself is closed only when the item starts with "Is closed", after any "For Eastbound Traffic:" (HW_DIR,
+// whose direction counts): "1 lane is closed at …", "The vista point is closed at …" or "Eastbound off-ramp is closed
+// at …" leave the road open.
+const CLOSED_AT = String.raw`is closed (?:to (north|east|south|west)bound traffic )?(?:(north|east|south|west)bound )?`;
 function textClosures() {
-  const out = [];
+  const out = [], spanRe = new RegExp(HW_DIR + CLOSED_AT + String.raw`from (.+?) to (.+?)(?:\s+-\s|$)`, 'i'),
+    oneRe = new RegExp(HW_DIR + CLOSED_AT + String.raw`(?:at (?:the )?)?(.+?)(?:\s+-\s|$)`, 'i');
   for (const [h, secs] of Object.entries(data.road?.highways || {})) for (const it of (secs || []).flatMap(sec => sec.items || [])) {
-    const span = it.match(/\bis closed (?:to (north|east|south|west)bound traffic )?(?:(north|east|south|west)bound )?from (.+?) to (.+?)(?:\s+-\s|$)/i);
+    const span = it.match(spanRe);
     // Closed at one point ("Is closed 0.2 mi west of Silverlake", "Is closed at Peddler Hill Summit", 2027-01-01): a
     // gate, with begin and end the same, which matchRoads() closes from there on like a lone closed checkpoint. A
     // closure to trucks only leaves the road open.
-    const one = !span && !truckOnly(it) && it.match(/\bis closed (?:to (north|east|south|west)bound traffic )?(?:(north|east|south|west)bound )?(?:at (?:the )?)?(.+?)(?:\s+-\s|$)/i);
+    const one = !span && !truckOnly(it) && it.match(oneRe);
     const m = span || one;
     if (!m) continue;
-    const [from, to] = span ? [m[3], m[4]] : [m[3], m[3]], a = textPlace(h, from), b = textPlace(h, to), way = m[1] || m[2];
+    const [from, to] = span ? [m[5], m[6]] : [m[5], m[5]], a = textPlace(h, from), b = textPlace(h, to), way = m[3] || m[4] || m[2];
     if (!a || !b) continue;
     out.push({ fromText: true,
       location: { begin: { beginRoute: h, beginLatitude: a[0], beginLongitude: a[1], beginLocationName: placeText(from) },
@@ -2854,7 +2859,7 @@ const TEXT_PLACES = { 'SR-88': [['EAST JCT OF SR 89', [38.77357, -119.81998]]] }
 // Where a Caltrans highway-text item is: the first Caltrans chain station on the route's highways that it names, with
 // "1.6 mi east of" one measured along the route (textPlace()). Items naming none ("Opened to normal traffic at 1.6 mi
 // east of Kyburz": Kyburz has no station) stay only in the list.
-function textSpot(r, item) {
+function textSpot(r, item, h) {
   const text = ` ${placeKey(item)} `;
   let best = null;
   for (const c of data.cc || []) {
@@ -2862,8 +2867,9 @@ function textSpot(r, item) {
     const i = !k ? -1 : text.includes(` ${k} `) ? text.indexOf(` ${k} `) : text.indexOf(` ${squash(k)} `);
     if (i >= 0 && (!best || i < best.i || (i === best.i && k.length > best.k.length))) best = { i, k, l };
   }
-  // A place with no station on the highway the text is about, named before any station, goes at its own point.
-  for (const h of r.highways) for (const [name, pt] of TEXT_PLACES[h] || []) {
+  // A place with no station on the highway the text is about (`h`, the item's own), named before any station, goes at
+  // its own point. Its phrase is that highway's: on another, "East Jct of SR 89" is somewhere else.
+  for (const [name, pt] of r.highways.includes(h) && TEXT_PLACES[h] || []) {
     const i = text.indexOf(` ${name} `);
     if (i >= 0 && (!best || i < best.i)) best = { i, pt };
   }
@@ -2883,7 +2889,7 @@ function roadItems(r) {
   for (const i of (r.incidents || []).slice(0, 6)) add('chp', 'chp', [i.x.lat, i.x.lon], chpType(i.x.type), chpItem(i));
   for (const x of r.closures) add('closures', /full/i.test(x.c.closure.typeOfClosure) ? 'closed' : 'control', slice(r, x.a, x.a)[0], t(x.c.closure.typeOfClosure), closureItem(x, mixed), x.b - x.a > 400 ? x : null);
   // Truck-only items stay off the map, as they're muted in the list: cars drive past them.
-  for (const x of routeHwText(r)) { const truck = truckOnly(x.it); add('text', 'text', truck ? null : textSpot(r, x.it), x.h, hwItem(x), null, truck); }
+  for (const x of routeHwText(r)) { const truck = truckOnly(x.it); add('text', 'text', truck ? null : textSpot(r, x.it, x.h), x.h, hwItem(x), null, truck); }
   for (const x of r.signs) add('signs', 'sign', [+x.c.location.latitude, +x.c.location.longitude], x.text, signItem(x));
   return out;
 }
