@@ -166,6 +166,10 @@ test('a Caltrans item that reaches the way in from the east from a place off it 
     "Is closed from Silver Lake to Pickett's Junction (Alpine Co) - Due to snow",
     // A hold over a range, which textClosures() doesn't place: its first place is off the way, its second on it.
     "Traffic is being held from Silver Lake to Pickett's Junction (Alpine Co) - Due to a spinout",
+    // Both ends off the way, on either side of it: Silver Lake west of Kirkwood, Crystal Springs east of Pickett's
+    // Junction, so the stretch between covers Carson Pass (second review).
+    'Is closed from Silver Lake to Crystal Springs (Alpine Co) - Due to snow',
+    'Traffic is being held from Silver Lake to Crystal Springs (Alpine Co) - Due to a spinout',
   ]) {
     const road = fixture('road-kirkwood-east-2027-01-01.json');
     road.highways['SR-88'][0].items.push(item);

@@ -2408,20 +2408,24 @@ function chpWay(r, i) {
 // Silver Lake over the Carson Spur and westbound at Woodfords, none of it on the way in from the east over Luther and
 // Carson Passes. A closure textClosures() placed is off it when it isn't in r.closures and doesn't run along it for
 // 1 km on the route it was applied to (that Carson Spur closure ends at the Kirkwood turnoff, where the way from the
-// east ends too); one applied to no route (its ends on different routes) only when both ends are over 2 km off. Any
-// other item is off when every place it names is over 2 km off ("held from A to B" reaches the route if either end
-// does). An item naming no place the map can find counts.
+// east ends too); one applied to no route (its ends on different routes) only when it's at one point over 2 km off,
+// since a span's ends can lie on either side of the route ("from Silver Lake to Crystal Springs" covers Carson Pass and
+// Pickett's Junction) and the page has no highway line to check between them. Any other item is off when every place
+// it names is over 2 km off, except a range ("held from A to B", "between A and B"), which counts for the same reason,
+// and since only its first end's "N mi east of" is measured. An item naming no place the map can find counts.
 const FAR = 2000;
 function textOff(r, it, h) {
   const tc = data.textPlaced?.get(it);
   if (tc) {
     if (r.closures?.some(x => x.c === tc)) return false;
     const host = withAlts().find(q => q.closures?.some(x => x.c === tc)), x = host?.closures.find(x => x.c === tc);
-    if (!x) { const l = tc.location; return [[l.begin.beginLatitude, l.begin.beginLongitude], [l.end.endLatitude, l.end.endLongitude]].every(p => locate(r, ...p).off > FAR); }
+    if (!x) { const l = tc.location, p = [l.begin.beginLatitude, l.begin.beginLongitude];
+      return p[0] === l.end.endLatitude && p[1] === l.end.endLongitude && locate(r, ...p).off > FAR; }
     let run = 0;
     for (let m = x.a; m <= x.b; m += 250) { run = locate(r, ...slice(host, m, m)[0]).off < NEAR ? run + 250 : 0; if (run >= 1000) return false; }
     return true;
   }
+  if (/\bfrom\b.+\bto\b|\bbetween\b.+\band\b/i.test(it)) return false;
   const pts = textPlaces(r, it, h);
   return pts.length > 0 && pts.every(p => locate(r, ...p).off > FAR);
 }
