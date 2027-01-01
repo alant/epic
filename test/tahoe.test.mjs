@@ -50,3 +50,17 @@ test("roads that are no way around a highway in winter each say why, and take no
     assert.ok(Array.from(page.bothWays(r)).every(g => g.s == null), `${r.id} took a chain level`);
   }
 });
+
+test('I-80 and SR-88 out to the Nevada line take their chain levels from the stations east of the Sierra', () => {
+  // 2026-12-28: Boca, Floriston and Gold Ranch (End of Control) all R0. 2027-01-01: Pickett's Junction, Crystal Springs
+  // and Paynesville R2 on SR-88, with Woodfords on SR-89, which runs with it to there.
+  const levels = (f, id) => {
+    Object.assign(data, { cc: fixture(f) });
+    page.matchRoads();
+    return Array.from(page.bothWays(road(id)), g => g.s);
+  };
+  assert.deepEqual(levels('cc-d3-2026-12-28.json', 'i80-east'), [0]);
+  assert.deepEqual(levels('cc-sr88-89-us50-2027-01-01.json', 'sr88-east'), [2]);
+  Object.assign(data, { cc: fixture('cc-d3-2026-12-29.json') });
+  page.matchRoads();
+});
