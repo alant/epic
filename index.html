@@ -286,6 +286,7 @@
   .risk-low { color: var(--good); } .risk-mod { color: var(--warn); } .risk-high { color: var(--bad); }
   .links { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 13px; border-top: 1px solid var(--line); padding-top: 8px; }
   .xlink { white-space: nowrap; }
+  .igi { vertical-align: -2px; }
   .nws { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .wxi { font-size: 18px; line-height: 1; }
   .wxt b { font-variant-numeric: tabular-nums; font-weight: 650; }
@@ -730,19 +731,19 @@ const RESORTS = [
   // Express all day, through a forecast 51–62 (archived 42–54) until Backside Express closed at 1pm and Tahoe Zephyr
   // held 2–4pm in a big storm, while Heavenly and Kirkwood held 4–10 from opening. So its level is 60.
   { id: 'northstar', name: 'Northstar', hold: 60, base: { lat: 39.2747, lon: -120.1206, ft: 6330 }, summit: { lat: 39.2635, lon: -120.1330, ft: 8610 },
-    nws: 'REV/32,96', snotel: { id: '834:CA:SNTL', name: 'Truckee #2', ft: 6500, mi: 4 }, x: 'Northstar_CA',
+    nws: 'REV/32,96', snotel: { id: '834:CA:SNTL', name: 'Truckee #2', ft: 6500, mi: 4 }, x: 'northstarmtn', ig: 'northstar_california',
     links: { 'Snow report': 'https://www.northstarcalifornia.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx',
       'Lifts & terrain': 'https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx',
       'Resort cams': 'https://www.northstarcalifornia.com/the-mountain/mountain-conditions/mountain-cams.aspx',
       'OpenSnow': 'https://opensnow.com/location/northstar/snow-summary' } },
   { id: 'heavenly', name: 'Heavenly', base: { lat: 38.9353, lon: -119.9400, ft: 6565 }, summit: { lat: 38.9170, lon: -119.9020, ft: 10067 },
-    nws: 'REV/37,80', snotel: { id: '518:CA:SNTL', name: 'Heavenly Valley', ft: 8540, mi: 1 }, x: 'skiheavenly',
+    nws: 'REV/37,80', snotel: { id: '518:CA:SNTL', name: 'Heavenly Valley', ft: 8540, mi: 1 }, x: 'HVconditions', ig: 'skiheavenly',
     links: { 'Snow report': 'https://www.skiheavenly.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx',
       'Lifts & terrain': 'https://www.skiheavenly.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx',
       'Resort cams': 'https://www.skiheavenly.com/the-mountain/mountain-conditions/mountain-cams.aspx',
       'OpenSnow': 'https://opensnow.com/location/heavenly/snow-summary' } },
   { id: 'kirkwood', name: 'Kirkwood', base: { lat: 38.6847, lon: -120.0667, ft: 7800 }, summit: { lat: 38.6667, lon: -120.0800, ft: 9876 },
-    nws: 'STO/91,63', snotel: { id: '1067:CA:SNTL', name: 'Carson Pass', ft: 8360, mi: 4 }, x: 'KirkwoodMtn',
+    nws: 'STO/91,63', snotel: { id: '1067:CA:SNTL', name: 'Carson Pass', ft: 8360, mi: 4 }, x: 'KWconditions', ig: 'kirkwoodmtn',
     links: { 'Snow report': 'https://www.kirkwood.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx',
       'Lifts & terrain': 'https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx',
       'Resort cams': 'https://www.kirkwood.com/the-mountain/mountain-conditions/mountain-cams.aspx',
@@ -1985,9 +1986,18 @@ function renderCards() {
         ${periods.length ? `<div class="nws" lang="en">${periods.map(p => `<b>${esc(p.name)}:</b> ${esc(nwsText(p.detailedForecast))}`).join('<br>')}</div>` : ''}</span></div>
       ${parkingHtml(r.id)}
       <div class="links">${Object.entries(r.links).map(([k, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t(k))}</a>`).join('')}
-        <a class="xlink" href="https://x.com/${r.x}" target="_blank" rel="noopener" title="${esc(t('Snow report, lifts, wind holds'))}"><span aria-label="X">𝕏</span> @${esc(r.x)}</a></div>
+        ${socialHtml(r)}</div>
     </article>`;
   }).join('');
+}
+
+// The resort's accounts, in the links row: its mountain-conditions account on X, which posts lifts, holds and openings
+// many times a day (user feedback, 2027-01-01; the official X accounts in the site footers, @Northstar_CA, @skiheavenly
+// and @KirkwoodMtn, last posted in 2023–24, so they're left out), then its official Instagram (from the site footer).
+const IG_ICON = '<svg class="igi" viewBox="0 0 24 24" width="13" height="13" aria-label="Instagram" role="img"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="currentColor"/></svg>';
+function socialHtml(r) {
+  return `<a class="xlink" href="https://x.com/${r.x}" target="_blank" rel="noopener" title="${esc(t('Mountain conditions: lifts, holds and openings, posted through the day'))}"><span aria-label="X">𝕏</span> @${esc(r.x)}</a>`
+    + `<a class="xlink" href="https://www.instagram.com/${r.ig}/" target="_blank" rel="noopener" title="${esc(t('Official account: resort news'))}">${IG_ICON} @${esc(r.ig)}</a>`;
 }
 
 // ---------- rendering: 10-day grid ----------
