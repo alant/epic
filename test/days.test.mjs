@@ -41,7 +41,8 @@ test('the 10-day grid says why it is empty', () => {
 // 2026-12-30: all three resorts closed for the storm, and today's button said "⛔ blackout" (the holiday blackout)
 // once Kirkwood took its closure slide down. Every resort closed says so instead.
 test('the day picker says which resorts are closed', () => {
-  const page = loadPage({ elements: ['days'] });
+  // On 12/30 itself: the holiday blackout this checks ended 12/31.
+  const page = loadPage({ elements: ['days'], now: Date.parse('2026-12-30T12:00:00-08:00') });
   page.data.wx = null;
   const [today] = Array.from(page.availableDays());
   const closed = ids => { page.data.resorts = Object.fromEntries(page.RESORTS.map(r => [r.id, { closed: ids.includes(r.id) ? [{ date: today, title: `${r.name} Closed`, text: '' }] : [] }])); };

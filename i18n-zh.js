@@ -448,6 +448,7 @@ window.ZH = {
   "Chain controls in color, and a numbered pin for each CHP incident, closure, Caltrans report and message sign below": "按颜色显示防滑链管制，并为下方每条 CHP 事故、封路、Caltrans 路况和信息牌标上编号",
   "Show my location": "显示我的位置",
   "Not on the map: it names no place the map can find": "不在地图上：其中没有地图能定位的地点",
+  "Not on the map: trucks only": "不在地图上：仅限卡车",
   "You: {mp}": "你的位置：{mp}",
   "You are {d} from this route": "你距离这条路线 {d}",
   "Finding you…": "正在定位…",

@@ -1341,7 +1341,10 @@ const onRoute = (r, loc) => r.highways.includes(loc.route);
 // two ends are Caltrans chain stations on that highway ("3.5 mi east of" one is measured along the route) becomes a
 // full closure in place, shaped like an lcs entry, so matchRoads() handles it like one. Anything it can't place (a
 // time range, a junction, a name no station has) is left to the text list.
-const placeKey = s => s.toUpperCase().replace(/['’]/g, '').replace(/\([^)]*\)/g, ' ').replace(/\/[^/]*\//g, ' ').replace(/\s-\s.*$/, '').replace(/[^A-Z0-9]+/g, ' ').trim();
+// Places Caltrans' text names differently from its chain station there: "Is closed at Peddler Hill Summit", "from Cooks
+// Station to Peddler Hill" at the PEDDLER VISTA station (2027-01-01, when it was ROAD CLOSED).
+const PLACE_ALIAS = [[/\bPEDDLER HILL( SUMMIT)?\b/g, 'PEDDLER VISTA']];
+const placeKey = s => PLACE_ALIAS.reduce((k, [re, to]) => k.replace(re, to), s.toUpperCase().replace(/['’]/g, '').replace(/\([^)]*\)/g, ' ').replace(/\/[^/]*\//g, ' ').replace(/\s-\s.*$/, '').replace(/[^A-Z0-9]+/g, ' ').trim());
 const placeText = s => s.replace(/\([^)]*\bCo\)/g, '').replace(/\s+/g, ' ').trim();
 function textPlace(h, text) {
   const m = text.match(/^([\d.]+) mi (north|east|south|west) of (.+)$/i), key = placeKey(m ? m[3] : text);
@@ -2493,8 +2496,9 @@ $('routes').addEventListener('click', e => { const sm = e.target.closest?.('[dat
 // Only a sentence whose subject is trucks counts; "Chains are required on all vehicles except …" binds everyone.
 // Caltrans can lead with the direction: "**For Eastbound Traffic: Eastbound trucks are being screened at Applegate".
 // A closure to trucks is one too: "Is closed eastbound to all tractor-semitrailer combinations at Applegate", "Is
-// closed to westbound all tractor-semitrailer combinations at Mogul" (2026-12-29).
-const HW_DIR = String.raw`^\W*(for\s+(east|west|north|south)bound\s+traffic\s*:\s*)?`, TRUCKS = String.raw`(trucks|commercial vehicles|big rigs|tractor[- ](semi)?trailers?( combinations)?)\b`;
+// closed to westbound all tractor-semitrailer combinations at Mogul" (2026-12-29). So is one naming a kind of truck:
+// "Westbound single drive axle tractor-semitrailers towing double trailers Are being held … at Mogul" (2027-01-01).
+const HW_DIR = String.raw`^\W*(for\s+(east|west|north|south)bound\s+traffic\s*:\s*)?`, TRUCKS = String.raw`((single|tandem)[- ]drive[- ]axle\s+)?(trucks|commercial vehicles|big rigs|tractor[- ](semi)?trailers?( combinations)?)\b`;
 const truckOnly = text => new RegExp(HW_DIR + String.raw`((all\s+)?((east|west|north|south)bound\s+)?|is\s+closed\s+(to\s+)?((east|west|north|south)bound\s+)?(to\s+)?all\s+)` + TRUCKS, 'i').test(text);
 // An item that binds cars but blocks nobody, for caltransQuiet(): chain requirements (the chain level already shows
 // them) and advisories ("A high wind advisory is in effect … Travel is not recommended for campers, trailers, or
@@ -2851,19 +2855,20 @@ function textSpot(r, item) {
   return pt && locate(r, ...pt).off < 2000 ? pt : null;
 }
 // The route card's lists in the order shown, each entry with its pin: a number shared by the list and the road map, like
-// the cameras'. CHP shows its newest 6, as the list does. Caltrans text that names no place the map can find gets a
-// dashed pin with no number.
+// the cameras'. CHP shows its newest 6, as the list does. Caltrans text that names no place the map can find, or only
+// binds trucks, gets a dashed pin with no number.
 function roadItems(r) {
   const out = { chp: [], closures: [], text: [], signs: [] }, mixed = r.closures.some(y => y.c.fromText);
   let n = 0;
-  const add = (list, kind, at, tip, li, span = null) => out[list].push({ kind, at, tip, li, span, n: at ? ++n : null });
+  const add = (list, kind, at, tip, li, span = null, truck = false) => out[list].push({ kind, at, tip, li, span, truck, n: at ? ++n : null });
   for (const i of (r.incidents || []).slice(0, 6)) add('chp', 'chp', [i.x.lat, i.x.lon], chpType(i.x.type), chpItem(i));
   for (const x of r.closures) add('closures', /full/i.test(x.c.closure.typeOfClosure) ? 'closed' : 'control', slice(r, x.a, x.a)[0], t(x.c.closure.typeOfClosure), closureItem(x, mixed), x.b - x.a > 400 ? x : null);
-  for (const x of routeHwText(r)) add('text', 'text', textSpot(r, x.it), x.h, hwItem(x));
+  // Truck-only items stay off the map, as they're muted in the list: cars drive past them.
+  for (const x of routeHwText(r)) { const truck = truckOnly(x.it); add('text', 'text', truck ? null : textSpot(r, x.it), x.h, hwItem(x), null, truck); }
   for (const x of r.signs) add('signs', 'sign', [+x.c.location.latitude, +x.c.location.longitude], x.text, signItem(x));
   return out;
 }
-const pinHtml = e => e.n ? `<span class="ipin k-${e.kind}">${e.n}</span>` : `<span class="ipin off" title="${esc(t('Not on the map: it names no place the map can find'))}">–</span>`;
+const pinHtml = e => e.n ? `<span class="ipin k-${e.kind}">${e.n}</span>` : `<span class="ipin off" title="${esc(e.truck ? t('Not on the map: trucks only') : t('Not on the map: it names no place the map can find'))}">–</span>`;
 const pinLi = e => e.li.replace(/^<li([^>]*)>/, (m, a) => `<li${a} data-pin="${e.n ?? ''}">${pinHtml(e)}`);
 let roadMarkers = new Map(), roadLeaders;
 // Pins closer than `gap` px pushed apart, each held near its own spot by a spring, so pins at one station (three Caltrans

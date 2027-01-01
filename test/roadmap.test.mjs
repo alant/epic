@@ -41,3 +41,31 @@ test('pins that overlap are spread apart; one with room stays put', () => {
   for (let i = 0; i < 4; i++) assert.ok(Math.hypot(out[i].x - 100, out[i].y - 100) < 30, `${i} wandered off`);
   assert.deepEqual({ ...out[4] }, { x: 300, y: 300 });
 });
+
+// Truck-only items are muted in the list, so they stay off the map too: on 2027-01-01 the I-80 truck closure from
+// Applegate, the Nyack brake check and SR-267's truck closure had numbers, while the Mogul truck items (in Nevada) didn't.
+test('truck-only Caltrans items get no map pin (2027-01-01, live)', () => {
+  const { data } = page;
+  page.setRoutes(routes());
+  Object.assign(data, { cc: fixture('cc-d3-2026-12-29-i80.json'), lcs: [], cctv: [], cms: [], road: fixture('road-i80-sr267-2027-01-01.json'), drive: null });
+  page.matchRoads();
+  const text = page.roadItems(data.routes.find(r => r.id === 'northstar')).text;
+  const pinned = Array.from(text.filter(e => e.n), e => e.li.replace(/<[^>]+>/g, '').slice(0, 40));
+  assert.deepEqual(pinned, ['I-80 For Eastbound Traffic: Chains are r', 'I-80 Chains are required on all vehicles', 'SR-267 Chains are required on all vehicl']);
+  assert.ok(text.filter(e => !e.n).every(e => e.truck));
+  // "Westbound single drive axle tractor-semitrailers towing double trailers Are being held … at Mogul" binds trucks only.
+  assert.equal(page.truckOnly(data.road.highways['I-80'][0].items.find(it => /single drive axle/.test(it))), true);
+});
+
+// Caltrans' text says "Peddler Hill (Summit)" where its chain station is PEDDLER VISTA (2027-01-01, ROAD CLOSED); the
+// East Jct of SR 89 is Woodfords, past Kirkwood and off the route, so that one stays list-only.
+test('"Peddler Hill Summit" goes at the PEDDLER VISTA station (2027-01-01, live)', () => {
+  const { data } = page;
+  page.setRoutes(routes());
+  Object.assign(data, { cc: fixture('cc-d10-2027-01-01.json'), lcs: [], cctv: [], cms: [], road: fixture('road-sr88-2027-01-01.json'), drive: null });
+  page.matchRoads();
+  const kirkwood = data.routes.find(r => r.id === 'kirkwood'), items = data.road.highways['SR-88'][0].items;
+  const vista = data.cc.find(c => c.location.locationName === 'PEDDLER VISTA').location;
+  assert.deepEqual(Array.from(page.textSpot(kirkwood, items.find(it => /Peddler Hill Summit/.test(it)))), [+vista.latitude, +vista.longitude]);
+  assert.equal(page.textSpot(kirkwood, items.find(it => /East Jct of SR 89/.test(it))), null);
+});

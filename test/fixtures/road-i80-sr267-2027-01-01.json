@@ -1,0 +1,27 @@
+{
+ "highways": {
+  "I-80": [
+   {
+    "area": "IN THE NORTHERN CALIFORNIA AREA & SIERRA NEVADA",
+    "items": [
+     "Is closed to all tractor-semitrailer combinations from Applegate (Placer Co) to the Nevada State Line - Due to traction concerns",
+     "**For Eastbound Traffic: Chains are required on all vehicles except 4-wheel-drive vehicles with snow tires on all 4 wheels from 2.1 mi east of Baxter (Placer Co) to the Nevada State Line (Nevada Co)",
+     "**For Westbound Traffic: Westbound single drive axle tractor-semitrailers towing double trailers Are being held 5 mi west of Reno /at Mogul/ (Washoe Co) - Due to snow",
+     "Is closed westbound to all tractor-semitrailer combinations 5 mi west of Reno /at Mogul/ (Washoe Co) - Due to snow - All tractor-semitrailer combinations are advised to use an alternate route",
+     "Chains are required on all vehicles except 4-wheel-drive vehicles with snow tires on all 4 wheels from the Nevada State line to 2.1 mi east of Baxter (Placer Co)",
+     "Westbound trucks are being screened 5 mi west of Reno /at Mogul/ (Washoe Co) - Drivers must have maximum chains in their possession in order to proceed - Permit loads are prohibited",
+     "All westbound trucks are required to stop at the brake check area 0.5 mi west of Nyack (Placer Co) - To reduced the risk of brake fires"
+    ]
+   }
+  ],
+  "SR-267": [
+   {
+    "area": "IN THE NORTHERN CALIFORNIA AREA",
+    "items": [
+     "Is closed to all tractor-semitrailer combinations from 3.7 mi south of Truckee to the Jct of SR 28 /in Kings Beach/ (Placer Co) - Due to snow - All tractor-semitrailer combinations are advised to use an alternate route",
+     "Chains are required on all vehicles except 4-wheel-drive vehicles with snow tires on all 4 wheels from Truckee (Nevada Co) to Kings Beach (Placer Co)"
+    ]
+   }
+  ]
+ }
+}
