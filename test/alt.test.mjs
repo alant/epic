@@ -234,3 +234,12 @@ test('the maps draw the other way grey when drive times come before Caltrans', (
   assert.deepEqual(Array.from(p.altDirs(kirkwood)), ['up', 'home']);
   assert.doesNotThrow(() => p.drawRoutes({}, kirkwood, []));
 });
+test('"N mi east of" a station counts where it is measured, and not at all when it can\'t be', () => {
+  // 8 mi east of Silver Lake runs past the end of the way from Jackson, so it can't be measured; it's near Caples Lake,
+  // on the way from the east, though Silver Lake itself is 4.9 km off it (fourth review).
+  assert.equal(page.caltransQuiet(jan1With('Traffic is being held 8 mi east of Silver Lake (Amador Co) - Due to a spinout'), 'up'), false);
+  // Two offsets: only the first could be measured.
+  assert.equal(page.caltransQuiet(jan1With('Traffic is being held 0.5 mi west of Silver Lake and 2 mi east of Silver Lake (Amador Co)'), 'up'), false);
+  // One measured well off the way from the east still leaves it quiet.
+  assert.equal(page.caltransQuiet(jan1With('Traffic is being held 0.5 mi west of Silver Lake (Amador Co) - Due to a spinout'), 'up'), true);
+});
