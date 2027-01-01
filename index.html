@@ -81,7 +81,7 @@
 </script>
 <style>
   :root {
-    --bg: #f5f7fa; --panel: #ffffff; --ink: #14202b; --muted: #5b6875; --line: #dde2e7; --accent: #00589c;
+    --bg: #f5f7fa; --panel: #ffffff; --ink: #14202b; --muted: #5b6875; --line: #dde2e7; --accent: #00589c; --picked: color-mix(in srgb, var(--accent) 10%, var(--panel));
     --soft: #eef2f6; --night: rgba(20, 32, 43, .06);
     --northstar: #bd7f32; --heavenly: #ea2d2e; --kirkwood: #231f20;  /* the resorts' own favicon colors; see RESORT_LOGOS */
     --detour: #1d5fd1;  /* TomTom's detour on the map: blue, which no chain level uses */
@@ -230,7 +230,7 @@
   .days button .bo.marks { display: inline-flex; align-items: center; gap: 2px; }
   .days button .bo .mark { width: 14px; height: 14px; margin: 0; vertical-align: 0; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }  /* screen readers only */
-  .days button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .days button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--picked); }
 
   /* Resort cards */
   .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
@@ -446,7 +446,14 @@
   .tabs button > .badge { margin-top: .15em; }
   .althint { display: inline-block; padding: 0 .35em; border: 1px solid var(--detour); border-radius: 4px; color: var(--detour); font-size: 12px; font-weight: 700; line-height: 1.35; white-space: nowrap; }
   .tabs .althint { margin: .15em 0 0 -.15em; }
-  .tabs button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  /* The routes are a pick-one list (a radiogroup), so each leads with a radio circle, and the picked one is tinted like the
+     picked ski day; on phones they stack as full-width rows right on top of the route card they drive. */
+  .tabs .radio { flex: none; box-sizing: border-box; width: 16px; height: 16px; margin-top: .12em; border: 2px solid var(--muted); border-radius: 50%; }
+  .tabs button[aria-checked="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--picked); }
+  .tabs button[aria-checked="true"] .radio { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 3.5px, transparent 4px); }
+  @media (hover: hover) { .tabs button[aria-checked="false"]:hover { border-color: var(--muted); } }
+  @media (max-width: 480px) { .tabs { flex-direction: column; } .tabs button { padding: 10px 12px; } }
+  #routes + .keys { margin: 8px 0 0; }  /* the legend sits under the route card, so the tabs sit on it */
   .cams { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); grid-auto-rows: max-content; gap: 8px; max-height: 520px; overflow-y: auto; align-content: start; }
   @media (max-width: 960px) { .cams { max-height: none; } }
   .cam { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; cursor: zoom-in; }
@@ -620,7 +627,8 @@
   <section id="roads">
     <div class="sh"><h2 data-t>Roads and chain controls</h2><p class="note" id="roadsNote"></p></div>
     <p class="note" style="margin:0 0 6px" data-t>Each route is the mountain part of the drive up from the Bay Area, from where the chain-control country starts. Pick one: it sets this section, the road cameras and the road accounts on X below.</p>
-    <div class="tabs" id="tabs" role="group" aria-label="Route"></div>
+    <div class="tabs" id="tabs" role="radiogroup" aria-label="Route"></div>
+    <div class="routes" id="routes"></div>
     <div class="keys">
       <span><span class="badge s0">R0</span> <span data-t>no controls</span></span>
       <span><span class="badge s1">R1</span> <span data-t>chains or snow tires</span></span>
@@ -631,7 +639,6 @@
       <span><span class="keybar sx" aria-hidden="true"></span> <span data-t>no chain station on this stretch</span></span>
       <span><span class="althint" aria-hidden="true">↪</span> <span data-t>another way in or home is open (see the route's card)</span></span>
     </div>
-    <div class="routes" id="routes"></div>
     <!-- The road map. renderRoads() moves it into the route card, next to the lists, while "Show the road reports below on a map" is on. -->
     <div id="roadMapBox" hidden>
       <div id="roadMap" role="region" aria-label="Map of CHP incidents, closures and message signs"></div>
@@ -949,6 +956,7 @@ function applyStatic() {
   document.querySelector('#prefs .pclose').setAttribute('aria-label', t('Close'));
   $('prefsBtn').setAttribute('aria-label', t('Preferences'));
   $('share').setAttribute('aria-label', t('Share this view'));
+  $('tabs').setAttribute('aria-label', t('Route'));
   $('roadMap')?.setAttribute('aria-label', t('Map of CHP incidents, closures and message signs'));
   document.getElementById('fbFrame').title = t('Feedback form');
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang());
@@ -2866,18 +2874,33 @@ function altTab(r) {
   const tip = t(ALT_HEAD[altDirs(r).join()], { route: a.name });
   return `<span class="althint" title="${esc(tip)}"><span aria-hidden="true">↪</span><span class="sr">${esc(tip)}</span></span>`;
 }
+// A radiogroup: one tab stop (the picked route), arrow keys move the pick. Re-rendering replaces the buttons, so focus
+// goes back to the picked one if it was in the group.
 function renderTabs() {
-  $('tabs').innerHTML = data.routes.map(r => `<button type="button" data-route="${r.id}" aria-pressed="${r.id === selRoute().id}">
-    ${markHtml(r.resort)}${routeBadges(r)}${altTab(r)}<span>${esc(BY_ID[r.resort].name)} · ${esc(r.name)}${r.incidents?.length ? ` <b class="risk-high">⚠ ${r.incidents.length}</b>` : ''}</span></button>`).join('');
+  const sel = selRoute().id, had = $('tabs').contains?.(document.activeElement);
+  $('tabs').innerHTML = data.routes.map(r => `<button type="button" role="radio" data-route="${r.id}" aria-checked="${r.id === sel}" tabindex="${r.id === sel ? 0 : -1}">
+    <span class="radio" aria-hidden="true"></span>${markHtml(r.resort)}${routeBadges(r)}${altTab(r)}<span>${esc(BY_ID[r.resort].name)} · ${esc(r.name)}${r.incidents?.length ? ` <b class="risk-high">⚠ ${r.incidents.length}</b>` : ''}</span></button>`).join('');
+  if (had) $('tabs').querySelector('[aria-checked="true"]')?.focus();
 }
-$('tabs').addEventListener('click', e => {
-  const b = e.target.closest('button[data-route]');
-  if (!b) return;
-  state.route = b.dataset.route; savePrefs();
+function pickRoute(id) {
+  state.route = id; savePrefs();
   renderRoads();
   renderCams(true);
   renderFeeds();
   writeUrl();
+}
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-route]');
+  if (b) pickRoute(b.dataset.route);
+});
+$('tabs').addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;  // Alt/Cmd+arrow is back/forward, Ctrl+Home/End scrolls
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!step && e.key !== 'Home' && e.key !== 'End') return;
+  e.preventDefault();
+  const ids = data.routes.map(r => r.id), i = ids.indexOf(selRoute().id);
+  const n = e.key === 'Home' ? 0 : e.key === 'End' ? ids.length - 1 : (i + step + ids.length) % ids.length;
+  if (n !== i) pickRoute(ids[n]);
 });
 function renderCams(fit) {
   if (!data.routes) return;

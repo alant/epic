@@ -268,6 +268,7 @@ window.ZH = {
   "Scan for live conditions, cameras and this same view:": "扫码查看实时路况、摄像头和同样的页面视图：",
   "Send the link to this same view": "发送当前页面视图的链接",
   "Share this view": "分享当前视图",
+  "Route": "路线",
   "Share": "分享",
   "since {when}": "自 {when} 起",
   "Snapshot from {when}. Check QuickMap and the resort before you drive.": "{when} 的快照。出发前请查看 QuickMap 和雪场官网。",
