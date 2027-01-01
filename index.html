@@ -2894,6 +2894,7 @@ $('tabs').addEventListener('click', e => {
   if (b) pickRoute(b.dataset.route);
 });
 $('tabs').addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;  // Alt/Cmd+arrow is back/forward, Ctrl+Home/End scrolls
   const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (!step && e.key !== 'Home' && e.key !== 'End') return;
   e.preventDefault();
