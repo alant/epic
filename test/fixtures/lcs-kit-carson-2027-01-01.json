@@ -1,0 +1,95 @@
+[
+ {
+  "index": "T88IA-0001-2027-01-01-18:45:00",
+  "recordTimestamp": {
+   "recordDate": "2027-01-01",
+   "recordTime": "23:53:03",
+   "recordEpoch": "1798876383"
+  },
+  "location": {
+   "travelFlowDirection": "East",
+   "begin": {
+    "beginDistrict": "10",
+    "beginLocationName": "Kit Carson Lodge (Right)",
+    "beginFreeFormDescription": "",
+    "beginNearbyPlace": "Pioneer",
+    "beginLongitude": "-120.121515",
+    "beginLatitude": "38.670852",
+    "beginElevation": "7316",
+    "beginDirection": "",
+    "beginCounty": "Amador",
+    "beginRoute": "SR-88",
+    "beginRouteSuffix": "",
+    "beginPostmilePrefix": "",
+    "beginPostmile": "66.410",
+    "beginAlignment": "",
+    "beginMilepost": "Not Reported"
+   },
+   "end": {
+    "endDistrict": "10",
+    "endLocationName": "Kirkwood Meadows Drive (Right)",
+    "endFreeFormDescription": "",
+    "endNearbyPlace": "Pioneer",
+    "endLongitude": "-120.077433",
+    "endLatitude": "38.700714",
+    "endElevation": "7736",
+    "endDirection": "",
+    "endCounty": "Amador",
+    "endRoute": "SR-88",
+    "endRouteSuffix": "",
+    "endPostmilePrefix": "",
+    "endPostmile": "71.360",
+    "endAlignment": "",
+    "endMilepost": "95.767"
+   }
+  },
+  "closure": {
+   "closureID": "T88IA",
+   "logNumber": "1",
+   "closureTimestamp": {
+    "closureRequestDate": "2027-01-01",
+    "closureRequestTime": "18:36:09",
+    "closureRequestEpoch": "1798857369",
+    "closureStartDate": "2027-01-01",
+    "closureStartTime": "18:45:00",
+    "closureStartEpoch": "1798857900",
+    "closureEndDate": "2999-12-31",
+    "closureEndTime": "23:59:00",
+    "closureEndEpoch": "32503708740",
+    "isClosureEndIndefinite": "true"
+   },
+   "facility": "Conventional Hwy",
+   "typeOfClosure": "Full",
+   "typeOfWork": "Snow clearing/removal",
+   "durationOfClosure": "Long Term",
+   "estimatedDelay": "15",
+   "lanesClosed": "All",
+   "totalExistingLanes": "2",
+   "isCHINReportable": "true",
+   "code1097": {
+    "isCode1097": "true",
+    "code1097Timestamp": {
+     "code1097Date": "2027-01-01",
+     "code1097Time": "18:36:25",
+     "code1097Epoch": "1798857385"
+    }
+   },
+   "code1098": {
+    "isCode1098": "false",
+    "code1098Timestamp": {
+     "code1098Date": "",
+     "code1098Time": "",
+     "code1098Epoch": ""
+    }
+   },
+   "code1022": {
+    "isCode1022": "false",
+    "code1022Timestamp": {
+     "code1022Date": "",
+     "code1022Time": "",
+     "code1022Epoch": ""
+    }
+   }
+  }
+ }
+]

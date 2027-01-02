@@ -77,6 +77,20 @@ test('on 2027-01-01 TomTom found no way in from the east, but Caltrans had it op
   assert.equal(page.caltransQuiet(kirkwood, 'up'), false);
 });
 
+test("a lane closure ending at Kirkwood's turnoff from the west doesn't close the way home from the east (2027-01-01 evening)", () => {
+  // SR-88 eastbound closed from Kit Carson Lodge (Silver Lake) to Kirkwood Meadows Drive: its end is on the way from the
+  // east, its begin 1.5 km off it, and clipping it to that way's end closed Kirkwood Meadows Drive coming home.
+  const kirkwood = jan1(), kit = fixture('lcs-kit-carson-2027-01-01.json');
+  data.lcs = [...data.lcs, ...kit];
+  page.matchRoads();
+  const alt = data.alts[0];
+  assert.ok(!alt.closures.some(x => kit.includes(x.c)));
+  assert.equal(alt.closedHome, false);
+  assert.deepEqual(Array.from(page.altDirs(kirkwood)), ['up', 'home']);
+  // It's still Kirkwood's own, from Jackson, where both ends are on the route.
+  assert.ok(kirkwood.closures.some(x => kit.includes(x.c)));
+});
+
 test('a Caltrans item on the way in from the east keeps it shut when TomTom finds no route', () => {
   const road = fixture('road-kirkwood-east-2027-01-01.json');
   road.highways['SR-89'][0].items.push('Traffic is being held at Luther Pass (Alpine Co) - Due to a spinout');

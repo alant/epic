@@ -1514,8 +1514,13 @@ function matchRoads() {
       if (!on || (c.fromText && (p.off >= NEAR || q.off >= NEAR))) return { c, p, on: false };
       let other = on === p ? q : p;
       if (other.off >= NEAR) {
-        const far = on === p ? ep : bp, d = m => { const [y, x] = slice(r, m, m)[0]; return Math.hypot(y - far[0], (x - far[1]) * Math.cos(y * Math.PI / 180)); };
-        other = { along: d(Math.min(r.len, on.along + 2000)) < d(Math.max(0, on.along - 2000)) ? r.len : 0 };
+        const far = on === p ? ep : bp, d = m => { const [y, x] = slice(r, m, m)[0]; return 111320 * Math.hypot(y - far[0], (x - far[1]) * Math.cos(y * Math.PI / 180)); };
+        const fwd = Math.min(r.len, on.along + 2000), back = Math.max(0, on.along - 2000), to = d(fwd) < d(back) ? fwd : back;
+        // Only when the route runs on toward the other point, past the closure's end: on 2027-01-01 "Kit Carson Lodge →
+        // Kirkwood Meadows Drive" (eastbound, west of Kirkwood) ends at the turnoff the way in from the east takes, and
+        // clipping it closed Kirkwood Meadows Drive and so that way home. Going a quarter of the way closer will do.
+        if (d(on.along) - d(to) < Math.abs(to - on.along) / 4) return { c, p, on: false };
+        other = { along: to === fwd ? r.len : 0 };
       }
       // Each end's name, for the chain list: a clipped end is named for that end of the route.
       const bn = l.begin.beginLocationName, en = l.end?.endLocationName || bn;
